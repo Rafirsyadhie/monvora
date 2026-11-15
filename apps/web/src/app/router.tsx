@@ -77,6 +77,19 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: '/app/budgets',
+                    lazy: async () => ({
+                      Component: (await import('@/features/budgets/budgets-page')).BudgetsPage,
+                    }),
+                  },
+                  {
+                    path: '/app/budgets/:id',
+                    lazy: async () => ({
+                      Component: (await import('@/features/budgets/budget-detail-page'))
+                        .BudgetDetailPage,
+                    }),
+                  },
+                  {
                     path: '/app/settings/categories',
                     lazy: async () => ({
                       Component: (await import('@/features/categories/categories-page'))

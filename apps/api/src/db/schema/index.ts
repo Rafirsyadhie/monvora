@@ -3,4 +3,5 @@ export * from './profiles.js';
 export * from './accounts.js';
 export * from './categories.js';
 export * from './transactions.js';
+export * from './budgets.js';
 export * from './exchange-rates.js';

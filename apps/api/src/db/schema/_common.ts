@@ -11,6 +11,7 @@ import {
 import { authenticatedRole, authUid } from 'drizzle-orm/supabase';
 import {
   ACCOUNT_KINDS,
+  BUDGET_PERIODS,
   CATEGORY_KINDS,
   FX_SOURCES,
   THEME_PREFERENCES,
@@ -29,6 +30,7 @@ export const transactionType = app.enum('transaction_type', TRANSACTION_TYPES);
 export const categoryKind = app.enum('category_kind', CATEGORY_KINDS);
 export const fxSource = app.enum('fx_source', FX_SOURCES);
 export const themePreference = app.enum('theme_preference', THEME_PREFERENCES);
+export const budgetPeriod = app.enum('budget_period', BUDGET_PERIODS);
 
 /** Every money column: exact decimal, 15 integer + 4 fractional digits. */
 export const money = () => numeric({ precision: 19, scale: 4 });

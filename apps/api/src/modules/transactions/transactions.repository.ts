@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { ListTransactionsQuery } from '@monvora/shared';
 import type { AppTransaction } from '../../db/client.js';
 import { financialAccounts, transactionCategories, transactions } from '../../db/schema/index.js';
+import { coveredCategories } from '../budgets/budgets.repository.js';
 
 export type TransactionRow = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
@@ -45,6 +46,10 @@ export function filterConditions(userId: string, q: ListTransactionsQuery): SQL[
         select c.id from app.transaction_categories c
         where c.user_id = ${userId} and (c.id = ${q.categoryId} or c.parent_id = ${q.categoryId}))`,
     );
+  }
+  if (q.budgetId) {
+    conditions.push(eq(transactions.type, 'expense'));
+    conditions.push(sql`${transactions.categoryId} in (${coveredCategories(userId, q.budgetId)})`);
   }
   if (q.q) {
     const pattern = `%${escapeLike(q.q)}%`;

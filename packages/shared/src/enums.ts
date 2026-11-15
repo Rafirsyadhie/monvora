@@ -41,6 +41,13 @@ export type CategoryKind = (typeof CATEGORY_KINDS)[number];
  * Where a conversion rate came from.
  * `identity` means no conversion was needed (same currency, rate 1).
  */
+/**
+ * How a budget repeats: calendar weeks (from the user's week start), months or
+ * years, or one custom date range that doesn't repeat.
+ */
+export const BUDGET_PERIODS = ['week', 'month', 'year', 'custom'] as const;
+export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
+
 export const FX_SOURCES = ['identity', 'ecb', 'manual'] as const;
 export type FxSource = (typeof FX_SOURCES)[number];
 

@@ -5,6 +5,9 @@ import type { AuthContext } from '../src/auth/types.js';
 import { pgErrorCode } from '../src/http/errors.js';
 import { withUser } from '../src/db/rls.js';
 import {
+  budgetCategories,
+  budgetLimits,
+  budgets,
   exchangeRates,
   financialAccounts,
   transactionCategories,
@@ -381,5 +384,142 @@ describe('balances computed in SQL match the reference rule', () => {
       const { rows } = await t.client.query<{ balance: string }>(balanceSql, [account.id]);
       expect(rows[0]?.balance).toBe(accountBalance(account.id, account.openingBalance, entries));
     }
+  });
+});
+
+describe('budgets', () => {
+  async function createBudget(who: AuthContext, values: Partial<typeof budgets.$inferInsert> = {}) {
+    const [row] = await asUser(who, (tx) =>
+      tx
+        .insert(budgets)
+        .values({
+          userId: who.userId,
+          name: 'Food',
+          period: 'month',
+          startDate: '2026-11-01',
+          currency: 'IDR',
+          ...values,
+        })
+        .returning(),
+    );
+    return row!;
+  }
+
+  it('keeps budgets, their categories and limits private', async () => {
+    const budget = await createBudget(alice);
+    const food = await createCategory(alice, 'Food', 'expense');
+    await asUser(alice, async (tx) => {
+      await tx
+        .insert(budgetCategories)
+        .values({ budgetId: budget.id, userId: alice.userId, categoryId: food.id });
+      await tx.insert(budgetLimits).values({
+        budgetId: budget.id,
+        userId: alice.userId,
+        effectiveFrom: '2026-11-01',
+        amount: '1000',
+      });
+    });
+    for (const table of [budgets, budgetCategories, budgetLimits]) {
+      expect(await asUser(bob, (tx) => tx.select().from(table))).toHaveLength(0);
+      expect(await asUser(alice, (tx) => tx.select().from(table))).toHaveLength(1);
+    }
+  });
+
+  it('refuses another user’s category, income categories, and foreign rows', async () => {
+    const mine = await createBudget(bob);
+    const alicesFood = await createCategory(alice, 'Food', 'expense');
+    const salary = await createCategory(bob, 'Salary', 'income');
+    expect(
+      await errorCodeOf(
+        asUser(bob, (tx) =>
+          tx
+            .insert(budgetCategories)
+            .values({ budgetId: mine.id, userId: bob.userId, categoryId: alicesFood.id }),
+        ),
+      ),
+    ).toBe('23503');
+    expect(
+      await errorCodeOf(
+        asUser(bob, (tx) =>
+          tx
+            .insert(budgetCategories)
+            .values({ budgetId: mine.id, userId: bob.userId, categoryId: salary.id }),
+        ),
+      ),
+    ).toBe('23503');
+    const theirs = await createBudget(alice);
+    expect(
+      await errorCodeOf(
+        asUser(bob, (tx) =>
+          tx.insert(budgetLimits).values({
+            budgetId: theirs.id,
+            userId: alice.userId,
+            effectiveFrom: '2026-11-01',
+            amount: '1',
+          }),
+        ),
+      ),
+    ).toBe('42501');
+  });
+
+  it('checks ranges, thresholds and limits', async () => {
+    expect(await errorCodeOf(createBudget(alice, { period: 'custom' }))).toBe('23514');
+    expect(
+      await errorCodeOf(
+        createBudget(alice, { name: 'Trip', period: 'custom', endDate: '2026-10-01' }),
+      ),
+    ).toBe('23514');
+    expect(
+      await errorCodeOf(
+        createBudget(alice, { name: 'Weekly', period: 'week', endDate: '2026-12-01' }),
+      ),
+    ).toBe('23514');
+    expect(await errorCodeOf(createBudget(alice, { name: 'Loose', alertThreshold: 30 }))).toBe(
+      '23514',
+    );
+    const budget = await createBudget(alice);
+    expect(
+      await errorCodeOf(
+        asUser(alice, (tx) =>
+          tx.insert(budgetLimits).values({
+            budgetId: budget.id,
+            userId: alice.userId,
+            effectiveFrom: '2026-11-01',
+            amount: '0',
+          }),
+        ),
+      ),
+    ).toBe('23514');
+  });
+
+  it('blocks deleting a category a budget uses, and cleans up with the budget', async () => {
+    const budget = await createBudget(alice);
+    const food = await createCategory(alice, 'Food', 'expense');
+    await asUser(alice, (tx) =>
+      tx
+        .insert(budgetCategories)
+        .values({ budgetId: budget.id, userId: alice.userId, categoryId: food.id }),
+    );
+    expect(
+      await errorCodeOf(
+        asUser(alice, (tx) =>
+          tx.delete(transactionCategories).where(eq(transactionCategories.id, food.id)),
+        ),
+      ),
+    ).toBe('23503');
+    await asUser(alice, (tx) => tx.delete(budgets).where(eq(budgets.id, budget.id)));
+    expect(await asUser(alice, (tx) => tx.select().from(budgetCategories))).toHaveLength(0);
+  });
+});
+
+describe('schema guard', () => {
+  it('has row-level security on every table in the app schema', async () => {
+    const { rows } = await t.client.query<{ relname: string; relrowsecurity: boolean }>(
+      `select c.relname, c.relrowsecurity from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'app' and c.relkind = 'r'`,
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(8);
+    expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual([]);
   });
 });

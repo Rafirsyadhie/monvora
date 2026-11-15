@@ -104,6 +104,8 @@ describe('category options', () => {
     expect(kept.find((o) => o.id === 'old')).toEqual({
       id: 'old',
       label: 'Food › Old sub',
+      name: 'Old sub',
+      parentId: 'food',
       archived: true,
     });
   });

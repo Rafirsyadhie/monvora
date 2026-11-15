@@ -8,3 +8,4 @@ export * from './money.js';
 export * from './onboarding.js';
 export * from './profile.js';
 export * from './transaction.js';
+export * from './budget.js';

@@ -66,6 +66,8 @@ export const listTransactionsQuerySchema = z
     type: z.enum(TRANSACTION_TYPES).optional(),
     accountId: z.uuid().optional(),
     categoryId: z.uuid().optional(),
+    /** Expenses counted by a budget (its categories and their subcategories). */
+    budgetId: z.uuid().optional(),
     q: z.string().trim().max(100).optional(),
     sort: z.enum(TRANSACTION_SORTS).default('date_desc'),
   })
