@@ -5,6 +5,8 @@ import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password';
 import { ResetPasswordPage } from '@/features/auth/pages/reset-password';
 import { SignInPage } from '@/features/auth/pages/sign-in';
 import { SignUpPage } from '@/features/auth/pages/sign-up';
+import { AppShell } from '@/features/shell/app-shell';
+import { RequireOnboarding } from '@/features/shell/require-onboarding';
 import { HoldingPage } from './holding-page';
 import { NotFoundPage } from './not-found';
 import { RootLayout } from './root-layout';
@@ -37,10 +39,32 @@ export const router = createBrowserRouter([
         Component: RequireAuth,
         children: [
           {
-            path: '/app',
+            path: '/onboarding',
             lazy: async () => ({
-              Component: (await import('@/features/workspace/workspace-home')).WorkspaceHome,
+              Component: (await import('@/features/onboarding/onboarding-page')).OnboardingPage,
             }),
+          },
+          {
+            Component: RequireOnboarding,
+            children: [
+              {
+                Component: AppShell,
+                children: [
+                  {
+                    path: '/app',
+                    lazy: async () => ({
+                      Component: (await import('@/features/overview/overview-page')).OverviewPage,
+                    }),
+                  },
+                  {
+                    path: '/app/settings',
+                    lazy: async () => ({
+                      Component: (await import('@/features/settings/settings-page')).SettingsPage,
+                    }),
+                  },
+                ],
+              },
+            ],
           },
         ],
       },

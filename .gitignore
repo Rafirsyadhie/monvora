@@ -11,6 +11,12 @@ coverage/
 .env.*
 !.env.example
 
+# end-to-end tests
+e2e/.tmp/
+e2e/.output/
+playwright-report/
+test-results/
+
 # platform
 .vercel/
 

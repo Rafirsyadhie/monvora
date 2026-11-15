@@ -44,7 +44,8 @@ export function Select<T extends object>({
         className={
           'flex h-9 w-full items-center justify-between gap-2 rounded-control border border-line-strong bg-surface px-3 text-left text-sm text-ink outline-none ' +
           'transition-[border-color,box-shadow] duration-150 pointer-coarse:h-11 data-hovered:border-ink-subtle ' +
-          'data-focus-visible:border-brand data-focus-visible:shadow-[0_0_0_3px_var(--brand-soft)] data-pressed:border-brand'
+          'data-focus-visible:border-brand data-focus-visible:shadow-[0_0_0_3px_var(--brand-soft)] data-pressed:border-brand ' +
+          'data-disabled:cursor-not-allowed data-disabled:bg-sunken data-disabled:text-ink-subtle data-disabled:hover:border-line-strong'
         }
       >
         <SelectValue className="truncate data-placeholder:text-ink-subtle" />

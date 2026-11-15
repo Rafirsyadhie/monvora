@@ -10,8 +10,8 @@ import { AuthHeading, AuthLayout } from '../components/auth-layout';
 import { PasswordRequirements } from '../components/password-requirements';
 import { AuthSplash } from '../guards';
 import { fieldErrors, resetPasswordSchema } from '../schemas';
-import { useFormErrors } from '../use-form-errors';
-import { AuthForm } from '../components/auth-form';
+import { useFormErrors } from '@/lib/use-form-errors';
+import { ValidatedForm } from '@/components/ui/validated-form';
 
 /** Reached from the reset email via /auth/confirm, which signs the user in first. */
 export function ResetPasswordPage() {
@@ -62,7 +62,12 @@ export function ResetPasswordPage() {
       <AuthHeading title="Choose a new password">
         For <span className="font-medium text-ink">{state.session.user.email}</span>.
       </AuthHeading>
-      <AuthForm formRef={formRef} errors={errors} onFieldInput={onFieldInput} onSubmit={onSubmit}>
+      <ValidatedForm
+        formRef={formRef}
+        errors={errors}
+        onFieldInput={onFieldInput}
+        onSubmit={onSubmit}
+      >
         <PasswordField
           name="password"
           label="New password"
@@ -89,7 +94,7 @@ export function ResetPasswordPage() {
         <Button type="submit" variant="primary" isPending={pending} className="mt-2 w-full">
           Save new password
         </Button>
-      </AuthForm>
+      </ValidatedForm>
     </AuthLayout>
   );
 }

@@ -12,6 +12,7 @@ import {
 } from './http/middleware.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { meRoutes } from './modules/me/me.routes.js';
+import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
 
 export interface AppDeps {
   db: AppDatabase;
@@ -35,6 +36,7 @@ export function createApp(deps: AppDeps): Express {
   const api = express.Router();
   api.use('/health', healthRoutes());
   api.use('/me', auth, meRoutes(deps.db));
+  api.use('/onboarding', auth, onboardingRoutes(deps.db));
   app.use('/api', api);
 
   app.use(notFound);

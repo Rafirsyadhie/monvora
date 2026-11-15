@@ -1,0 +1,19 @@
+import { Gauge, type LucideIcon } from 'lucide-react';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Match only the exact path (for /app). */
+  end?: boolean;
+}
+
+export interface NavSection {
+  title: string | null;
+  items: NavItem[];
+}
+
+/** Only pages that work are listed; each new feature adds its entry. */
+export const NAV_SECTIONS: NavSection[] = [
+  { title: null, items: [{ to: '/app', label: 'Overview', icon: Gauge, end: true }] },
+];

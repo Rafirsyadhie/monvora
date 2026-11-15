@@ -9,8 +9,8 @@ import { describeAuthError, type AuthFailure } from '../auth-errors';
 import { AuthHeading, AuthLayout } from '../components/auth-layout';
 import { ResendConfirmation } from '../components/resend-confirmation';
 import { fieldErrors, signInSchema } from '../schemas';
-import { useFormErrors } from '../use-form-errors';
-import { AuthForm } from '../components/auth-form';
+import { useFormErrors } from '@/lib/use-form-errors';
+import { ValidatedForm } from '@/components/ui/validated-form';
 
 export function SignInPage() {
   const [params] = useSearchParams();
@@ -43,7 +43,12 @@ export function SignInPage() {
     <AuthLayout>
       <AuthHeading title="Sign in to Monvora">Welcome back.</AuthHeading>
 
-      <AuthForm formRef={formRef} errors={errors} onFieldInput={onFieldInput} onSubmit={onSubmit}>
+      <ValidatedForm
+        formRef={formRef}
+        errors={errors}
+        onFieldInput={onFieldInput}
+        onSubmit={onSubmit}
+      >
         <TextField
           name="email"
           type="email"
@@ -76,7 +81,7 @@ export function SignInPage() {
         <Button type="submit" variant="primary" isPending={pending} className="mt-2 w-full">
           Sign in
         </Button>
-      </AuthForm>
+      </ValidatedForm>
 
       <p className="mt-6 text-ink-muted">
         New to Monvora? <TextLink href={signUpHref}>Create an account</TextLink>

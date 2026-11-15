@@ -11,8 +11,8 @@ import { AuthHeading, AuthLayout } from '../components/auth-layout';
 import { PasswordRequirements } from '../components/password-requirements';
 import { ResendConfirmation } from '../components/resend-confirmation';
 import { fieldErrors, signUpSchema } from '../schemas';
-import { useFormErrors } from '../use-form-errors';
-import { AuthForm } from '../components/auth-form';
+import { useFormErrors } from '@/lib/use-form-errors';
+import { ValidatedForm } from '@/components/ui/validated-form';
 
 export function SignUpPage() {
   const [params] = useSearchParams();
@@ -93,7 +93,12 @@ export function SignUpPage() {
         Free while Monvora is in development. No bank login needed.
       </AuthHeading>
 
-      <AuthForm formRef={formRef} errors={errors} onFieldInput={onFieldInput} onSubmit={onSubmit}>
+      <ValidatedForm
+        formRef={formRef}
+        errors={errors}
+        onFieldInput={onFieldInput}
+        onSubmit={onSubmit}
+      >
         <TextField
           name="email"
           type="email"
@@ -124,7 +129,7 @@ export function SignUpPage() {
         <Button type="submit" variant="primary" isPending={pending} className="mt-2 w-full">
           Create account
         </Button>
-      </AuthForm>
+      </ValidatedForm>
 
       <p className="mt-6 text-ink-muted">
         Already have an account? <TextLink href={signInHref}>Sign in</TextLink>

@@ -7,8 +7,8 @@ import { authRedirectUrl, requireSupabase } from '@/lib/supabase';
 import { describeAuthError, type AuthFailure } from '../auth-errors';
 import { AuthHeading, AuthLayout } from '../components/auth-layout';
 import { fieldErrors, forgotPasswordSchema } from '../schemas';
-import { useFormErrors } from '../use-form-errors';
-import { AuthForm } from '../components/auth-form';
+import { useFormErrors } from '@/lib/use-form-errors';
+import { ValidatedForm } from '@/components/ui/validated-form';
 
 export function ForgotPasswordPage() {
   const { formRef, errors, setErrors, onFieldInput } = useFormErrors();
@@ -63,7 +63,12 @@ export function ForgotPasswordPage() {
       <AuthHeading title="Reset your password">
         Enter the email you signed up with and we’ll send you a link.
       </AuthHeading>
-      <AuthForm formRef={formRef} errors={errors} onFieldInput={onFieldInput} onSubmit={onSubmit}>
+      <ValidatedForm
+        formRef={formRef}
+        errors={errors}
+        onFieldInput={onFieldInput}
+        onSubmit={onSubmit}
+      >
         <TextField
           name="email"
           type="email"
@@ -82,7 +87,7 @@ export function ForgotPasswordPage() {
         <Button type="submit" variant="primary" isPending={pending} className="mt-2 w-full">
           Send reset link
         </Button>
-      </AuthForm>
+      </ValidatedForm>
       <p className="mt-6 text-ink-muted">
         Remembered it? <TextLink href="/sign-in">Sign in</TextLink>
       </p>

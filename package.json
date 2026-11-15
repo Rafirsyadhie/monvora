@@ -18,17 +18,19 @@
     "dev:web": "npm run dev -w @monvora/web",
     "build:packages": "npm run build -w @monvora/shared -w @monvora/finance",
     "build": "npm run build:packages && npm run build -w @monvora/api -w @monvora/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "npm run db:generate -w @monvora/api",
     "db:migrate": "npm run db:migrate -w @monvora/api",
-    "vercel-build": "npm run typecheck -w @monvora/api && npm run build -w @monvora/web && node scripts/build-vercel.mjs"
+    "vercel-build": "npm run typecheck -w @monvora/api && npm run build -w @monvora/web && node scripts/build-vercel.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
     "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
