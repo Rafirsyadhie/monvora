@@ -1,6 +1,8 @@
 # Progress
 
-## Phase 1: Foundation and walking skeleton
+## Phase 1: Foundation and walking skeleton — complete (2026-11-16)
+
+Live at <https://monvora-web.vercel.app>.
 
 | Item                                                                                                                                                                                 | Status                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -22,7 +24,8 @@
 | Gmail SMTP, email templates, redirect URLs ([guide](supabase-setup.md))                                                                                                              | Done by owner                                              |
 | Real sign-up → email → confirm → /app round trip on the live project (profile created under RLS)                                                                                     | Done 2026-11-16                                            |
 | Vercel build: one project, API bundled into a single function (sin1), security headers; verified locally under production headers (14 checks, 0 CSP violations)                      | Done 2026-11-16                                            |
-| First Vercel deployment and production round trip ([guide](deployment.md))                                                                                                           | Owner: import project in Vercel                            |
+| First Vercel deployment: function in sin1 (`X-Vercel-Id: sin1::sin1`), 14/14 production checks, 0 CSP violations                                                                     | Done 2026-11-16                                            |
+| Production round trip: sign in on the live site → `/app` → profile from the API and database                                                                                         | Done 2026-11-16                                            |
 
 ## Later phases
 
@@ -33,6 +36,9 @@
   deploy.
 
 ## Known follow-ups
+
+- Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
+- Measure `/api/me` duration in production (Vercel logs) once Phase 2 adds more database-backed endpoints.
 
 - Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime
   dependencies; revisit when upstream releases fixes.

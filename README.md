@@ -4,7 +4,8 @@
 accounts, transactions, budgets, goals, debts, net worth and reports in one workspace.
 Default currency IDR; English UI.
 
-> Status: Phase 1 (foundation) in progress. See [docs/progress.md](docs/progress.md).
+> Status: Phase 1 (foundation) complete; live at <https://monvora-web.vercel.app>. Next: Phase 2.
+> See [docs/progress.md](docs/progress.md).
 
 ## Stack
 
