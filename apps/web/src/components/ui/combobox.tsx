@@ -29,6 +29,7 @@ export function ComboBox({
   onChange,
   description,
   errorMessage,
+  placeholder,
   className,
 }: {
   label: string;
@@ -38,6 +39,7 @@ export function ComboBox({
   onChange: (id: string) => void;
   description?: string;
   errorMessage?: string;
+  placeholder?: string;
   className?: string;
 }) {
   const { contains } = useFilter({ sensitivity: 'base' });
@@ -54,7 +56,7 @@ export function ComboBox({
     >
       <Label className={labelClass}>{label}</Label>
       <div className="relative">
-        <Input className={cn(inputClass, 'pr-9')} />
+        <Input placeholder={placeholder} className={cn(inputClass, 'pr-9')} />
         <Button className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-ink-muted outline-none">
           <ChevronDown aria-hidden className="size-4" strokeWidth={1.75} />
         </Button>

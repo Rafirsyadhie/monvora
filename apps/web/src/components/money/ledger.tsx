@@ -1,5 +1,8 @@
 import { ArrowLeftRight } from 'lucide-react';
+import { Button } from 'react-aria-components';
 import type { CurrencyCode, TransactionType } from '@monvora/shared';
+import { Tag } from '@/components/ui/feedback';
+import { cn } from '@/lib/cn';
 import { MoneyText } from './money-text';
 
 export interface LedgerItem {
@@ -7,11 +10,20 @@ export interface LedgerItem {
   type: TransactionType;
   description: string;
   category?: string;
+  /** The category was archived after this was recorded. */
+  categoryArchived?: boolean;
   account: string;
   counterAccount?: string;
   /** Always positive; `type` gives the direction. */
   amount: string;
   currency: CurrencyCode;
+  /** Shown on the row when the list isn't grouped by day. */
+  dateLabel?: string;
+  /**
+   * For transfers seen from one account: whether money left or arrived.
+   * Without it a transfer shows no sign (it's neither income nor spending).
+   */
+  transferDirection?: 'in' | 'out';
 }
 
 /** A day in the ledger: date on the left, the day's net (excluding transfers) on the right. */
@@ -19,63 +31,138 @@ export function LedgerDay({
   label,
   net,
   currency,
+  locale,
+  gutter,
   children,
 }: {
   label: string;
-  net: string;
+  net?: string;
+  /** Rows have an actions button: keep the net in line with the row amounts. */
+  gutter?: boolean;
   currency: CurrencyCode;
+  locale?: string;
   children: React.ReactNode;
 }) {
   return (
     <li className="mt-5 first:mt-0">
-      <div className="flex items-baseline justify-between border-b border-line-strong pb-1.5 text-xs text-ink-muted">
+      <div
+        className={cn(
+          'flex items-baseline justify-between border-b border-line-strong pb-1.5 text-xs text-ink-muted',
+          gutter && 'pr-11 pointer-coarse:pr-13',
+        )}
+      >
         <span className="font-medium text-ink">{label}</span>
-        <MoneyText amount={net} currency={currency} sign="always" tone="muted" />
+        {net !== undefined && (
+          <MoneyText amount={net} currency={currency} locale={locale} sign="always" tone="muted" />
+        )}
       </div>
       <ul>{children}</ul>
     </li>
   );
 }
 
-export function LedgerRow({ item }: { item: LedgerItem }) {
+function RowAmount({ item, locale }: { item: LedgerItem; locale?: string }) {
+  const common = { currency: item.currency, locale, className: 'font-medium' };
+  if (item.type === 'income') {
+    return <MoneyText amount={item.amount} sign="always" tone="positive" {...common} />;
+  }
+  if (item.type === 'expense') return <MoneyText amount={`-${item.amount}`} {...common} />;
+  if (item.transferDirection === 'out') {
+    return <MoneyText amount={`-${item.amount}`} tone="muted" {...common} />;
+  }
+  if (item.transferDirection === 'in') {
+    return <MoneyText amount={item.amount} sign="always" tone="muted" {...common} />;
+  }
+  return <MoneyText amount={item.amount} tone="muted" {...common} />;
+}
+
+function RowText({ item }: { item: LedgerItem }) {
   const isTransfer = item.type === 'transfer';
+  const title = item.description || (isTransfer ? 'Transfer' : (item.category ?? ''));
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-line py-2.5 last:border-b-0">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-ink">{item.description}</p>
-        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-ink-muted">
-          {isTransfer ? (
-            <>
-              <ArrowLeftRight aria-hidden className="size-3 shrink-0" strokeWidth={2} />
-              <span className="sr-only">Transfer from</span>
-              {item.account} <span aria-hidden>→</span>
-              <span className="sr-only">to</span> {item.counterAccount}
-            </>
-          ) : (
-            <>
-              {item.category} <span aria-hidden>·</span> {item.account}
-            </>
+    <span className="block min-w-0">
+      <span className="block truncate font-medium text-ink">{title}</span>
+      <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-muted">
+        {item.dateLabel && (
+          <>
+            <span className="shrink-0">{item.dateLabel}</span>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        {isTransfer ? (
+          <span className="flex min-w-0 items-center gap-1 truncate">
+            <ArrowLeftRight aria-hidden className="size-3 shrink-0" strokeWidth={2} />
+            <span className="sr-only">Transfer from</span>
+            <span className="truncate">{item.account}</span>
+            <span aria-hidden>→</span>
+            <span className="sr-only">to</span>
+            <span className="truncate">{item.counterAccount}</span>
+          </span>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1">
+            {item.description && (
+              <>
+                <span className="truncate">{item.category}</span>
+                {item.categoryArchived && <Tag className="h-4 px-1.5 text-[10px]">Archived</Tag>}
+                <span aria-hidden>·</span>
+              </>
+            )}
+            {!item.description && item.categoryArchived && (
+              <>
+                <Tag className="h-4 px-1.5 text-[10px]">Archived category</Tag>
+                <span aria-hidden>·</span>
+              </>
+            )}
+            <span className="truncate">{item.account}</span>
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One transaction. With `onPress` the row opens it (for editing); `actions`
+ * sits beside the row, never inside the pressable area.
+ */
+export function LedgerRow({
+  item,
+  locale,
+  onPress,
+  actions,
+}: {
+  item: LedgerItem;
+  locale?: string;
+  onPress?: () => void;
+  actions?: React.ReactNode;
+}) {
+  const body = (
+    <>
+      <RowText item={item} />
+      <span className="shrink-0">
+        <RowAmount item={item} locale={locale} />
+      </span>
+    </>
+  );
+  return (
+    <li className="flex items-center gap-1 border-b border-line last:border-b-0">
+      {onPress ? (
+        <Button
+          onPress={onPress}
+          className={cn(
+            'flex min-w-0 flex-1 cursor-default items-center justify-between gap-4 rounded-control px-2 py-2.5 text-left outline-none',
+            // Bleed the hover into the margin so text stays on the column edge.
+            actions ? '-ml-2' : '-mx-2',
+            'transition-colors duration-150 data-hovered:bg-sunken data-pressed:bg-sunken',
+            'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-brand',
           )}
-        </p>
-      </div>
-      {item.type === 'income' ? (
-        <MoneyText
-          amount={item.amount}
-          currency={item.currency}
-          sign="always"
-          tone="positive"
-          className="font-medium"
-        />
-      ) : item.type === 'expense' ? (
-        <MoneyText amount={`-${item.amount}`} currency={item.currency} className="font-medium" />
+        >
+          {body}
+        </Button>
       ) : (
-        <MoneyText
-          amount={item.amount}
-          currency={item.currency}
-          tone="muted"
-          className="font-medium"
-        />
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-4 py-2.5">{body}</div>
       )}
+      {actions && <div className="shrink-0">{actions}</div>}
     </li>
   );
 }

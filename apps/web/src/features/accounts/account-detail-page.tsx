@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil, RotateCw, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { ACCOUNT_KIND_LABELS, type AccountDto } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
@@ -11,6 +11,9 @@ import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { useFormat } from '../me/api';
+import { useTransactions } from '../transactions/api';
+import { useTransactionDialog } from '../transactions/transaction-dialog-context';
+import { TransactionLedger } from '../transactions/transaction-ledger';
 import { AccountFormDialog } from './account-form';
 import { useAccount, useDeleteAccount, useSetAccountArchived } from './api';
 
@@ -179,6 +182,8 @@ function AccountDetail({ account }: { account: AccountDto }) {
         </p>
       )}
 
+      <AccountTransactions account={account} />
+
       <AccountFormDialog isOpen={editing} onOpenChange={setEditing} account={account} />
       <ConfirmDialog
         isOpen={confirmDelete}
@@ -209,5 +214,100 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <dt className="text-ink-muted">{label}</dt>
       <dd className="figures text-right font-medium text-ink">{children}</dd>
     </div>
+  );
+}
+
+/** This account's transactions, newest first; transfers show which way money moved. */
+function AccountTransactions({ account }: { account: AccountDto }) {
+  const dialog = useTransactionDialog();
+  const query = useTransactions({ accountId: account.id, sort: 'date_desc' });
+  const archived = Boolean(account.archivedAt);
+  const transactions = query.data?.pages.flatMap((p) => p.transactions) ?? [];
+  const total = query.data?.pages[0]?.totals.count ?? 0;
+
+  return (
+    <section aria-labelledby="account-transactions" className="mt-10">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="account-transactions" className="text-base font-semibold text-ink">
+          Transactions
+        </h2>
+        <div className="flex items-center gap-3">
+          {transactions.length > 0 && (
+            <TextLink
+              href={`/app/transactions?period=all&account=${account.id}`}
+              className="text-[13px]"
+            >
+              Filter and search
+            </TextLink>
+          )}
+          {!archived && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => dialog.openNew({ accountId: account.id })}
+            >
+              <Plus aria-hidden className="size-3.5" strokeWidth={2} />
+              New transaction
+            </Button>
+          )}
+        </div>
+      </div>
+      {query.isPending && (
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading transactions">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      )}
+      {query.isError && (
+        <InlineAlert
+          tone="danger"
+          title="Couldn’t load transactions"
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void query.refetch()}
+              isPending={query.isFetching}
+            >
+              <RotateCw aria-hidden className="size-3.5" strokeWidth={2} />
+              Retry
+            </Button>
+          }
+        >
+          {query.error.message}
+        </InlineAlert>
+      )}
+      {query.isSuccess && transactions.length === 0 && (
+        <p className="border-t border-line-strong py-6 text-ink-muted">
+          {archived
+            ? 'No transactions. Restore the account to record some.'
+            : 'No transactions yet. Income, spending and transfers you record here update the balance.'}
+        </p>
+      )}
+      {transactions.length > 0 && (
+        <>
+          <TransactionLedger
+            label={`${account.name} transactions`}
+            transactions={transactions}
+            perspectiveAccountId={account.id}
+          />
+          {query.hasNextPage && (
+            <div className="mt-4 flex flex-col items-center gap-2 text-xs text-ink-muted">
+              <p>
+                Showing {transactions.length} of {total}
+              </p>
+              <Button
+                variant="secondary"
+                onPress={() => void query.fetchNextPage()}
+                isPending={query.isFetchingNextPage}
+              >
+                Show more
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

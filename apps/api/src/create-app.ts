@@ -15,6 +15,7 @@ import { categoryRoutes } from './modules/categories/categories.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { meRoutes } from './modules/me/me.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
+import { transactionRoutes } from './modules/transactions/transactions.routes.js';
 
 export interface AppDeps {
   db: AppDatabase;
@@ -41,6 +42,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/onboarding', auth, onboardingRoutes(deps.db));
   api.use('/accounts', auth, accountRoutes(deps.db));
   api.use('/categories', auth, categoryRoutes(deps.db));
+  api.use('/transactions', auth, transactionRoutes(deps.db));
   app.use('/api', api);
 
   app.use(notFound);

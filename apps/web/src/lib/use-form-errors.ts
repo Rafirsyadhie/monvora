@@ -36,5 +36,14 @@ export function useFormErrors() {
     });
   }, []);
 
-  return { formRef, errors, setErrors: showErrors, onFieldInput };
+  /** For pickers (Select, ComboBox) that don't fire input events. */
+  const clearError = useCallback((name: string) => {
+    setErrors((current) => {
+      if (!(name in current)) return current;
+      const { [name]: _cleared, ...rest } = current;
+      return rest;
+    });
+  }, []);
+
+  return { formRef, errors, setErrors: showErrors, onFieldInput, clearError };
 }

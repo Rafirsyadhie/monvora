@@ -4,6 +4,7 @@ import {
   Label,
   TextField as RACTextField,
   Text,
+  TextArea,
   type TextFieldProps as RACTextFieldProps,
 } from 'react-aria-components';
 import type { CurrencyCode } from '@monvora/shared';
@@ -85,6 +86,37 @@ export function AmountField({
           className={cn(inputClass, 'figures pl-12 text-right text-[15px] font-medium')}
         />
       </div>
+      {description && (
+        <Text slot="description" className="text-xs text-ink-muted">
+          {description}
+        </Text>
+      )}
+      <FieldError className="text-xs text-negative">{errorMessage}</FieldError>
+    </RACTextField>
+  );
+}
+
+/** Multi-line text, e.g. notes. Grows with content up to a limit. */
+export function TextAreaField({
+  label,
+  description,
+  errorMessage,
+  placeholder,
+  rows = 2,
+  className,
+  ...props
+}: TextFieldProps & { rows?: number }) {
+  return (
+    <RACTextField {...props} className={cn('flex flex-col gap-1.5', className)}>
+      <Label className={labelClass}>{label}</Label>
+      <TextArea
+        rows={rows}
+        placeholder={placeholder}
+        className={cn(
+          inputClass,
+          'h-auto max-h-40 min-h-16 resize-y py-2 leading-snug pointer-coarse:h-auto',
+        )}
+      />
       {description && (
         <Text slot="description" className="text-xs text-ink-muted">
           {description}

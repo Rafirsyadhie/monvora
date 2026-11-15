@@ -1,4 +1,4 @@
-import { Gauge, Wallet, type LucideIcon } from 'lucide-react';
+import { Gauge, ReceiptText, Wallet, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -16,5 +16,11 @@ export interface NavSection {
 /** Only pages that work are listed; each new feature adds its entry. */
 export const NAV_SECTIONS: NavSection[] = [
   { title: null, items: [{ to: '/app', label: 'Overview', icon: Gauge, end: true }] },
-  { title: 'Money', items: [{ to: '/app/accounts', label: 'Accounts', icon: Wallet }] },
+  {
+    title: 'Money',
+    items: [
+      { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
+      { to: '/app/accounts', label: 'Accounts', icon: Wallet },
+    ],
+  },
 ];

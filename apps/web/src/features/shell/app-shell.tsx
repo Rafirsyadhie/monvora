@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu, Settings, X } from 'lucide-react';
+import { LogOut, Menu, Plus, Settings, X } from 'lucide-react';
 import { Dialog, I18nProvider, Modal, ModalOverlay } from 'react-aria-components';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Wordmark } from '@/components/brand/wordmark';
@@ -9,6 +9,8 @@ import { cn } from '@/lib/cn';
 import { dateLocaleFor } from '@/lib/dates';
 import { setThemePreference, useThemePreference } from '@/lib/theme';
 import { useProfile } from '../me/api';
+import { TransactionDialogProvider } from '../transactions/transaction-dialog';
+import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { NAV_SECTIONS, type NavItem } from './nav';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -74,6 +76,20 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function NewTransactionButton({ compact }: { compact?: boolean }) {
+  const dialog = useTransactionDialog();
+  return compact ? (
+    <Button variant="ghost" size="sm" aria-label="New transaction" onPress={() => dialog.openNew()}>
+      <Plus aria-hidden className="size-5" strokeWidth={1.75} />
+    </Button>
+  ) : (
+    <Button variant="primary" size="sm" className="w-full" onPress={() => dialog.openNew()}>
+      <Plus aria-hidden className="size-4" strokeWidth={2} />
+      New transaction
+    </Button>
+  );
+}
+
 /** The signed-in frame: sidebar on wide screens, top bar and drawer on phones. */
 export function AppShell() {
   const me = useProfile();
@@ -96,59 +112,70 @@ export function AppShell() {
 
   return (
     <I18nProvider locale={dateLocaleFor(me.profile.numberLocale)}>
-      <div className="flex min-h-dvh bg-canvas">
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex">
-          <div className="px-2.5 pb-6">
-            <Wordmark />
-          </div>
-          <nav aria-label="Main" className="flex flex-1 flex-col justify-between overflow-y-auto">
-            <NavItems />
-            <AccountBlock />
-          </nav>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 lg:hidden">
-            <Wordmark />
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Open menu"
-              onPress={() => setDrawerOpen(true)}
-            >
-              <Menu aria-hidden className="size-5" strokeWidth={1.75} />
-            </Button>
-          </div>
-          <Outlet />
-        </div>
-      </div>
-
-      <ModalOverlay
-        isOpen={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        isDismissable
-        className="fixed inset-0 z-50 bg-scrim data-entering:animate-fade-in data-exiting:animate-fade-out lg:hidden"
-      >
-        <Modal className="fixed inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-canvas outline-none data-entering:animate-fade-in">
-          <Dialog aria-label="Menu" className="flex h-full flex-col px-3 py-3 outline-none">
-            <div className="flex items-center justify-between px-2.5 pb-4">
+      <TransactionDialogProvider>
+        <div className="flex min-h-dvh bg-canvas">
+          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex">
+            <div className="px-2.5 pb-5">
               <Wordmark />
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Close menu"
-                onPress={() => setDrawerOpen(false)}
-              >
-                <X aria-hidden className="size-5" strokeWidth={1.75} />
-              </Button>
+            </div>
+            <div className="pb-5">
+              <NewTransactionButton />
             </div>
             <nav aria-label="Main" className="flex flex-1 flex-col justify-between overflow-y-auto">
-              <NavItems onNavigate={() => setDrawerOpen(false)} />
-              <AccountBlock onNavigate={() => setDrawerOpen(false)} />
+              <NavItems />
+              <AccountBlock />
             </nav>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 lg:hidden">
+              <Wordmark />
+              <div className="flex items-center gap-1">
+                <NewTransactionButton compact />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Open menu"
+                  onPress={() => setDrawerOpen(true)}
+                >
+                  <Menu aria-hidden className="size-5" strokeWidth={1.75} />
+                </Button>
+              </div>
+            </div>
+            <Outlet />
+          </div>
+        </div>
+
+        <ModalOverlay
+          isOpen={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          isDismissable
+          className="fixed inset-0 z-50 bg-scrim data-entering:animate-fade-in data-exiting:animate-fade-out lg:hidden"
+        >
+          <Modal className="fixed inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-canvas outline-none data-entering:animate-fade-in">
+            <Dialog aria-label="Menu" className="flex h-full flex-col px-3 py-3 outline-none">
+              <div className="flex items-center justify-between px-2.5 pb-4">
+                <Wordmark />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Close menu"
+                  onPress={() => setDrawerOpen(false)}
+                >
+                  <X aria-hidden className="size-5" strokeWidth={1.75} />
+                </Button>
+              </div>
+              <nav
+                aria-label="Main"
+                className="flex flex-1 flex-col justify-between overflow-y-auto"
+              >
+                <NavItems onNavigate={() => setDrawerOpen(false)} />
+                <AccountBlock onNavigate={() => setDrawerOpen(false)} />
+              </nav>
+            </Dialog>
+          </Modal>
+        </ModalOverlay>
+      </TransactionDialogProvider>
     </I18nProvider>
   );
 }

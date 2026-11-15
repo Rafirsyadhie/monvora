@@ -19,11 +19,12 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions) {
 export function formatDate(
   isoDate: string,
   locale: string,
-  style: 'day' | 'short' | 'long' | 'month' = 'short',
+  style: 'day' | 'dayYear' | 'short' | 'long' | 'month' = 'short',
 ): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   const options: Record<typeof style, Intl.DateTimeFormatOptions> = {
     day: { weekday: 'short', day: 'numeric', month: 'short' },
+    dayYear: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
     short: { day: 'numeric', month: 'short', year: 'numeric' },
     long: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
     month: { month: 'long', year: 'numeric' },
