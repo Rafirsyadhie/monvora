@@ -23,6 +23,12 @@ The browser uses Supabase only for authentication. All data goes through the API
    `withUser()` (`apps/api/src/db/rls.ts`), which switches to the `authenticated` role with the
    user's claims, so a missing filter still returns nothing.
 
+Measured on the live project (2026-11-16): a request transaction is about 5 database round trips
+(BEGIN, claims, query, COMMIT) versus 1 for a plain query. From a laptop in Indonesia that is
+95 ms vs 19 ms; with the API in Vercel's Singapore region next to the database, each round trip is
+about 1–2 ms, so the security layer costs roughly 5–10 ms per request. **The API must be deployed
+in Vercel's Singapore region (sin1)**; the default US region would add about a second per request.
+
 The schema also enforces integrity with composite foreign keys: a transaction's account and
 category must belong to the same user, the transaction currency must match its account, and an
 income can only use an income category.
