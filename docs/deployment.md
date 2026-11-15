@@ -5,7 +5,10 @@ on the same domain. `npm run vercel-build` builds both and writes Vercel's Build
 (`.vercel/output`) itself, so Vercel only serves what we built. See
 [`scripts/build-vercel.mjs`](../scripts/build-vercel.mjs).
 
-- Production deploys from `main`. Every other push gets a preview deployment with its own API.
+- **Automatic deploys from `main` are paused** (`git.deploymentEnabled.main: false` in
+  `vercel.json`) while Phase 2 is built, so pushes don't reach production until the owner approves
+  a release. To release: remove that setting and push, or redeploy from the Vercel dashboard.
+- Other branches get preview deployments with their own API.
 - The API function runs in **Singapore (`sin1`)**, next to the Supabase database. Other regions add
   about a second per request.
 - Hobby plan: personal, non-commercial use, which fits a portfolio project.
