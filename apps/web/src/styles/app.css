@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource-variable/public-sans/wght.css';
+
+/*
+ * Monvora "Ledger Ink" tokens.
+ * One warm grey family, one accent (petrol), semantic colors only for meaning.
+ * Shape rule: controls 6px · overlays 10px · pills only for status tags and
+ * switch tracks · data marks (bars, meters, skeletons) are square. Nothing else.
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+
+  --canvas: #f5f4ef;
+  --surface: #ffffff;
+  --sunken: #eeece5;
+  --line: #e2dfd6;
+  --line-strong: #cbc7bc;
+
+  --ink: #1a1916;
+  --ink-muted: #5f5c55;
+  --ink-subtle: #706c64;
+
+  --brand: #0b5c6e;
+  --brand-hover: #084b5a;
+  --brand-ink: #ffffff;
+  --brand-soft: #e1ecee;
+
+  --positive: #1d7a4c;
+  --positive-soft: #e3f1e9;
+  --negative: #b3402a;
+  --negative-soft: #f8e6e1;
+  --warning: #8a5d00;
+  --warning-soft: #f6ecd6;
+  /* Bars and marks: 3:1 against tracks (text uses --warning at 4.5:1). */
+  --warning-mark: #b07a0a;
+  --negative-ink: #ffffff;
+  --scrim: rgb(26 25 22 / 0.4);
+
+  --elevation-overlay: 0 12px 32px -8px rgb(26 25 22 / 0.18), 0 2px 6px rgb(26 25 22 / 0.06);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #12110f;
+  --surface: #1a1916;
+  --sunken: #23221e;
+  --line: #2e2c28;
+  --line-strong: #45423c;
+
+  --ink: #edebe5;
+  --ink-muted: #a9a59c;
+  --ink-subtle: #8f8b82;
+
+  --brand: #5dbfcf;
+  --brand-hover: #7ccdda;
+  --brand-ink: #0b1f24;
+  --brand-soft: #173238;
+
+  --positive: #5cc795;
+  --positive-soft: #16291f;
+  --negative: #f08a73;
+  --negative-soft: #3a1d16;
+  --warning: #e0b04f;
+  --warning-soft: #33280f;
+  --warning-mark: #e0b04f;
+  --negative-ink: #1f0e09;
+  --scrim: rgb(0 0 0 / 0.6);
+
+  --elevation-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --font-sans:
+    var(--font-family-ui), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-mark: var(--warning-mark);
+  --color-negative-ink: var(--negative-ink);
+  --color-scrim: var(--scrim);
+
+  --radius-control: 6px;
+  --radius-overlay: 10px;
+
+  --shadow-overlay: var(--elevation-overlay);
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-pop-in: pop-in 160ms var(--ease-out-strong);
+  --animate-pop-out: pop-out 100ms ease-in forwards;
+  --animate-fade-in: fade-in 160ms var(--ease-out-strong);
+  --animate-fade-out: fade-out 100ms ease-in forwards;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  --font-family-ui: 'Hanken Grotesk Variable';
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+}

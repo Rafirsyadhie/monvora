@@ -1,0 +1,58 @@
+/**
+ * Domain enums shared by the database schema (pgEnum), API validation and UI.
+ * Changing a value here requires a database migration.
+ */
+
+export const ACCOUNT_KINDS = [
+  'cash',
+  'bank',
+  'savings',
+  'e_wallet',
+  'investment',
+  'credit_card',
+  'paylater',
+  'loan',
+  'other_asset',
+  'other_liability',
+] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+/** Liability accounts carry negative balances: the amount the user owes. */
+export const LIABILITY_ACCOUNT_KINDS = [
+  'credit_card',
+  'paylater',
+  'loan',
+  'other_liability',
+] as const satisfies readonly AccountKind[];
+
+export type AccountClass = 'asset' | 'liability';
+
+export function accountClassOf(kind: AccountKind): AccountClass {
+  return (LIABILITY_ACCOUNT_KINDS as readonly AccountKind[]).includes(kind) ? 'liability' : 'asset';
+}
+
+export const TRANSACTION_TYPES = ['income', 'expense', 'transfer'] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+export const CATEGORY_KINDS = ['income', 'expense'] as const;
+export type CategoryKind = (typeof CATEGORY_KINDS)[number];
+
+/**
+ * Where a conversion rate came from.
+ * `identity` means no conversion was needed (same currency, rate 1).
+ */
+export const FX_SOURCES = ['identity', 'ecb', 'manual'] as const;
+export type FxSource = (typeof FX_SOURCES)[number];
+
+export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const;
+export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+
+export const FINANCIAL_GOALS = [
+  'track_spending',
+  'plan_budget',
+  'build_emergency_fund',
+  'save_for_goal',
+  'pay_off_debt',
+  'grow_net_worth',
+] as const;
+export type FinancialGoal = (typeof FINANCIAL_GOALS)[number];

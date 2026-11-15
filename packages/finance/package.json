@@ -1,0 +1,28 @@
+{
+  "name": "@monvora/finance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure, I/O-free financial calculations for Monvora (balances, totals, budgets, recurrence, conversion).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@monvora/shared": "*",
+    "decimal.js": "10.6.0"
+  },
+  "devDependencies": {
+    "@monvora/config": "*",
+    "@types/node": "24.19.2",
+    "vitest": "5.1.0"
+  }
+}

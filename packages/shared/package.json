@@ -1,0 +1,27 @@
+{
+  "name": "@monvora/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "API contracts (zod schemas), enums and types shared by the Monvora web app and API.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@monvora/config": "*",
+    "@types/node": "24.19.2",
+    "vitest": "5.1.0"
+  }
+}

@@ -1,0 +1,43 @@
+import express, { type Express } from 'express';
+import type { TokenVerifier } from './auth/types.js';
+import type { AppDatabase } from './db/client.js';
+import { consoleLogger, type Logger } from './http/logger.js';
+import {
+  corsPolicy,
+  errorHandler,
+  notFound,
+  requestId,
+  requireAuth,
+  securityHeaders,
+} from './http/middleware.js';
+import { healthRoutes } from './modules/health/health.routes.js';
+import { meRoutes } from './modules/me/me.routes.js';
+
+export interface AppDeps {
+  db: AppDatabase;
+  verifyToken: TokenVerifier;
+  corsOrigins: readonly string[];
+  logger?: Logger;
+}
+
+/** Builds the Express app. Dependencies are injected so tests use PGlite and local keys. */
+export function createApp(deps: AppDeps): Express {
+  const logger = deps.logger ?? consoleLogger;
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use(requestId);
+  app.use(securityHeaders);
+  app.use(corsPolicy(deps.corsOrigins));
+  app.use(express.json({ limit: '100kb' }));
+
+  const auth = requireAuth(deps.verifyToken);
+  const api = express.Router();
+  api.use('/health', healthRoutes());
+  api.use('/me', auth, meRoutes(deps.db));
+  app.use('/api', api);
+
+  app.use(notFound);
+  app.use(errorHandler(logger));
+  return app;
+}

@@ -1,0 +1,38 @@
+{
+  "name": "monvora",
+  "private": true,
+  "type": "module",
+  "description": "Monvora: clarity for every financial decision.",
+  "workspaces": [
+    "packages/config",
+    "packages/shared",
+    "packages/finance",
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w @monvora/api",
+    "dev:web": "npm run dev -w @monvora/web",
+    "build:packages": "npm run build -w @monvora/shared -w @monvora/finance",
+    "build": "npm run build:packages && npm run build -w @monvora/api -w @monvora/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "npm run db:generate -w @monvora/api",
+    "db:migrate": "npm run db:migrate -w @monvora/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

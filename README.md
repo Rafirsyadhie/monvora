@@ -1,0 +1,59 @@
+# Monvora
+
+**Clarity for every financial decision.** A personal finance platform for young professionals:
+accounts, transactions, budgets, goals, debts, net worth and reports in one workspace.
+Default currency IDR; English UI.
+
+> Status: Phase 1 (foundation) in progress. See [docs/progress.md](docs/progress.md).
+
+## Stack
+
+| Layer | Choice                                                              |
+| ----- | ------------------------------------------------------------------- |
+| Web   | React 19, TypeScript, Vite, Tailwind CSS v4, React Aria Components  |
+| API   | Node.js, Express 5 on Vercel Functions                              |
+| Data  | Supabase Postgres (Free plan), Drizzle ORM, row-level security      |
+| Auth  | Supabase Auth: email + password, anonymous "Try the demo" sessions  |
+| Tests | Vitest; API integration tests on PGlite (real Postgres, in-process) |
+
+## Repository
+
+```text
+apps/web          React app (landing + workspace)
+apps/api          Express API, Drizzle schema and migrations
+packages/shared   API contracts (zod), enums, currencies; used by web and API
+packages/finance  Pure financial calculations (balances, totals); no I/O
+packages/config   TypeScript presets
+docs/             Architecture, decisions and progress
+```
+
+## Getting started
+
+Requires Node 22.22+ (Node 24 recommended).
+
+```sh
+npm install
+npm test            # all packages
+npm run dev:web     # http://localhost:5173 (interface review sheet at /dev/ui)
+npm run dev:api     # http://localhost:4000, needs apps/api/.env
+```
+
+Copy `apps/api/.env.example` to `apps/api/.env` and fill in the Supabase values. Never commit
+`.env` files.
+
+### Database
+
+```sh
+npm run db:generate   # create a migration from schema changes (offline)
+npm run db:migrate    # apply migrations (uses DATABASE_MIGRATION_URL)
+```
+
+## Scripts
+
+| Command             | What it does                                  |
+| ------------------- | --------------------------------------------- |
+| `npm test`          | Unit and integration tests in every workspace |
+| `npm run typecheck` | TypeScript across the monorepo                |
+| `npm run lint`      | ESLint                                        |
+| `npm run format`    | Prettier                                      |
+| `npm run build`     | Build shared packages, API and web            |

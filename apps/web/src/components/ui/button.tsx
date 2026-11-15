@@ -1,0 +1,61 @@
+import { Button as RACButton, type ButtonProps as RACButtonProps } from 'react-aria-components';
+import { cn } from '@/lib/cn';
+import { Spinner } from './spinner';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'sm' | 'md';
+
+export interface ButtonProps extends Omit<RACButtonProps, 'className' | 'children'> {
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  children: React.ReactNode;
+}
+
+const base =
+  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium outline-none ' +
+  'transition-[background-color,border-color,color,transform] duration-150 ease-out-strong ' +
+  'data-pressed:scale-[0.98] data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-brand ' +
+  'data-disabled:cursor-not-allowed data-disabled:opacity-45';
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-brand text-brand-ink data-hovered:bg-brand-hover',
+  secondary: 'border border-line-strong bg-surface text-ink data-hovered:bg-sunken',
+  ghost: 'text-ink-muted data-hovered:bg-sunken data-hovered:text-ink',
+  danger: 'bg-negative text-negative-ink data-hovered:brightness-95',
+};
+
+const sizes: Record<Size, string> = {
+  sm: 'h-8 px-3 text-[13px] pointer-coarse:h-10',
+  md: 'h-9 px-4 text-sm pointer-coarse:h-11',
+};
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  children,
+  isPending,
+  ...props
+}: ButtonProps) {
+  return (
+    <RACButton
+      {...props}
+      isPending={isPending}
+      className={cn(base, variants[variant], sizes[size], className)}
+    >
+      {({ isPending: pending }) => (
+        <>
+          <span className={cn('inline-flex items-center gap-2', pending && 'invisible')}>
+            {children}
+          </span>
+          {pending && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Spinner label="Working" />
+            </span>
+          )}
+        </>
+      )}
+    </RACButton>
+  );
+}

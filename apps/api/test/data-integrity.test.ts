@@ -1,0 +1,385 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { accountBalance, type LedgerEntry } from '@monvora/finance';
+import type { AuthContext } from '../src/auth/types.js';
+import { pgErrorCode } from '../src/http/errors.js';
+import { withUser } from '../src/db/rls.js';
+import {
+  exchangeRates,
+  financialAccounts,
+  transactionCategories,
+  transactions,
+  userProfiles,
+} from '../src/db/schema/index.js';
+import { createTestDb, type TestDb } from './helpers.js';
+
+let t: TestDb;
+let alice: AuthContext;
+let bob: AuthContext;
+
+const asUser = <T>(who: AuthContext, fn: Parameters<typeof withUser<T>>[2]) =>
+  withUser(t.db, who, fn);
+
+async function errorCodeOf(promise: Promise<unknown>): Promise<string | undefined> {
+  try {
+    await promise;
+  } catch (err) {
+    return pgErrorCode(err);
+  }
+  throw new Error('Expected the database to reject this write');
+}
+
+async function createUser(): Promise<AuthContext> {
+  const userId = await t.createAuthUser();
+  const ctx = { userId, email: null, isAnonymous: false };
+  await asUser(ctx, (tx) => tx.insert(userProfiles).values({ id: userId }));
+  return ctx;
+}
+
+async function createAccount(who: AuthContext, name: string, currency = 'IDR', opening = '0') {
+  const [row] = await asUser(who, (tx) =>
+    tx
+      .insert(financialAccounts)
+      .values({ userId: who.userId, name, kind: 'bank', currency, openingBalance: opening })
+      .returning(),
+  );
+  return row!;
+}
+
+async function createCategory(who: AuthContext, name: string, kind: 'income' | 'expense') {
+  const [row] = await asUser(who, (tx) =>
+    tx.insert(transactionCategories).values({ userId: who.userId, name, kind }).returning(),
+  );
+  return row!;
+}
+
+const identityFx = (amount: string) => ({
+  baseCurrency: 'IDR',
+  baseAmount: amount,
+  fxRate: '1',
+  fxSource: 'identity' as const,
+  fxRateDate: '2026-11-01',
+});
+
+beforeAll(async () => {
+  t = await createTestDb();
+});
+
+afterAll(() => t.close());
+
+beforeEach(async () => {
+  alice = await createUser();
+  bob = await createUser();
+});
+
+describe('row-level security', () => {
+  it('hides other users’ accounts', async () => {
+    await createAccount(alice, 'BCA Payroll');
+    const visibleToBob = await asUser(bob, (tx) => tx.select().from(financialAccounts));
+    expect(visibleToBob).toHaveLength(0);
+  });
+
+  it('silently ignores updates to rows the user does not own', async () => {
+    const account = await createAccount(alice, 'BCA Payroll');
+    const updated = await asUser(bob, (tx) =>
+      tx
+        .update(financialAccounts)
+        .set({ name: 'Hijacked' })
+        .where(eq(financialAccounts.id, account.id))
+        .returning(),
+    );
+    expect(updated).toHaveLength(0);
+  });
+
+  it('refuses rows written on behalf of another user', async () => {
+    const code = await errorCodeOf(
+      asUser(bob, (tx) =>
+        tx.insert(financialAccounts).values({
+          userId: alice.userId,
+          name: 'Planted',
+          kind: 'cash',
+          currency: 'IDR',
+        }),
+      ),
+    );
+    expect(code).toBe('42501');
+  });
+
+  it('shares reference exchange rates but keeps manual rates private', async () => {
+    await t.db.insert(exchangeRates).values({
+      baseCurrency: 'USD',
+      quoteCurrency: 'IDR',
+      rate: '16310.5',
+      rateDate: '2026-11-13',
+      source: 'ecb',
+    });
+    await asUser(alice, (tx) =>
+      tx.insert(exchangeRates).values({
+        baseCurrency: 'SGD',
+        quoteCurrency: 'IDR',
+        rate: '12500',
+        rateDate: '2026-11-13',
+        source: 'manual',
+        userId: alice.userId,
+      }),
+    );
+
+    const bobSees = await asUser(bob, (tx) => tx.select().from(exchangeRates));
+    expect(bobSees.map((r) => r.source)).toEqual(['ecb']);
+
+    const forgedReference = await errorCodeOf(
+      asUser(bob, (tx) =>
+        tx.insert(exchangeRates).values({
+          baseCurrency: 'EUR',
+          quoteCurrency: 'IDR',
+          rate: '1',
+          rateDate: '2026-11-13',
+          source: 'ecb',
+        }),
+      ),
+    );
+    expect(forgedReference).toBe('42501');
+  });
+});
+
+describe('transaction integrity', () => {
+  it('cannot attach a transaction to another user’s account', async () => {
+    const aliceAccount = await createAccount(alice, 'BCA Payroll');
+    const bobCategory = await createCategory(bob, 'Salary', 'income');
+    const code = await errorCodeOf(
+      asUser(bob, (tx) =>
+        tx.insert(transactions).values({
+          userId: bob.userId,
+          type: 'income',
+          accountId: aliceAccount.id,
+          amount: '1000000',
+          currency: 'IDR',
+          categoryId: bobCategory.id,
+          occurredOn: '2026-11-01',
+          ...identityFx('1000000'),
+        }),
+      ),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it('requires the transaction currency to match its account', async () => {
+    const account = await createAccount(alice, 'BCA Payroll', 'IDR');
+    const category = await createCategory(alice, 'Salary', 'income');
+    const code = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({
+          userId: alice.userId,
+          type: 'income',
+          accountId: account.id,
+          amount: '100',
+          currency: 'USD',
+          categoryId: category.id,
+          occurredOn: '2026-11-01',
+          baseCurrency: 'IDR',
+        }),
+      ),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it('rejects an income recorded under an expense category', async () => {
+    const account = await createAccount(alice, 'BCA Payroll');
+    const groceries = await createCategory(alice, 'Groceries', 'expense');
+    const code = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({
+          userId: alice.userId,
+          type: 'income',
+          accountId: account.id,
+          amount: '50000',
+          currency: 'IDR',
+          categoryId: groceries.id,
+          occurredOn: '2026-11-01',
+          ...identityFx('50000'),
+        }),
+      ),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it.each([
+    ['zero amount', { amount: '0' }],
+    ['negative amount', { amount: '-10' }],
+  ])('rejects a %s', async (_label, override) => {
+    const account = await createAccount(alice, 'Cash wallet');
+    const category = await createCategory(alice, 'Food', 'expense');
+    const code = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({
+          userId: alice.userId,
+          type: 'expense',
+          accountId: account.id,
+          currency: 'IDR',
+          categoryId: category.id,
+          occurredOn: '2026-11-01',
+          baseCurrency: 'IDR',
+          ...override,
+        }),
+      ),
+    );
+    expect(code).toBe('23514');
+  });
+
+  it('rejects a transfer to the same account and a transfer with a category', async () => {
+    const bank = await createAccount(alice, 'BCA Payroll');
+    const wallet = await createAccount(alice, 'GoPay');
+    const category = await createCategory(alice, 'Food', 'expense');
+    const transfer = {
+      userId: alice.userId,
+      type: 'transfer' as const,
+      accountId: bank.id,
+      amount: '100000',
+      currency: 'IDR',
+      counterAmount: '100000',
+      counterCurrency: 'IDR',
+      occurredOn: '2026-11-01',
+      ...identityFx('100000'),
+    };
+
+    const sameAccount = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({ ...transfer, counterAccountId: bank.id }),
+      ),
+    );
+    expect(sameAccount).toBe('23514');
+
+    const withCategory = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx
+          .insert(transactions)
+          .values({ ...transfer, counterAccountId: wallet.id, categoryId: category.id }),
+      ),
+    );
+    expect(withCategory).toBe('23514');
+  });
+
+  it('rejects an incomplete conversion snapshot', async () => {
+    const account = await createAccount(alice, 'BCA Payroll');
+    const category = await createCategory(alice, 'Salary', 'income');
+    const code = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({
+          userId: alice.userId,
+          type: 'income',
+          accountId: account.id,
+          amount: '100',
+          currency: 'IDR',
+          categoryId: category.id,
+          occurredOn: '2026-11-01',
+          baseCurrency: 'IDR',
+          baseAmount: '100', // rate, source and date missing
+        }),
+      ),
+    );
+    expect(code).toBe('23514');
+  });
+
+  it('blocks deleting an account that still has transactions', async () => {
+    const account = await createAccount(alice, 'BCA Payroll');
+    const category = await createCategory(alice, 'Salary', 'income');
+    await asUser(alice, (tx) =>
+      tx.insert(transactions).values({
+        userId: alice.userId,
+        type: 'income',
+        accountId: account.id,
+        amount: '100',
+        currency: 'IDR',
+        categoryId: category.id,
+        occurredOn: '2026-11-01',
+        ...identityFx('100'),
+      }),
+    );
+    const code = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.delete(financialAccounts).where(eq(financialAccounts.id, account.id)),
+      ),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it('removes all of a user’s data when their auth account is deleted', async () => {
+    const account = await createAccount(alice, 'BCA Payroll');
+    const category = await createCategory(alice, 'Salary', 'income');
+    await asUser(alice, (tx) =>
+      tx.insert(transactions).values({
+        userId: alice.userId,
+        type: 'income',
+        accountId: account.id,
+        amount: '100',
+        currency: 'IDR',
+        categoryId: category.id,
+        occurredOn: '2026-11-01',
+        ...identityFx('100'),
+      }),
+    );
+    await t.client.query('delete from auth.users where id = $1', [alice.userId]);
+    const { rows } = await t.client.query<{ n: number }>(
+      'select count(*)::int as n from app.transactions where user_id = $1',
+      [alice.userId],
+    );
+    expect(rows[0]?.n).toBe(0);
+  });
+});
+
+describe('balances computed in SQL match the reference rule', () => {
+  it('agrees with @monvora/finance for income, expenses and transfers', async () => {
+    const bank = await createAccount(alice, 'BCA Payroll', 'IDR', '1500000.25');
+    const wallet = await createAccount(alice, 'GoPay', 'IDR', '0');
+    const salary = await createCategory(alice, 'Salary', 'income');
+    const food = await createCategory(alice, 'Food', 'expense');
+
+    const entries: LedgerEntry[] = [
+      { type: 'income', accountId: bank.id, amount: '8500000' },
+      { type: 'expense', accountId: bank.id, amount: '0.1' },
+      { type: 'expense', accountId: bank.id, amount: '0.2' },
+      { type: 'expense', accountId: wallet.id, amount: '57500' },
+      {
+        type: 'transfer',
+        accountId: bank.id,
+        amount: '750000',
+        counterAccountId: wallet.id,
+        counterAmount: '750000',
+      },
+    ];
+
+    await asUser(alice, async (tx) => {
+      for (const e of entries) {
+        await tx.insert(transactions).values({
+          userId: alice.userId,
+          type: e.type,
+          accountId: e.accountId,
+          amount: e.amount,
+          currency: 'IDR',
+          categoryId: e.type === 'income' ? salary.id : e.type === 'expense' ? food.id : null,
+          counterAccountId: e.counterAccountId ?? null,
+          counterAmount: e.counterAmount ?? null,
+          counterCurrency: e.type === 'transfer' ? 'IDR' : null,
+          occurredOn: '2026-11-01',
+          ...identityFx(e.amount),
+        });
+      }
+    });
+
+    const balanceSql = `
+      select a.opening_balance
+        + coalesce(sum(case when t.type = 'income' and t.account_id = a.id then t.amount end), 0)
+        - coalesce(sum(case when t.type in ('expense','transfer') and t.account_id = a.id then t.amount end), 0)
+        + coalesce(sum(case when t.type = 'transfer' and t.counter_account_id = a.id then t.counter_amount end), 0)
+        as balance
+      from app.financial_accounts a
+      left join app.transactions t on t.account_id = a.id or t.counter_account_id = a.id
+      where a.id = $1
+      group by a.id`;
+
+    for (const account of [bank, wallet]) {
+      const { rows } = await t.client.query<{ balance: string }>(balanceSql, [account.id]);
+      expect(rows[0]?.balance).toBe(accountBalance(account.id, account.openingBalance, entries));
+    }
+  });
+});
