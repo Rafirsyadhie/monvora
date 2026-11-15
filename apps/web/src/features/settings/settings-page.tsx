@@ -28,6 +28,7 @@ import {
   weekStartOptions,
 } from '../me/profile-options';
 import { Page } from '../shell/app-shell';
+import { SettingsTabs } from './settings-tabs';
 
 /** One settings group: title and explanation on the left, its own form on the right. */
 function Section({
@@ -309,6 +310,7 @@ function GoalsSection() {
 export function SettingsPage() {
   return (
     <Page title="Settings" description="Your profile and preferences.">
+      <SettingsTabs />
       <ProfileSection />
       <RegionalSection />
       <BudgetSection />

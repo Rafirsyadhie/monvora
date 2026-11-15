@@ -70,6 +70,13 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: '/app/settings/categories',
+                    lazy: async () => ({
+                      Component: (await import('@/features/categories/categories-page'))
+                        .CategoriesPage,
+                    }),
+                  },
+                  {
                     path: '/app/settings',
                     lazy: async () => ({
                       Component: (await import('@/features/settings/settings-page')).SettingsPage,

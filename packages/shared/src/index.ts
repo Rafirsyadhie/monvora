@@ -1,5 +1,6 @@
 export * from './account.js';
 export * from './api.js';
+export * from './category.js';
 export * from './currency.js';
 export * from './dates.js';
 export * from './enums.js';
