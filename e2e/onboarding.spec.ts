@@ -72,13 +72,16 @@ test('onboarding records money owed on a credit card as a negative balance', asy
   await page.getByLabel('Amount owed').fill('2.750.000');
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await expect(page).toHaveURL(/\/app$/);
-  // Verified through the API once account listing exists; until then, the profile proves completion.
-  const me = await apiAs<{ profile: { onboardingCompletedAt: string | null } }>(
-    account,
-    'GET',
-    '/api/me',
-  );
-  expect(me.profile.onboardingCompletedAt).not.toBeNull();
+  const { accounts } = await apiAs<{
+    accounts: { name: string; balance: string; class: string }[];
+  }>(account, 'GET', '/api/accounts');
+  expect(accounts).toEqual([
+    expect.objectContaining({
+      name: 'BNI Credit Card',
+      class: 'liability',
+      balance: '-2750000.0000',
+    }),
+  ]);
 });
 
 test('settings: saves preferences, locks base currency, theme follows the account', async ({

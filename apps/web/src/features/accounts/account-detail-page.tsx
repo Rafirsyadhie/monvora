@@ -1,0 +1,213 @@
+import { useState } from 'react';
+import { Archive, ArchiveRestore, ArrowLeft, Pencil, RotateCw, Trash2 } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router';
+import { ACCOUNT_KIND_LABELS, type AccountDto } from '@monvora/shared';
+import { AccountBalance } from '@/components/money/account-balance';
+import { MoneyText } from '@/components/money/money-text';
+import { Button, ButtonLink, TextLink } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
+import { useToast } from '@/components/ui/toast';
+import { ApiError } from '@/lib/api';
+import { formatDate } from '@/lib/dates';
+import { useFormat } from '../me/api';
+import { AccountFormDialog } from './account-form';
+import { useAccount, useDeleteAccount, useSetAccountArchived } from './api';
+
+export function AccountDetailPage() {
+  const { id = '' } = useParams();
+  const account = useAccount(id);
+  return (
+    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+      <TextLink href="/app/accounts" className="inline-flex items-center gap-1.5 text-[13px]">
+        <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
+        Accounts
+      </TextLink>
+      {account.isPending && (
+        <div className="mt-6 flex flex-col gap-3" aria-busy="true" aria-label="Loading account">
+          <Skeleton className="h-7 w-56" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="mt-6 h-9 w-48" />
+        </div>
+      )}
+      {account.isError &&
+        (account.error instanceof ApiError && account.error.status === 404 ? (
+          <div className="mt-6">
+            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+              Account not found
+            </h1>
+            <p className="mt-1 text-ink-muted">It may have been deleted.</p>
+            <ButtonLink href="/app/accounts" variant="secondary" className="mt-4">
+              Back to accounts
+            </ButtonLink>
+          </div>
+        ) : (
+          <InlineAlert
+            tone="danger"
+            title="Couldn’t load this account"
+            className="mt-6"
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => void account.refetch()}
+                isPending={account.isFetching}
+              >
+                <RotateCw aria-hidden className="size-3.5" strokeWidth={2} />
+                Retry
+              </Button>
+            }
+          >
+            {account.error.message}
+          </InlineAlert>
+        ))}
+      {account.data && <AccountDetail account={account.data} />}
+    </main>
+  );
+}
+
+function AccountDetail({ account }: { account: AccountDto }) {
+  const fmt = useFormat();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const archive = useSetAccountArchived();
+  const remove = useDeleteAccount();
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const archived = Boolean(account.archivedAt);
+  const canDelete = account.transactionCount === 0;
+
+  async function toggleArchive() {
+    try {
+      const next = await archive.mutateAsync({
+        id: account.id,
+        version: account.version,
+        archived: !archived,
+      });
+      toast({
+        message: archived ? `${account.name} restored.` : `${account.name} archived.`,
+        action: archived
+          ? undefined
+          : {
+              label: 'Undo',
+              onAction: () =>
+                archive.mutate({ id: next.id, version: next.version, archived: false }),
+            },
+      });
+    } catch (error) {
+      toast({ tone: 'danger', message: (error as Error).message });
+    }
+  }
+
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1
+            tabIndex={-1}
+            className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+          >
+            {account.name}
+            {archived && <Tag>Archived</Tag>}
+          </h1>
+          <p className="mt-1 text-ink-muted">
+            {ACCOUNT_KIND_LABELS[account.kind]}
+            {account.institution && <> · {account.institution}</>}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onPress={() => setEditing(true)}>
+            <Pencil aria-hidden className="size-3.5" strokeWidth={2} />
+            Edit
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => void toggleArchive()}
+            isPending={archive.isPending}
+          >
+            {archived ? (
+              <ArchiveRestore aria-hidden className="size-3.5" strokeWidth={2} />
+            ) : (
+              <Archive aria-hidden className="size-3.5" strokeWidth={2} />
+            )}
+            {archived ? 'Restore' : 'Archive'}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={!canDelete}
+            onPress={() => setConfirmDelete(true)}
+          >
+            <Trash2 aria-hidden className="size-3.5" strokeWidth={2} />
+            Delete
+          </Button>
+        </div>
+      </div>
+
+      <dl className="mt-8 max-w-md">
+        <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-3">
+          <dt className="font-medium text-ink">Balance</dt>
+          <dd className="text-2xl font-semibold tracking-tight">
+            <AccountBalance
+              balance={account.balance}
+              accountClass={account.class}
+              currency={account.currency}
+              locale={fmt.locale}
+            />
+          </dd>
+        </div>
+        <Row label={account.class === 'liability' ? 'Owed at start' : 'Opening balance'}>
+          <MoneyText
+            amount={account.openingBalance.replace(/^-/, '')}
+            currency={account.currency}
+            locale={fmt.locale}
+          />
+          <span className="text-ink-muted">
+            {' '}
+            · {formatDate(account.openingDate, fmt.dateLocale)}
+          </span>
+        </Row>
+        <Row label="Currency">{account.currency}</Row>
+        <Row label="Counts toward totals">{account.includeInNetWorth ? 'Yes' : 'No'}</Row>
+        <Row label="Transactions">{account.transactionCount}</Row>
+      </dl>
+      {!canDelete && (
+        <p className="mt-3 max-w-md text-xs text-ink-muted">
+          Accounts with transactions can’t be deleted. Archive it to hide it while keeping its
+          history.
+        </p>
+      )}
+
+      <AccountFormDialog isOpen={editing} onOpenChange={setEditing} account={account} />
+      <ConfirmDialog
+        isOpen={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete ${account.name}?`}
+        confirmLabel="Delete account"
+        isPending={remove.isPending}
+        onConfirm={async () => {
+          try {
+            await remove.mutateAsync(account.id);
+            toast({ message: `${account.name} deleted.` });
+            navigate('/app/accounts', { replace: true });
+          } catch (error) {
+            setConfirmDelete(false);
+            toast({ tone: 'danger', message: (error as Error).message });
+          }
+        }}
+      >
+        This account has no transactions. Deleting it can’t be undone.
+      </ConfirmDialog>
+    </>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className="figures text-right font-medium text-ink">{children}</dd>
+    </div>
+  );
+}

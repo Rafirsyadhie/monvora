@@ -10,6 +10,7 @@ import {
   requireAuth,
   securityHeaders,
 } from './http/middleware.js';
+import { accountRoutes } from './modules/accounts/accounts.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { meRoutes } from './modules/me/me.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
@@ -37,6 +38,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/health', healthRoutes());
   api.use('/me', auth, meRoutes(deps.db));
   api.use('/onboarding', auth, onboardingRoutes(deps.db));
+  api.use('/accounts', auth, accountRoutes(deps.db));
   app.use('/api', api);
 
   app.use(notFound);

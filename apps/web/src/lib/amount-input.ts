@@ -89,7 +89,9 @@ export function formatAmountForInput(value: string, locale: string): string {
   if (!value) return '';
   const { group, decimal } = numberSeparators(locale);
   const negative = value.startsWith('-');
-  const [int = '0', frac] = value.replace('-', '').split('.');
+  const [int = '0', rawFrac = ''] = value.replace('-', '').split('.');
+  // Stored amounts carry 4 decimals ("250000.0000"); show only significant ones.
+  const frac = rawFrac.replace(/0+$/, '');
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, group);
   return `${negative ? '-' : ''}${grouped}${frac ? decimal + frac : ''}`;
 }

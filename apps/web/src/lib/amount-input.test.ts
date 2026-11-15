@@ -74,6 +74,9 @@ describe('formatAmountForInput', () => {
       expect(parseAmountInput(shown, { ...idr, allowNegative: true })).toEqual({ ok: true, value });
     }
     expect(formatAmountForInput('1250000.5', 'en-ID')).toBe('1.250.000,5');
+    // Amounts from the API carry four decimals.
+    expect(formatAmountForInput('250000.0000', 'en-ID')).toBe('250.000');
+    expect(formatAmountForInput('-12.5000', 'en-US')).toBe('-12.5');
     expect(formatAmountForInput('1250000.5', 'en-US')).toBe('1,250,000.5');
   });
 });

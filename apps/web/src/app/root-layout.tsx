@@ -1,5 +1,6 @@
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { Outlet, useHref, useNavigate, type NavigateOptions } from 'react-router';
+import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/features/auth/auth-provider';
 
 declare module 'react-aria-components' {
@@ -16,9 +17,11 @@ export function RootLayout() {
   const navigate = useNavigate();
   return (
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
-      <AuthProvider>
-        <Outlet />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <Outlet />
+        </AuthProvider>
+      </ToastProvider>
     </AriaRouterProvider>
   );
 }

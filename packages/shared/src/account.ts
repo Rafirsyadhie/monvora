@@ -81,4 +81,6 @@ export interface AccountsSummary {
   assets: string;
   /** Sum of liability accounts, as a negative number. */
   liabilities: string;
+  /** assets + liabilities. */
+  net: string;
 }
