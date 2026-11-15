@@ -43,6 +43,11 @@ Configure Supabase first: [docs/supabase-setup.md](docs/supabase-setup.md). Then
 and fill in the values. Never commit `.env` files. Without the web values, the auth pages explain
 what's missing instead of failing.
 
+### Deployment
+
+One Vercel project serves the web app and the API (`npm run vercel-build`). Setup, environment
+variables and checks: [docs/deployment.md](docs/deployment.md).
+
 ### Database
 
 ```sh

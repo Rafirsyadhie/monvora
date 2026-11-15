@@ -7,6 +7,12 @@
     <meta name="description" content="Monvora — clarity for every financial decision." />
     <title>Monvora</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      React Aria injects an inline <style> with this id unless one exists. Its rule
+      ships in styles/app.css instead, so the Content-Security-Policy can forbid
+      inline styles entirely.
+    -->
+    <meta id="react-aria-pressable-style" name="react-aria-pressable-style" content="app.css" />
     <!-- Applies the saved theme before first paint (no flash of the wrong theme). -->
     <script src="/theme-init.js"></script>
   </head>

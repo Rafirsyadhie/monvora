@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/api/src/db/migrations/**',
       '.agents/**',
+      '.vercel/**',
       '.claude/**',
     ],
   },
@@ -26,7 +27,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/**/*.ts', 'packages/**/*.ts', '*.js'],
+    files: ['apps/api/**/*.ts', 'packages/**/*.ts', 'scripts/**/*.mjs', '*.js'],
     languageOptions: { globals: globals.node },
   },
   {

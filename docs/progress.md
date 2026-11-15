@@ -21,7 +21,8 @@
 | Live checks: API verifies tokens against the project JWKS; RLS role switch works through the transaction pooler with no leakage between requests; web app reaches real Supabase Auth | Done 2026-11-16                                            |
 | Gmail SMTP, email templates, redirect URLs ([guide](supabase-setup.md))                                                                                                              | Done by owner                                              |
 | Real sign-up → email → confirm → /app round trip on the live project (profile created under RLS)                                                                                     | Done 2026-11-16                                            |
-| Deploy web + API to Vercel (API in sin1); verify the same round trip in production                                                                                                   | Waiting for approval                                       |
+| Vercel build: one project, API bundled into a single function (sin1), security headers; verified locally under production headers (14 checks, 0 CSP violations)                      | Done 2026-11-16                                            |
+| First Vercel deployment and production round trip ([guide](deployment.md))                                                                                                           | Owner: import project in Vercel                            |
 
 ## Later phases
 

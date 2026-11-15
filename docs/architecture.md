@@ -5,7 +5,7 @@
 ```
 Browser (React SPA)
   ├─ supabase-js → Supabase Auth (sign-up, sign-in, sessions, token refresh)
-  └─ fetch + Authorization: Bearer <access token> → Express API (one Vercel Function)
+  └─ fetch /api/... + Authorization: Bearer <access token> → Express API (one Vercel Function, same domain, sin1)
         ├─ verify the token locally against the project's JWKS (jose, cached keys)
         ├─ routes → controllers → services → repositories
         └─ Drizzle → Supavisor transaction pooler (:6543, no prepared statements) → Postgres
@@ -48,18 +48,20 @@ income can only use an income category.
 
 ## Decisions log
 
-| Date       | Decision                                                                                                                                                                                 |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-15 | Portfolio showcase built to production standards; free tiers (Vercel Hobby, Supabase Free).                                                                                              |
-| 2026-11-15 | **No Google OAuth.** Email + password only, plus anonymous demo sessions.                                                                                                                |
-| 2026-11-15 | **No custom domain.** Auth emails need a custom SMTP sender that works without one (see below).                                                                                          |
-| 2026-11-15 | Public "Try the demo": Supabase anonymous sign-in, seeded sandbox, flagged `is_demo`, auto-deleted.                                                                                      |
-| 2026-11-15 | Debts: liability accounts (credit card, paylater, loan) + debt terms. Principal payments are transfers; interest is an expense. No separate `liabilities` table.                         |
-| 2026-11-15 | Exchange rates: ECB reference rates via Frankfurter, plus manual rates.                                                                                                                  |
-| 2026-11-15 | npm workspaces (no Turborepo); TypeScript 6.0 (typescript-eslint does not support 7 yet); postgres.js 3.                                                                                 |
-| 2026-11-15 | Design direction “Ledger Ink” approved: statement-style summary, expenses ink with −, income green with +, red only for problems, budget pace tick. Hanken Grotesk is the only typeface. |
-| 2026-11-15 | Auth email via Gmail SMTP with an App Password for development; provider kept swappable in Supabase settings.                                                                            |
-| 2026-11-15 | Money inputs are text fields validated as decimal strings; React Aria `NumberField` is not used for money because it parses to floats.                                                   |
+| Date       | Decision                                                                                                                                                                                                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-15 | Portfolio showcase built to production standards; free tiers (Vercel Hobby, Supabase Free).                                                                                                                                                                                                                |
+| 2026-11-15 | **No Google OAuth.** Email + password only, plus anonymous demo sessions.                                                                                                                                                                                                                                  |
+| 2026-11-15 | **No custom domain.** Auth emails need a custom SMTP sender that works without one (see below).                                                                                                                                                                                                            |
+| 2026-11-15 | Public "Try the demo": Supabase anonymous sign-in, seeded sandbox, flagged `is_demo`, auto-deleted.                                                                                                                                                                                                        |
+| 2026-11-15 | Debts: liability accounts (credit card, paylater, loan) + debt terms. Principal payments are transfers; interest is an expense. No separate `liabilities` table.                                                                                                                                           |
+| 2026-11-15 | Exchange rates: ECB reference rates via Frankfurter, plus manual rates.                                                                                                                                                                                                                                    |
+| 2026-11-15 | npm workspaces (no Turborepo); TypeScript 6.0 (typescript-eslint does not support 7 yet); postgres.js 3.                                                                                                                                                                                                   |
+| 2026-11-15 | Design direction “Ledger Ink” approved: statement-style summary, expenses ink with −, income green with +, red only for problems, budget pace tick. Hanken Grotesk is the only typeface.                                                                                                                   |
+| 2026-11-15 | Auth email via Gmail SMTP with an App Password for development; provider kept swappable in Supabase settings.                                                                                                                                                                                              |
+| 2026-11-16 | **One Vercel project** instead of two: web + API function at `/api` on the same domain, assembled by `scripts/build-vercel.mjs` in Build Output API format. No production CORS, tighter CSP, previews get their own API, and Vercel never resolves workspace packages. See [deployment.md](deployment.md). |
+| 2026-11-16 | Strict CSP with no inline styles or eval: Zod runs jitless in the browser, fonts are never inlined, React Aria's tap rule ships in app.css.                                                                                                                                                                |
+| 2026-11-15 | Money inputs are text fields validated as decimal strings; React Aria `NumberField` is not used for money because it parses to floats.                                                                                                                                                                     |
 
 ## Authentication flows
 

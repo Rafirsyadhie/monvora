@@ -8,12 +8,14 @@ import { z } from 'zod';
 const schema = z.object({
   VITE_SUPABASE_URL: z.url(),
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
-  VITE_API_URL: z.url(),
+  /** Empty in production: the API is served on the same domain at /api. */
+  VITE_API_URL: z.union([z.literal(''), z.url()]).default(''),
 });
 
 export interface ClientEnv {
   supabaseUrl: string;
   supabasePublishableKey: string;
+  /** API origin, or '' when the API is on the same domain. */
   apiUrl: string;
 }
 

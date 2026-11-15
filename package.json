@@ -24,10 +24,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "npm run db:generate -w @monvora/api",
-    "db:migrate": "npm run db:migrate -w @monvora/api"
+    "db:migrate": "npm run db:migrate -w @monvora/api",
+    "vercel-build": "npm run typecheck -w @monvora/api && npm run build -w @monvora/web && node scripts/build-vercel.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",

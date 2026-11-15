@@ -18,4 +18,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    // Fonts are always served as files: the Content-Security-Policy allows
+    // fonts from this domain only (no data: URLs).
+    assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf)$/.test(filePath) ? false : undefined),
+  },
 });
