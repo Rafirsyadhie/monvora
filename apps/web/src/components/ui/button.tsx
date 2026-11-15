@@ -1,9 +1,16 @@
-import { Button as RACButton, type ButtonProps as RACButtonProps } from 'react-aria-components';
+import {
+  Link as RACLink,
+  Button as RACButton,
+  type ButtonProps as RACButtonProps,
+  type LinkProps as RACLinkProps,
+} from 'react-aria-components';
 import { cn } from '@/lib/cn';
 import { Spinner } from './spinner';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type Size = 'sm' | 'md';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonSize = 'sm' | 'md';
+type Variant = ButtonVariant;
+type Size = ButtonSize;
 
 export interface ButtonProps extends Omit<RACButtonProps, 'className' | 'children'> {
   variant?: Variant;
@@ -57,5 +64,48 @@ export function Button({
         </>
       )}
     </RACButton>
+  );
+}
+
+/** Navigation that looks like a button (e.g. "Create account" on a landing page). */
+export function ButtonLink({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  children,
+  ...props
+}: Omit<RACLinkProps, 'className' | 'children'> & {
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <RACLink {...props} className={cn(base, variants[variant], sizes[size], className)}>
+      {children}
+    </RACLink>
+  );
+}
+
+/** Inline text link in the accent color. */
+export function TextLink({
+  className,
+  children,
+  ...props
+}: Omit<RACLinkProps, 'className' | 'children'> & {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <RACLink
+      {...props}
+      className={cn(
+        'font-medium text-brand underline-offset-4 outline-none data-hovered:underline',
+        'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-brand',
+        className,
+      )}
+    >
+      {children}
+    </RACLink>
   );
 }

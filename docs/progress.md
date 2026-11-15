@@ -2,20 +2,24 @@
 
 ## Phase 1: Foundation and walking skeleton
 
-| Item                                                                                                   | Status                      |
-| ------------------------------------------------------------------------------------------------------ | --------------------------- |
-| Own git repository, npm workspaces, TypeScript, ESLint, Prettier, Vitest                               | Done                        |
-| `packages/shared`: enums, currencies, decimal-string validation, API envelope                          | Done (24 tests)             |
-| `packages/finance`: decimal helpers, balance rule, period totals                                       | Done (11 tests)             |
-| Drizzle schema: profiles, preferences, accounts, categories, transactions, exchange rates              | Done                        |
-| Migrations: private `app` schema, RLS policies, composite integrity keys, role grants                  | Done                        |
-| Express app: env validation, request ids, security headers, CORS, error envelope, JWKS auth            | Done                        |
-| `GET /api/health`, `GET /api/me` (creates profile defaults; anonymous sessions marked demo)            | Done                        |
-| API tests on PGlite: auth rejection cases, idempotent bootstrap, RLS isolation, integrity, SQL vs rule | Done (31 tests)             |
-| Design tokens (light/dark), core components, `/dev/ui` review sheet                                    | Done, **awaiting approval** |
-| Auth screens: sign up, verify email, sign in, forgot/reset password, protected routes, sign out        | Next, after design approval |
-| Supabase project (Singapore), SMTP sender, apply migrations                                            | Needs owner setup           |
-| Deploy web + API to Vercel; verify sign-in → API → pooled DB round trip; measure RLS latency           | After Supabase setup        |
+| Item                                                                                                   | Status                                                     |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Own git repository, npm workspaces, TypeScript, ESLint, Prettier, Vitest                               | Done                                                       |
+| `packages/shared`: enums, currencies, decimal-string validation, API envelope                          | Done (24 tests)                                            |
+| `packages/finance`: decimal helpers, balance rule, period totals                                       | Done (11 tests)                                            |
+| Drizzle schema: profiles, preferences, accounts, categories, transactions, exchange rates              | Done                                                       |
+| Migrations: private `app` schema, RLS policies, composite integrity keys, role grants                  | Done                                                       |
+| Express app: env validation, request ids, security headers, CORS, error envelope, JWKS auth            | Done                                                       |
+| `GET /api/health`, `GET /api/me` (creates profile defaults; anonymous sessions marked demo)            | Done                                                       |
+| API tests on PGlite: auth rejection cases, idempotent bootstrap, RLS isolation, integrity, SQL vs rule | Done (31 tests)                                            |
+| Design tokens (light/dark), core components, `/dev/ui` review sheet                                    | Done, approved 2026-11-15                                  |
+| Initial commit `76fd91c`                                                                               | Done                                                       |
+| Auth screens: sign in, sign up, check inbox, forgot/reset password, email-link confirm, sign out       | Done (verified against mocked Supabase; 31 browser checks) |
+| Auth logic tests: open-redirect guard, error mapping, link parsing, form rules                         | Done (39 tests)                                            |
+| Protected routes, session-aware routing, signed-in landing calling `/api/me`                           | Done                                                       |
+| Supabase project (Singapore), Gmail SMTP, templates, apply migrations ([guide](supabase-setup.md))     | Needs owner setup                                          |
+| Real sign-up → email → confirm round trip against a live Supabase project                              | After Supabase setup                                       |
+| Deploy web + API to Vercel; verify sign-in → API → pooled DB round trip; measure RLS latency           | After Supabase setup                                       |
 
 ## Later phases
 
@@ -29,4 +33,8 @@
 
 - Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime
   dependencies; revisit when upstream releases fixes.
-- After the typeface decision, remove the two unused font packages.
+- Browser auth checks run from a local script against mocked Supabase; move them into the repo as Playwright tests in Phase 5.
+- Content-Security-Policy headers for the web app are part of the deployment step.
+- Main web bundle is 728 KB (213 KB gzipped) after adding auth: Supabase client, React Aria
+  forms, TanStack Query, Zod. Above Vite's 500 KB chunk warning; split routes and vendor chunks
+  in the Phase 5 performance pass.

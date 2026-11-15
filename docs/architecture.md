@@ -42,26 +42,40 @@ income can only use an income category.
 
 ## Decisions log
 
-| Date       | Decision                                                                                                                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-15 | Portfolio showcase built to production standards; free tiers (Vercel Hobby, Supabase Free).                                                                      |
-| 2026-11-15 | **No Google OAuth.** Email + password only, plus anonymous demo sessions.                                                                                        |
-| 2026-11-15 | **No custom domain.** Auth emails need a custom SMTP sender that works without one (see below).                                                                  |
-| 2026-11-15 | Public "Try the demo": Supabase anonymous sign-in, seeded sandbox, flagged `is_demo`, auto-deleted.                                                              |
-| 2026-11-15 | Debts: liability accounts (credit card, paylater, loan) + debt terms. Principal payments are transfers; interest is an expense. No separate `liabilities` table. |
-| 2026-11-15 | Exchange rates: ECB reference rates via Frankfurter, plus manual rates.                                                                                          |
-| 2026-11-15 | npm workspaces (no Turborepo); TypeScript 6.0 (typescript-eslint does not support 7 yet); postgres.js 3.                                                         |
-| 2026-11-15 | Money inputs are text fields validated as decimal strings; React Aria `NumberField` is not used for money because it parses to floats.                           |
+| Date       | Decision                                                                                                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-15 | Portfolio showcase built to production standards; free tiers (Vercel Hobby, Supabase Free).                                                                                              |
+| 2026-11-15 | **No Google OAuth.** Email + password only, plus anonymous demo sessions.                                                                                                                |
+| 2026-11-15 | **No custom domain.** Auth emails need a custom SMTP sender that works without one (see below).                                                                                          |
+| 2026-11-15 | Public "Try the demo": Supabase anonymous sign-in, seeded sandbox, flagged `is_demo`, auto-deleted.                                                                                      |
+| 2026-11-15 | Debts: liability accounts (credit card, paylater, loan) + debt terms. Principal payments are transfers; interest is an expense. No separate `liabilities` table.                         |
+| 2026-11-15 | Exchange rates: ECB reference rates via Frankfurter, plus manual rates.                                                                                                                  |
+| 2026-11-15 | npm workspaces (no Turborepo); TypeScript 6.0 (typescript-eslint does not support 7 yet); postgres.js 3.                                                                                 |
+| 2026-11-15 | Design direction “Ledger Ink” approved: statement-style summary, expenses ink with −, income green with +, red only for problems, budget pace tick. Hanken Grotesk is the only typeface. |
+| 2026-11-15 | Auth email via Gmail SMTP with an App Password for development; provider kept swappable in Supabase settings.                                                                            |
+| 2026-11-15 | Money inputs are text fields validated as decimal strings; React Aria `NumberField` is not used for money because it parses to floats.                                                   |
 
-### Auth email without a domain (open: decide at Supabase setup)
+## Authentication flows
 
-Supabase's built-in sender only delivers to project team members (~2/hour). Options:
+- **Sign up / sign in:** email + password through Supabase Auth (PKCE). Sign-up always shows
+  “check your inbox”, whether or not the address already had an account, so it can’t be used to
+  probe which emails are registered. Forgot-password behaves the same way.
+- **Email links** land on `/auth/confirm`, which verifies a `token_hash` once (works on any
+  device) and replaces history so Back never reuses a spent link. Templates and allowed redirect
+  URLs are in [supabase-setup.md](supabase-setup.md).
+- **Routing:** nothing renders until the stored session is read, so a signed-in visitor never sees
+  the sign-in page flash. Protected pages send signed-out visitors to `/sign-in?next=…`; `next` is
+  sanitized to same-site paths only (open-redirect protection, unit-tested).
+- **Session storage:** supabase-js keeps the session in localStorage (`monvora.auth`). The main
+  risk is XSS, so the app never injects HTML and a strict Content-Security-Policy ships with the
+  deploy. Server data cached for one user is discarded when the signed-in user changes.
 
-1. **Recommended:** Gmail SMTP with a dedicated Gmail account and an app password
-   (`smtp.gmail.com:587`). Free, no domain, verification and reset emails reach anyone
-   (Gmail caps around 500/day).
-2. Turn off "Confirm email" in Supabase. Sign-up works instantly, but password reset still needs
-   working email.
+### Auth email
+
+Development and testing send through a **dedicated Gmail account (SMTP + App Password)**,
+configured only in Supabase’s dashboard. The credentials never enter this repository, any `.env`
+file or the web app. Moving to a transactional provider (Resend, Postmark, SES) once Monvora has a
+domain is a dashboard change; no code depends on the provider.
 
 ## Platform limits to remember
 

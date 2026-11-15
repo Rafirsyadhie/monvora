@@ -15,6 +15,7 @@ import {
   Target,
   Wallet,
 } from 'lucide-react';
+import { Wordmark } from '@/components/brand/wordmark';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { Select, SelectItem } from '@/components/ui/select';
@@ -60,15 +61,6 @@ const PERIODS = [
   { id: 'year', label: 'This year' },
   { id: 'custom', label: 'Custom' },
 ];
-
-function Wordmark() {
-  return (
-    <span className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
-      <span aria-hidden className="size-2.5 bg-brand" />
-      Monvora
-    </span>
-  );
-}
 
 /** The direction applied to a real working layout (sample data, not wired to the API). */
 export function PreviewShell() {

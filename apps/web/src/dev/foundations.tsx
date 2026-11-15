@@ -209,105 +209,72 @@ export function TypeScale() {
   );
 }
 
-const CANDIDATES = [
-  {
-    family: 'Hanken Grotesk Variable',
-    name: 'Hanken Grotesk',
-    note: 'Warm, compact grotesk. Calm at small sizes.',
-  },
-  {
-    family: 'IBM Plex Sans Variable',
-    name: 'IBM Plex Sans',
-    note: 'Engineered and precise; more technical voice.',
-  },
-  {
-    family: 'Public Sans Variable',
-    name: 'Public Sans',
-    note: 'Neutral and institutional; very legible.',
-  },
-] as const;
+const UI_FAMILY = 'Hanken Grotesk Variable';
 
 interface Measurement {
   ones: number;
   eights: number;
 }
 
-/** Measures whether each candidate really has tabular digits (equal widths). */
-export function TypefaceLab({
-  selected,
-  onSelect,
-}: {
-  selected: string;
-  onSelect: (family: string) => void;
-}) {
-  const [measurements, setMeasurements] = useState<Record<string, Measurement>>({});
+/** Specimen of the chosen face, with a live check that its digits are tabular. */
+export function TypefaceSpecimen() {
+  const [measurement, setMeasurement] = useState<Measurement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await Promise.all(
-        CANDIDATES.map((c) => document.fonts.load(`500 16px "${c.family}"`, '0123456789Rp')),
-      );
-      const result: Record<string, Measurement> = {};
-      for (const c of CANDIDATES) {
-        const probe = document.createElement('span');
-        probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:500 16px "${c.family}";font-variant-numeric:tabular-nums`;
-        document.body.append(probe);
-        probe.textContent = '1111111111';
-        const ones = probe.getBoundingClientRect().width;
-        probe.textContent = '8888888888';
-        const eights = probe.getBoundingClientRect().width;
-        probe.remove();
-        result[c.family] = { ones, eights };
-      }
-      if (!cancelled) setMeasurements(result);
+      await document.fonts.load(`500 16px "${UI_FAMILY}"`, '0123456789Rp');
+      const probe = document.createElement('span');
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:500 16px "${UI_FAMILY}";font-variant-numeric:tabular-nums`;
+      document.body.append(probe);
+      probe.textContent = '1111111111';
+      const ones = probe.getBoundingClientRect().width;
+      probe.textContent = '8888888888';
+      const eights = probe.getBoundingClientRect().width;
+      probe.remove();
+      if (!cancelled) setMeasurement({ ones, eights });
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const tabular = measurement ? Math.abs(measurement.ones - measurement.eights) < 0.5 : null;
+
   return (
-    <div className="grid gap-px overflow-hidden border border-line bg-line md:grid-cols-3">
-      {CANDIDATES.map((c) => {
-        const m = measurements[c.family];
-        const tabular = m ? Math.abs(m.ones - m.eights) < 0.5 : null;
-        const isSelected = selected === c.family;
-        return (
-          <button
-            key={c.family}
-            type="button"
-            onClick={() => onSelect(c.family)}
-            aria-pressed={isSelected}
-            className={cn(
-              'flex flex-col gap-3 bg-surface p-4 text-left outline-none transition-colors duration-150',
-              'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
-              isSelected ? 'bg-brand-soft' : 'hover:bg-sunken',
-            )}
-            style={{ fontFamily: `"${c.family}"` }}
-          >
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-[15px] font-semibold text-ink">{c.name}</span>
-              {isSelected && <Tag tone="brand">In use</Tag>}
-            </span>
-            <span className="text-sm text-ink-muted">{c.note}</span>
-            <span className="figures text-2xl font-semibold tracking-tight text-ink">
-              Rp 1.250.000.000
-            </span>
-            <span className="figures flex flex-col text-sm text-ink">
-              <span>Rp 111.111.111</span>
-              <span>Rp 888.888.888</span>
-            </span>
-            <span className="text-xs text-ink-muted">
-              {m == null
-                ? 'Measuring digit widths…'
-                : tabular
-                  ? `Tabular digits verified (${m.ones.toFixed(1)}px = ${m.eights.toFixed(1)}px)`
-                  : `Digits differ in width (${m.ones.toFixed(1)}px vs ${m.eights.toFixed(1)}px)`}
-            </span>
-          </button>
-        );
-      })}
+    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div>
+        <p className="flex items-center gap-2">
+          <span className="text-[15px] font-semibold text-ink">Hanken Grotesk</span>
+          <Tag tone="brand">In use</Tag>
+        </p>
+        <p className="mt-1 text-ink-muted">
+          A warm, compact grotesk that stays calm at small sizes. One family everywhere: interface,
+          figures, tables and headings. Weights in use: 400, 500, 600.
+        </p>
+        <p className="mt-4 text-2xl font-semibold tracking-tight text-ink">
+          Clarity for every financial decision.
+        </p>
+        <p className="mt-2 flex gap-6 text-ink">
+          <span className="font-normal">Regular 400</span>
+          <span className="font-medium">Medium 500</span>
+          <span className="font-semibold">Semibold 600</span>
+        </p>
+      </div>
+      <div className="border-y border-line-strong py-3">
+        <p className="figures text-2xl font-semibold tracking-tight text-ink">Rp 1.250.000.000</p>
+        <p className="figures mt-2 flex flex-col text-sm text-ink">
+          <span>Rp 111.111.111</span>
+          <span>Rp 888.888.888</span>
+        </p>
+        <p className="mt-3 text-xs text-ink-muted">
+          {measurement == null
+            ? 'Measuring digit widths…'
+            : tabular
+              ? `Tabular digits verified (${measurement.ones.toFixed(1)}px = ${measurement.eights.toFixed(1)}px), so amounts align in columns.`
+              : `Digits differ in width (${measurement.ones.toFixed(1)}px vs ${measurement.eights.toFixed(1)}px).`}
+        </p>
+      </div>
     </div>
   );
 }

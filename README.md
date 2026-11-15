@@ -38,8 +38,10 @@ npm run dev:web     # http://localhost:5173 (interface review sheet at /dev/ui)
 npm run dev:api     # http://localhost:4000, needs apps/api/.env
 ```
 
-Copy `apps/api/.env.example` to `apps/api/.env` and fill in the Supabase values. Never commit
-`.env` files.
+Configure Supabase first: [docs/supabase-setup.md](docs/supabase-setup.md). Then copy
+`apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`,
+and fill in the values. Never commit `.env` files. Without the web values, the auth pages explain
+what's missing instead of failing.
 
 ### Database
 

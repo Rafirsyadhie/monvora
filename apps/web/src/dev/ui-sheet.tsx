@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { Wordmark } from '@/components/brand/wordmark';
 import { SegmentedControl } from '@/components/ui/choice';
 import { useThemePreference } from '@/lib/theme';
 import { Controls, DataDisplays, States } from './components-gallery';
-import { ColorTokens, ShapeRules, TypeScale, TypefaceLab } from './foundations';
+import { ColorTokens, ShapeRules, TypeScale, TypefaceSpecimen } from './foundations';
 import { PreviewShell } from './preview-shell';
 import type { ThemePreference } from '@monvora/shared';
 
@@ -33,30 +33,15 @@ function Section({
 /** Development-only review sheet for the design checkpoint. Not routed in production. */
 export default function UiSheet() {
   const [theme, setTheme] = useThemePreference();
-  const [font, setFont] = useState(
-    () =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--font-family-ui')
-        .trim()
-        .replace(/['"]/g, '') || 'Hanken Grotesk Variable',
-  );
-
-  const selectFont = (family: string) => {
-    setFont(family);
-    document.documentElement.style.setProperty('--font-family-ui', `"${family}"`);
-  };
 
   return (
     <div className="min-h-dvh bg-canvas">
       <header className="sticky top-0 z-40 border-b border-line bg-canvas">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div>
-            <p className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
-              <span aria-hidden className="size-2.5 bg-brand" />
-              Monvora
-              <span className="font-normal text-ink-muted">Interface foundation</span>
-            </p>
-          </div>
+          <p className="flex items-center gap-2">
+            <Wordmark />
+            <span className="text-[15px] text-ink-muted">Interface foundation</span>
+          </p>
           <SegmentedControl
             label="Theme"
             options={[
@@ -72,7 +57,7 @@ export default function UiSheet() {
 
       <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
         <div className="py-10">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Ledger Ink, for review</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Ledger Ink</h1>
           <p className="mt-2 max-w-2xl text-ink-muted">
             Monvora reads like a well-set financial statement: warm paper, ink figures, hairline
             rules instead of stacked cards, and one petrol accent spent only on actions, selection
@@ -107,9 +92,9 @@ export default function UiSheet() {
         <Section
           id="typeface"
           title="Typeface"
-          note="Three candidates with real tabular figures. Pick one to apply it to the whole sheet."
+          note="Hanken Grotesk, approved 15 Nov 2026. One family for the whole product."
         >
-          <TypefaceLab selected={font} onSelect={selectFont} />
+          <TypefaceSpecimen />
         </Section>
 
         <Section

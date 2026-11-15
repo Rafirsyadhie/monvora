@@ -1,5 +1,13 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards';
+import { ConfirmPage } from '@/features/auth/pages/confirm';
+import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password';
+import { ResetPasswordPage } from '@/features/auth/pages/reset-password';
+import { SignInPage } from '@/features/auth/pages/sign-in';
+import { SignUpPage } from '@/features/auth/pages/sign-up';
 import { HoldingPage } from './holding-page';
+import { NotFoundPage } from './not-found';
+import { RootLayout } from './root-layout';
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -11,7 +19,33 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
   : [];
 
 export const router = createBrowserRouter([
-  { path: '/', Component: HoldingPage },
-  ...devRoutes,
-  { path: '*', Component: HoldingPage },
+  {
+    Component: RootLayout,
+    children: [
+      { path: '/', Component: HoldingPage },
+      {
+        Component: RedirectIfSignedIn,
+        children: [
+          { path: '/sign-in', Component: SignInPage },
+          { path: '/sign-up', Component: SignUpPage },
+          { path: '/forgot-password', Component: ForgotPasswordPage },
+        ],
+      },
+      { path: '/reset-password', Component: ResetPasswordPage },
+      { path: '/auth/confirm', Component: ConfirmPage },
+      {
+        Component: RequireAuth,
+        children: [
+          {
+            path: '/app',
+            lazy: async () => ({
+              Component: (await import('@/features/workspace/workspace-home')).WorkspaceHome,
+            }),
+          },
+        ],
+      },
+      ...devRoutes,
+      { path: '*', Component: NotFoundPage },
+    ],
+  },
 ]);
