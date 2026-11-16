@@ -131,12 +131,12 @@ console errors. The database verification was repeated after the deploy.
 Exchange rates in tests come from a fake ECB source with round numbers (1 USD = Rp 16,000) that,
 like the ECB, publishes on weekdays only and can be switched off to test failures.
 
-## Phase 4: Analytics, reports and data — built, awaiting review (2026-11-16)
+## Phase 4: Analytics, reports and data — complete and deployed (2026-11-16)
 
 Built on `main`, one commit per slice, each pushed after its tests, a full regression run,
-browser checks and a secret scan. **Not deployed:** production deploys were paused first
-(`d311835`); production still runs Phase 3 (checked after the last push: the Phase 3 bundle is
-served and every Phase 4 endpoint returns 404 there).
+browser checks and a secret scan. Production deploys were paused while the phase was built
+(`d311835`), approved by the owner, and resumed in `30c0630`, which deployed Phase 4 about two
+and a half minutes after the database migration.
 
 Decisions approved for this phase: deterministic, rule-based insights only (no AI); general CSV
 column mapping with reusable profiles per bank; printable reports saved as PDF through the
@@ -157,8 +157,23 @@ complete, versioned JSON backup.
 **Migrations.** `0008_imports` (`import_profiles`, `import_batches`, and `transactions.import_batch_id`
 with a composite (batch, owner) foreign key and a partial index) and `0009_dashboard_layout`
 (`user_preferences.dashboard`). Both are additive, with owner RLS on the new tables and explicit
-grants; every API test runs all migrations from scratch. **Not applied to Supabase yet**; being
-additive, they can go out before or with the Phase 4 deploy (with the usual backup first).
+grants; every API test runs all migrations from scratch.
+
+**Release (2026-11-16).** Same order as Phase 3: a backup of all 18 `app` tables, the migration
+history and the schema catalogue (outside the repo, with checksums); a restore test into a local
+Postgres built from 0000–0007, which also proved production matched those files, plus a
+rehearsal of 0008–0009 on the restored copy (81/81); a dry run on production in a rolled-back
+transaction (32/32, about 1 s); `npm run db:migrate`, then verification (every pre-existing row
+identical to the backup, owner policies on the new tables, isolation tested with the real account
+in a rolled-back transaction: 27/27), repeated after the deploy; then `30c0630` pushed 4 s after
+the migration. Being additive, the migrations didn't affect the Phase 3 code still serving in
+between.
+
+**Production checks after the deploy (94/94):** the 14 Phase 1, 13 Phase 2 and 32 Phase 3 checks,
+plus 35 for Phase 4: analytics, calendar, reports, insights, imports, profiles, both exports and
+`PATCH /me` live in `sin1` and refusing missing or forged tokens; imports accepting large bodies;
+the new pages served with the CSP and sending signed-out visitors to sign in on desktop and
+mobile; the live bundle is Phase 4; no CSP violations or console errors.
 
 **Security and data integrity.** Every new endpoint sits behind the token check (tested route by
 route) and filters by the signed-in user under RLS; each feature has a test that another user sees
@@ -187,8 +202,6 @@ charts use numbers only for pixel positions.
 
 ## Known limitations (Phase 4)
 
-- **Not live yet.** Production runs Phase 3; migrations `0008`–`0009` go out with the Phase 4
-  deploy.
 - **Read-time computation.** Analytics, reports, insights and the calendar recompute from the
   ledger on every request; fine at personal scale, worth caching for very large ledgers.
 - **CSV import** handles one account per file, income and expenses only (no transfers), up to
@@ -230,9 +243,8 @@ charts use numbers only for pixel positions.
 
 ## Known follow-ups
 
-- **Phase 4 deploy (after review):** back up, apply migrations `0008`–`0009` (additive), remove the
-  deploy pause from `vercel.json` and push, then run the production checks (Phase 1–3 plus the new
-  routes refusing missing tokens).
+- **Signed-in check on the live site** for the Phase 4 pages (analytics, insights, calendar,
+  reports, import & export, customizing the overview), done by the owner.
 
 - **Signed-in check on the live site** for the Phase 3 pages (net worth, goals, debts, recurring),
   done by the owner: automated production checks can't sign in.
