@@ -71,11 +71,12 @@ code run against an in-process Postgres (PGlite) with a mocked Supabase Auth tha
 ES256 tokens. Financial checks compare the API with `@monvora/finance` reference functions:
 balances, income/expense totals with transfers excluded, budget limits, spending, pace and status.
 
-## Phase 3: Planning features — built, awaiting review (2026-11-16)
+## Phase 3: Planning features — complete and deployed (2026-11-16)
 
 Built on `main`, one commit per slice, each pushed to GitHub after tests, browser checks, a
-security and data-integrity review and a secret scan. **Not deployed:** automatic production
-deploys were paused first (`b43eae9`), so production still runs Phase 2.
+security and data-integrity review and a secret scan. Production deploys were paused while the
+phase was built (`b43eae9`), approved by the owner, and resumed in `746d3e8`, which deployed
+Phase 3 to production about two minutes after the database migration.
 
 Business rules approved for this phase: automatic exchange rates only; the base currency stays
 locked once accounts exist; recurring transactions post automatically unless "Confirm first" is
@@ -94,9 +95,28 @@ on; savings goals are earmarks; manually estimated assets count toward net worth
 `0004_recurring`, `0005_debts`, `0006_goals`, `0007_manual_assets`. Each new table has owner RLS
 policies, `authenticated` grants and composite (row, owner) foreign keys; the schema test checks
 that every `app` table has RLS. All migrations run from scratch in every API test (PGlite).
-**They are not applied to Supabase yet:** `0003` removes columns the live Phase 2 code still
-uses, so applying it before the deploy would break production. Apply them in the same window as
-the Phase 3 deploy, then run the rolled-back RLS check on the new tables.
+
+**Release (2026-11-16).** `0003` is not additive (it removes the manual-rate column), so the
+database and the code went out together, in this order:
+
+1. **Backup** of every `app` table, the migration history and the schema catalogue, outside the
+   repo, with row counts and checksums.
+2. **Restore test:** the backup restored row for row into a local Postgres built from 0000–0002,
+   which also proved production was built from those exact files; then 0003–0007 rehearsed on the
+   restored copy (44/44 checks).
+3. **Dry run on production** in a rolled-back transaction (34 checks, held for about 2 s), and
+   proof afterwards that nothing changed.
+4. **Migration** with `npm run db:migrate` through the session pooler, then verification: every
+   pre-existing row identical to the backup, RLS and owner policies on all new tables (the rate
+   cache is server-only), no `anon` access, and isolation tested with the real account in a
+   rolled-back transaction (23/23).
+5. **Deploy:** `746d3e8` pushed 28 s after the migration; Phase 3 was live about 2 minutes later.
+
+**Production checks after the deploy (59/59):** the 14 Phase 1 checks and 13 Phase 2 checks, plus
+32 for Phase 3: the new endpoints are live in `sin1` and refuse missing or forged tokens; the daily
+job refuses callers without `CRON_SECRET` (so the secret is configured); the new pages are served
+with the CSP and send signed-out visitors to sign in, on desktop and mobile; no CSP violations or
+console errors. The database verification was repeated after the deploy.
 
 **Tests at the end of the phase.**
 
@@ -119,8 +139,6 @@ like the ECB, publishes on weekdays only and can be switched off to test failure
 
 ## Known limitations (Phase 3)
 
-- **Not live yet.** Production runs Phase 2; migrations `0003`–`0007` and `CRON_SECRET` are
-  applied and set with the Phase 3 deploy.
 - **ECB currencies only.** Conversions use ECB reference rates (published on working days around
   16:00 CET). Until today's publication, today uses the previous one; the date is always shown.
 - **Recurring timing.** Vercel Hobby runs the daily job once, within the scheduled hour, best
@@ -148,12 +166,11 @@ like the ECB, publishes on weekdays only and can be switched off to test failure
 
 ## Known follow-ups
 
-- **Phase 3 deploy (after review):** apply migrations `0003`–`0007` through the session pooler
-  (port 5432 timed out from this machine during Phase 3; 6543 works but is the transaction
-  pooler), set `CRON_SECRET` in Vercel, resume Git deployments, then run the RLS check on
-  `exchange_rate_days`, `recurring_rules`, `recurring_occurrences`, `debt_terms`, `debt_payments`,
-  `savings_goals`, `savings_contributions`, `manual_assets` and `asset_valuations`.
-
+- **Signed-in check on the live site** for the Phase 3 pages (net worth, goals, debts, recurring),
+  done by the owner: automated production checks can't sign in.
+- Watch the first scheduled run of the daily job (17:00 UTC) in the Vercel logs.
+- Some networks block the Postgres protocol entirely (TCP connects, no reply). Run migrations from
+  a network that allows it.
 - Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
 - Measure `/api/me` and `/api/overview` durations in production (Vercel logs) after the Phase 2 deploy.
 - Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime
