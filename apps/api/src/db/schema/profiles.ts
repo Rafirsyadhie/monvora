@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, jsonb, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { DashboardLayout } from '@monvora/shared';
 import { authUsers } from 'drizzle-orm/supabase';
 import {
   app,
@@ -51,6 +52,8 @@ export const userPreferences = app.table(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** The Overview layout (validated by dashboardLayoutSchema); null = default. */
+    dashboard: jsonb().$type<DashboardLayout>(),
     ...timestamps,
   },
   (t) => [

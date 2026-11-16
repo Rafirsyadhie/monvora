@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dashboardLayoutSchema } from './dashboard.js';
 import { isValidTimeZone } from './dates.js';
 import { FINANCIAL_GOALS, THEME_PREFERENCES } from './enums.js';
 import { currencyCode } from './money.js';
@@ -37,6 +38,8 @@ export const userPreferencesSchema = z.object({
   theme: z.enum(THEME_PREFERENCES),
   budgetAlertThreshold: z.number().int().min(1).max(100),
   financialGoals: z.array(z.enum(FINANCIAL_GOALS)),
+  /** The Overview's section order and hidden sections (always complete). */
+  dashboard: dashboardLayoutSchema,
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
 
@@ -65,6 +68,8 @@ export const updateMeSchema = z
       .min(50, 'Use a value from 50 to 100.')
       .max(100, 'Use a value from 50 to 100.'),
     financialGoals: z.array(z.enum(FINANCIAL_GOALS)).max(FINANCIAL_GOALS.length),
+    /** null resets the Overview to the default layout. */
+    dashboard: dashboardLayoutSchema.nullable(),
   })
   .partial()
   .strict()

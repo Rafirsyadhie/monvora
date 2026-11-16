@@ -1,3 +1,4 @@
+import { DASHBOARD_WIDGETS } from '@monvora/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_CATEGORIES, meResponseSchema } from '@monvora/shared';
 import { createTestContext, type TestContext } from './context.js';
@@ -112,6 +113,7 @@ describe('PATCH /api/me', () => {
       theme: 'dark',
       budgetAlertThreshold: 90,
       financialGoals: ['pay_off_debt', 'grow_net_worth'],
+      dashboard: { order: [...DASHBOARD_WIDGETS], hidden: [] },
     });
   });
 

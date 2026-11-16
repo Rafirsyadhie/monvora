@@ -1,3 +1,4 @@
+import { DASHBOARD_WIDGETS } from '@monvora/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -97,6 +98,7 @@ describe('GET /api/me', () => {
       theme: 'system',
       budgetAlertThreshold: 80,
       financialGoals: [],
+      dashboard: { order: [...DASHBOARD_WIDGETS], hidden: [] },
     });
   });
 

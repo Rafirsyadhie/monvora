@@ -1,10 +1,14 @@
-import { Check, Plus, RotateCw } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { Check, Plus, RotateCw, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
+  DASHBOARD_WIDGET_INFO,
   OVERVIEW_PERIOD_LABELS,
   OVERVIEW_PERIODS,
   daysBetween,
   isoDateSchema,
+  type DashboardLayout,
+  type DashboardWidget,
   type OverviewDto,
   type OverviewPeriod,
 } from '@monvora/shared';
@@ -26,6 +30,8 @@ import { Page } from '../shell/app-shell';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { GoalRow } from '../goals/goals-page';
 import { InsightsSummary } from '../insights/insights-page';
+import { useMediaQuery } from '@/lib/use-media-query';
+import { CustomizeDialog } from './customize-dialog';
 import { SignedAmount } from '../recurring/occurrence-actions';
 import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
 import { useOverview, type OverviewFilters } from './api';
@@ -65,7 +71,8 @@ function transactionsHref(data: OverviewDto, extra: Record<string, string> = {})
 }
 
 export function OverviewPage() {
-  const { profile } = useProfile();
+  const { profile, preferences } = useProfile();
+  const [customizing, setCustomizing] = useState(false);
   const fmt = useFormat();
   const location = useLocation();
   const notice = NOTICES[(location.state as { notice?: string } | null)?.notice ?? ''];
@@ -118,6 +125,10 @@ export function OverviewPage() {
               </SelectItem>
             ))}
           </Select>
+          <Button variant="secondary" onPress={() => setCustomizing(true)}>
+            <SlidersHorizontal aria-hidden className="size-4" strokeWidth={2} />
+            Customize
+          </Button>
         </>
       }
     >
@@ -169,9 +180,18 @@ export function OverviewPage() {
           )}
           aria-busy={overview.isPlaceholderData}
         >
-          <OverviewBody data={overview.data} />
+          <OverviewBody
+            data={overview.data}
+            layout={preferences.dashboard}
+            onCustomize={() => setCustomizing(true)}
+          />
         </div>
       )}
+      <CustomizeDialog
+        layout={preferences.dashboard}
+        isOpen={customizing}
+        onOpenChange={setCustomizing}
+      />
     </Page>
   );
 }
@@ -197,7 +217,15 @@ function OverviewSkeleton() {
   );
 }
 
-function OverviewBody({ data }: { data: OverviewDto }) {
+function OverviewBody({
+  data,
+  layout,
+  onCustomize,
+}: {
+  data: OverviewDto;
+  layout: DashboardLayout;
+  onCustomize: () => void;
+}) {
   if (!data.hasTransactions) {
     return (
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
@@ -206,23 +234,71 @@ function OverviewBody({ data }: { data: OverviewDto }) {
       </div>
     );
   }
+  return <Dashboard data={data} layout={layout} onCustomize={onCustomize} />;
+}
+
+const WIDGETS: Record<DashboardWidget, (data: OverviewDto) => React.ReactNode> = {
+  cash_flow: (data) => <StatementSection data={data} />,
+  insights: () => <InsightsSummary />,
+  spending: (data) => <SpendingSection data={data} />,
+  recent: (data) => <RecentSection data={data} />,
+  budgets: (data) => <BudgetsSection data={data} />,
+  upcoming: (data) => <UpcomingSection data={data} />,
+  goals: (data) => <GoalsSection data={data} />,
+  accounts: (data) => <AccountsSection data={data} />,
+};
+
+/**
+ * The sections in the person's order. Wide screens keep two columns (each
+ * section in its own column, in that order); narrow screens follow the order
+ * exactly. Budget alerts always come first: they're warnings, not a section.
+ */
+function Dashboard({
+  data,
+  layout,
+  onCustomize,
+}: {
+  data: OverviewDto;
+  layout: DashboardLayout;
+  onCustomize: () => void;
+}) {
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const visible = layout.order.filter((w) => !layout.hidden.includes(w));
+  const column = (c: 'main' | 'side') =>
+    visible.filter((w) => DASHBOARD_WIDGET_INFO[w].column === c);
+  const render = (list: DashboardWidget[]) =>
+    list.map((w) => <Fragment key={w}>{WIDGETS[w](data)}</Fragment>);
   return (
     <div className="flex flex-col gap-8">
       <BudgetAlerts data={data} />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
-        <div className="flex min-w-0 flex-col gap-10">
-          <StatementSection data={data} />
-          <InsightsSummary />
-          <SpendingSection data={data} />
-          <RecentSection data={data} />
+      {visible.length === 0 ? (
+        <div className="border-t border-line-strong py-8 text-center">
+          <p className="font-medium text-ink">Every section is hidden</p>
+          <Button variant="secondary" className="mt-3" onPress={onCustomize}>
+            Customize the overview
+          </Button>
         </div>
-        <div className="flex min-w-0 flex-col gap-10">
-          <BudgetsSection data={data} />
-          <UpcomingSection data={data} />
-          <GoalsSection data={data} />
-          <AccountsSection data={data} />
+      ) : wide ? (
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
+          <div className="flex min-w-0 flex-col gap-10">{render(column('main'))}</div>
+          <div className="flex min-w-0 flex-col gap-10">{render(column('side'))}</div>
         </div>
-      </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-10">{render(visible)}</div>
+      )}
+      {layout.hidden.length > 0 && visible.length > 0 && (
+        <p className="text-xs text-ink-muted">
+          {layout.hidden.length} {layout.hidden.length === 1 ? 'section is' : 'sections are'}{' '}
+          hidden.{' '}
+          <button
+            type="button"
+            onClick={onCustomize}
+            className="font-medium text-brand underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            Change layout
+          </button>
+        </p>
+      )}
     </div>
   );
 }

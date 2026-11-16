@@ -1,0 +1,1 @@
+ALTER TABLE "app"."user_preferences" ADD COLUMN "dashboard" jsonb;

@@ -22,3 +22,4 @@ export * from './csv.js';
 export * from './import.js';
 export * from './export.js';
 export * from './insights.js';
+export * from './dashboard.js';

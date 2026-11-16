@@ -41,7 +41,7 @@ const counterAccounts = alias(financialAccounts, 'counter_account');
  * The database schema exports come from (the newest migration's tag). A test
  * keeps it equal to the migration journal.
  */
-export const EXPORT_SCHEMA = '0008_imports';
+export const EXPORT_SCHEMA = '0009_dashboard_layout';
 
 /**
  * Transactions as spreadsheet-friendly CSV: one row each, ISO dates, plain
@@ -195,6 +195,7 @@ export async function fullExport(
           theme: me.preferences.theme,
           budgetAlertThreshold: me.preferences.budgetAlertThreshold,
           financialGoals: me.preferences.financialGoals,
+          dashboard: me.preferences.dashboard,
         },
         data: plain,
         counts: Object.fromEntries(

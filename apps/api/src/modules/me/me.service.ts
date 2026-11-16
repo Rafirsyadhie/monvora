@@ -1,4 +1,9 @@
-import { meResponseSchema, type MeResponse, type UpdateMeInput } from '@monvora/shared';
+import {
+  meResponseSchema,
+  normalizeDashboard,
+  type MeResponse,
+  type UpdateMeInput,
+} from '@monvora/shared';
 import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase, AppTransaction } from '../../db/client.js';
 import { withUser } from '../../db/rls.js';
@@ -52,6 +57,7 @@ export async function updateMe(
         budgetAlertThreshold: input.budgetAlertThreshold,
       }),
       ...(input.financialGoals !== undefined && { financialGoals: input.financialGoals }),
+      ...(input.dashboard !== undefined && { dashboard: input.dashboard }),
     });
     return loadMe(tx, auth);
   });
@@ -78,6 +84,7 @@ function toMeResponse(
       theme: preferences.theme,
       budgetAlertThreshold: preferences.budgetAlertThreshold,
       financialGoals: preferences.financialGoals,
+      dashboard: normalizeDashboard(preferences.dashboard),
     },
     capabilities: { canChangeBaseCurrency },
   });
