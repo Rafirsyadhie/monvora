@@ -24,6 +24,8 @@ import { goalRoutes } from './modules/goals/goals.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import { reportRoutes } from './modules/reports/reports.routes.js';
+import { importRoutes } from './modules/imports/imports.routes.js';
+import { exportRoutes } from './modules/export/export.routes.js';
 import { assetRoutes, netWorthRoutes } from './modules/networth/networth.routes.js';
 import { recurringRoutes } from './modules/recurring/recurring.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
@@ -50,7 +52,12 @@ export function createApp(deps: AppDeps): Express {
   app.use(requestId);
   app.use(securityHeaders);
   app.use(corsPolicy(deps.corsOrigins));
-  app.use(express.json({ limit: '100kb' }));
+  // CSV imports send the parsed file (up to 2,000 rows); everything else stays small.
+  const json = express.json({ limit: '100kb' });
+  const importJson = express.json({ limit: '3mb' });
+  app.use((req, res, next) =>
+    (req.path.startsWith('/api/imports') ? importJson : json)(req, res, next),
+  );
 
   const auth = requireAuth(deps.verifyToken);
   const rates = createRateService(deps.db, deps.rateProvider, {
@@ -73,6 +80,8 @@ export function createApp(deps: AppDeps): Express {
   api.use('/analytics', auth, analyticsRoutes(deps.db));
   api.use('/calendar', auth, calendarRoutes(deps.db));
   api.use('/reports', auth, reportRoutes(deps.db, rates));
+  api.use('/imports', auth, importRoutes(deps.db, rates));
+  api.use('/export', auth, exportRoutes(deps.db));
   api.use('/overview', auth, overviewRoutes(deps.db, rates));
   api.use('/exchange-rates', auth, exchangeRateRoutes(deps.db, rates));
   app.use('/api', api);

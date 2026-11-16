@@ -34,50 +34,80 @@ export class ApiError extends Error {
  * `{ data }` envelope. Failures become ApiError with the server's code and
  * message, so screens can show something specific.
  */
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** fetch() with the current access token; network problems become ApiError. */
+async function authorizedFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const config = readClientEnv();
   const supabase = getSupabase();
   if (!config.ok || !supabase) {
     throw new ApiError('NOT_CONFIGURED', 'Monvora is not configured yet.', 0);
   }
-
   const { data } = await supabase.auth.getSession();
   const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (data.session) headers.set('Authorization', `Bearer ${data.session.access_token}`);
-
-  let response: Response;
   try {
-    response = await fetch(`${config.env.apiUrl}${path}`, { ...init, headers });
+    return await fetch(`${config.env.apiUrl}${path}`, { ...init, headers });
   } catch {
     throw new ApiError('NETWORK_ERROR', 'Couldn’t reach Monvora. Check your connection.', 0);
   }
+}
 
+/** Turns a failed response into an ApiError with the server's code and message. */
+async function failure(response: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Non-JSON response (proxy error page, empty body).
+  }
+  const error = (body as Partial<ApiErrorBody> | null)?.error;
+  return new ApiError(
+    error?.code ?? (response.status >= 500 ? 'INTERNAL_ERROR' : 'BAD_RESPONSE'),
+    error?.message ?? 'Something went wrong on our side.',
+    response.status,
+    error?.requestId,
+    error?.details,
+  );
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await authorizedFetch(path, init);
   if (response.status === 204) return undefined as T;
+  if (!response.ok) throw await failure(response);
 
   let body: unknown = null;
   try {
     body = await response.json();
   } catch {
-    // Non-JSON response (proxy error page, empty body); handled below.
-  }
-
-  if (!response.ok) {
-    const error = (body as Partial<ApiErrorBody> | null)?.error;
-    throw new ApiError(
-      error?.code ?? (response.status >= 500 ? 'INTERNAL_ERROR' : 'BAD_RESPONSE'),
-      error?.message ?? 'Something went wrong on our side.',
-      response.status,
-      error?.requestId,
-      error?.details,
-    );
+    // Handled below.
   }
 
   if (!body || typeof body !== 'object' || !('data' in body)) {
     throw new ApiError('BAD_RESPONSE', 'The server sent an unexpected response.', response.status);
   }
   return (body as ApiSuccess<T>).data;
+}
+
+/** A file from the API (CSV, JSON export) with the name the server suggests. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await authorizedFetch(path, { headers: { Accept: '*/*' } });
+  if (!response.ok) throw await failure(response);
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'monvora-download';
+  return { blob: await response.blob(), filename };
+}
+
+/** Hands a file to the browser's download. */
+export function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const api = {

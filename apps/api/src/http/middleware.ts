@@ -29,7 +29,8 @@ export function corsPolicy(allowedOrigins: readonly string[]): RequestHandler {
     origin: (origin, callback) => callback(null, !origin || allowed.has(origin)),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
     allowedHeaders: ['Authorization', 'Content-Type'],
-    exposedHeaders: ['X-Request-Id'],
+    // Content-Disposition carries a download's file name (CSV and JSON exports).
+    exposedHeaders: ['X-Request-Id', 'Content-Disposition'],
     credentials: false,
     maxAge: 600,
   };

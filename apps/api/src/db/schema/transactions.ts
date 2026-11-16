@@ -15,6 +15,7 @@ import {
 } from './_common.js';
 import { financialAccounts } from './accounts.js';
 import { transactionCategories } from './categories.js';
+import { importBatches } from './imports.js';
 import { userProfiles } from './profiles.js';
 
 /**
@@ -57,6 +58,9 @@ export const transactions = app.table(
     fxSource: fxSource(),
     fxRateDate: date({ mode: 'string' }),
 
+    /** The CSV import that added it, if any (so an import can be undone). */
+    importBatchId: uuid(),
+
     version: version(),
     ...timestamps,
   },
@@ -71,6 +75,14 @@ export const transactions = app.table(
       name: 'transactions_counter_account_fk',
       columns: [t.counterAccountId, t.userId, t.counterCurrency],
       foreignColumns: [financialAccounts.id, financialAccounts.userId, financialAccounts.currency],
+    }),
+    index('transactions_import_batch_idx')
+      .on(t.importBatchId)
+      .where(sql`${t.importBatchId} is not null`),
+    foreignKey({
+      name: 'transactions_import_batch_fk',
+      columns: [t.importBatchId, t.userId],
+      foreignColumns: [importBatches.id, importBatches.userId],
     }),
     foreignKey({
       name: 'transactions_category_fk',

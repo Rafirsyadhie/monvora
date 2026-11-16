@@ -4,6 +4,7 @@ import {
   ChartPie,
   CreditCard,
   FileText,
+  FileUp,
   Gauge,
   ReceiptText,
   Repeat,
@@ -35,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
       { to: '/app/recurring', label: 'Recurring', icon: Repeat },
       { to: '/app/accounts', label: 'Accounts', icon: Wallet },
+      { to: '/app/data', label: 'Import & export', icon: FileUp },
     ],
   },
   {

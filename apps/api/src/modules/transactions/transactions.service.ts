@@ -142,6 +142,31 @@ export type Fx = { currency: string; rate: string; rateDate: string } | null;
 type Conversion = Pick<repo.NewTransaction, 'baseAmount' | 'fxRate' | 'fxSource' | 'fxRateDate'>;
 
 /**
+ * Same currency: an identity conversion, recorded explicitly. Otherwise the
+ * ECB rate for the transaction date, or no conversion (flagged, filled later).
+ */
+export function conversionFor(
+  amount: string,
+  currency: string,
+  base: string,
+  occurredOn: string,
+  fx: Fx,
+): Conversion {
+  if (currency === base) {
+    return { baseAmount: amount, fxRate: '1', fxSource: 'identity', fxRateDate: occurredOn };
+  }
+  if (fx && fx.currency === currency) {
+    return {
+      baseAmount: convertAmount(amount, fx.rate),
+      fxRate: fx.rate,
+      fxSource: 'ecb',
+      fxRateDate: fx.rateDate,
+    };
+  }
+  return { baseAmount: null, fxRate: null, fxSource: null, fxRateDate: null };
+}
+
+/**
  * Checks every reference and builds the row. Archived accounts and categories
  * can't take new transactions, but an edit that keeps an archived reference
  * unchanged is allowed (fixing an old typo shouldn't be blocked).
@@ -165,26 +190,7 @@ async function buildRow(
     fieldError('accountId', 'This account is archived. Restore it to add transactions.');
   }
 
-  // Same currency: an identity conversion, recorded explicitly. Otherwise the
-  // ECB rate for the transaction date, or no conversion (flagged, filled later).
-  let conversion: Conversion;
-  if (account.currency === base) {
-    conversion = {
-      baseAmount: input.amount,
-      fxRate: '1',
-      fxSource: 'identity',
-      fxRateDate: input.occurredOn,
-    };
-  } else if (fx && fx.currency === account.currency) {
-    conversion = {
-      baseAmount: convertAmount(input.amount, fx.rate),
-      fxRate: fx.rate,
-      fxSource: 'ecb',
-      fxRateDate: fx.rateDate,
-    };
-  } else {
-    conversion = { baseAmount: null, fxRate: null, fxSource: null, fxRateDate: null };
-  }
+  const conversion = conversionFor(input.amount, account.currency, base, input.occurredOn, fx);
 
   const values: repo.NewTransaction = {
     userId: auth.userId,
