@@ -26,12 +26,12 @@ the same definitions.
 
 ## Health and profile
 
-| Method | Path          | Notes                                                                                                      |
-| ------ | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`     | No auth. `{ data: { status: "ok" } }`.                                                                     |
-| GET    | `/me`         | Profile, preferences, capabilities (`canChangeBaseCurrency`). Creates defaults on first call.              |
-| PATCH  | `/me`         | Display name, base currency (only before any account exists), number format, time zone, week start, theme. |
-| POST   | `/onboarding` | One atomic step: profile + preferences + 23 default categories + first account. `409` if already done.     |
+| Method | Path          | Notes                                                                                                                                          |
+| ------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`     | No auth. `{ data: { status: "ok" } }`.                                                                                                         |
+| GET    | `/me`         | Profile, preferences, capabilities (`canChangeBaseCurrency`). Creates defaults on first call.                                                  |
+| PATCH  | `/me`         | Display name, base currency (only before any account exists), number format, time zone, week start, theme, `dashboard` layout (`null` resets). |
+| POST   | `/onboarding` | One atomic step: profile + preferences + 23 default categories + first account. `409` if already done.                                         |
 
 ## Accounts
 
@@ -247,6 +247,103 @@ Entries dated after today count from today, so today's figure matches the accoun
 - `goals` (up to three active) and `earmarks`.
 - `recent`: the latest six transactions up to today.
 - `hasTransactions`: whether anything was ever recorded (drives first-run guidance).
+
+## Analytics
+
+`GET /analytics?months=12&month=YYYY-MM` (`months`: 6, 12 or 24; `month`: the one to compare,
+default this month, never a future one). From the base amounts stored with each transaction;
+transfers are never income or spending, and unconverted transactions are counted, not guessed.
+
+- `months`: income, expenses, net, savings rate and counts per calendar month (the last one is the
+  running month, `partial`).
+- `focus`: the chosen month against the month before, cut to the same day while it's running,
+  with changes and spending by top-level category (including categories spent on only before).
+- `topCategories`: the five largest over the range, with share, monthly average and a series.
+- `performance`: totals, averages, savings rate, best and toughest month and months with money
+  left over, over complete months since recording started.
+
+## Calendar
+
+`GET /calendar?month=YYYY-MM` (default this month). Every day of the month with its income and
+spending (base currency, transfers excluded) and its events:
+
+- `transaction`: recorded entries.
+- `recurring`: dates still to come (from each rule's next date), dates waiting for "Confirm first"
+  (`pending`) and dates that failed (with the reason).
+- `debt_due`: monthly due dates of money still owed, from the current month on (the minimum
+  payment as the amount).
+- `goal_deadline`: goal target dates, with progress.
+
+`upcoming`: everything scheduled, due or at its deadline in the next 30 days, after anything still
+waiting from before today (at most 15).
+
+## Reports
+
+`GET /reports?period=month&month=YYYY-MM` or `GET /reports?period=year&year=YYYY` (default the
+current month or year; never a period that hasn't started). The statement against the previous
+period (the same days while running), income and spending by category, each month of a year,
+opening and closing balances per account, net worth at both ends (each date's ECB rate),
+budgets of the report's rhythm that overlap it, goals with what was set aside, debts with what was
+paid (interest, fees, principal) and what's owed, and the ten largest expenses.
+
+## Insights
+
+`GET /insights`. Rule-based findings (thresholds in `INSIGHT_RULES`, shared): `category_change`,
+`spending_change`, `income_drop`, `cash_flow_streak`, `large_expense`, `possible_subscription`,
+`cash_shortfall`. Each carries the figures it rests on, a `basis` (period and number of entries),
+a `tone` (`attention`, `info`, `positive`) and an `href` to the matching transactions. Attention
+first, at most 8. `history` says how many complete months exist and whether month-to-month rules
+can run (they need four).
+
+## CSV import
+
+Requests to `/imports` accept bodies up to 3 MB (everything else: 100 KB).
+
+| Method | Path                    | Notes                                                                                               |
+| ------ | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| POST   | `/imports/preview`      | Checks every row; changes nothing. Body below. Returns each line's status, problems and duplicates. |
+| POST   | `/imports`              | Imports `include` (line numbers) as one unit. `201` with `{ batchId, imported, skipped }`.          |
+| GET    | `/imports`              | Recent imports with how many of their transactions still exist.                                     |
+| DELETE | `/imports/:id`          | Undo: removes everything that import added (including transactions edited since).                   |
+| GET    | `/imports/profiles`     | Saved column mappings.                                                                              |
+| POST   | `/imports/profiles`     | `{ name, mapping }`; names unique per user (`409`).                                                 |
+| PATCH  | `/imports/profiles/:id` | `name`, `mapping`, with `version`.                                                                  |
+| DELETE | `/imports/profiles/:id` | `204`.                                                                                              |
+
+**Body.** `accountId`, `fileName`, `rows` (the parsed file, at most 2,000 data rows and 60
+columns), `defaultExpenseCategoryId`, `defaultIncomeCategoryId`, and `mapping`: `hasHeader`,
+`delimiter`, `dateColumn`, `dateFormat` (`YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, `DD-MM-YYYY`,
+`DD.MM.YYYY`, `YYYY/MM/DD`), `amountMode` (`signed` with `amountColumn` and `negativeMeans`, or
+`split` with `debitColumn` and `creditColumn`), `decimalSeparator`, and optional
+`descriptionColumn`, `notesColumn`, `categoryColumn`, `currencyColumn`. Columns are header names,
+or `#3` for positions (the only option without a header row).
+
+**Rows.** Each line is `ready`, `duplicate` (same date, type and amount already in the account, or
+the same as an earlier line) or `error` (bad date or amount, zero, both or neither of money in and
+out, a currency other than the account's). Categories match by name (any case) within the right
+kind, otherwise the default. Amounts such as `4.500.000,00 DB`, `(1,000)` and `1.000-` are read
+exactly.
+
+**Commit.** Every row is checked again inside the write; any chosen line with an error stops the
+import (`400`, details per line), and a chosen line that became a duplicate since the preview
+without being in `confirmDuplicates` stops it too (`409`, e.g. a double submit). Rates for foreign
+accounts are resolved first; the import record and all transactions are written in one database
+transaction, so a failure leaves nothing behind.
+
+## Export
+
+| Method | Path                       | Notes                                                                                         |
+| ------ | -------------------------- | --------------------------------------------------------------------------------------------- |
+| GET    | `/export/transactions.csv` | `?from=&to=&accountId=`. UTF-8 with BOM, CRLF, columns in `TRANSACTION_CSV_COLUMNS`.          |
+| GET    | `/export/data.json`        | Everything the user owns, as `monvora.export` version 1 (validated by `monvoraExportSchema`). |
+
+Both are attachments with a dated file name and are never cached. CSV text cells that a
+spreadsheet would run as formulas (`=`, `+`, `-`, `@`, tab) start with an apostrophe; amounts are
+plain decimals with a signed column for totals. The JSON holds accounts, categories, transactions,
+budgets (categories and limits), recurring rules and dates, debt terms and payments, goals and
+contributions, assets and valuations, import profiles and history, profile and preferences, with
+counts and the source schema. Every reference resolves within the file; user ids, credentials and
+tokens are never included.
 
 ## Scheduled job
 

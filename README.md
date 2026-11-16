@@ -5,7 +5,9 @@ accounts, transactions, budgets, goals, debts, net worth and reports in one work
 Default currency IDR; English UI.
 
 > Status: Phase 3 (multi-currency, recurring transactions, debts, goals, net worth) is live at
-> <https://monvora-web.vercel.app>. Next: Phase 4. See [docs/progress.md](docs/progress.md).
+> <https://monvora-web.vercel.app>. Phase 4 (analytics, calendar, reports, CSV import and export,
+> insights, a customizable overview) is built on `main` and awaiting review before it is deployed.
+> See [docs/progress.md](docs/progress.md).
 
 ## What works today
 
@@ -28,9 +30,20 @@ Default currency IDR; English UI.
   nothing moves between accounts.
 - **Net worth:** accounts plus estimated assets (a house, a car, valuables) minus what's owed, a
   12-month history, and estimates always marked as such.
+- **Analytics:** income against spending and cash flow over 6, 12 or 24 months, any month
+  against the one before, spending by category with changes, top categories and averages.
+- **Insights:** what stands out in your records, found by fixed rules (no AI): spending and
+  income changes, unusually large expenses, payments that look like subscriptions, months of
+  overspending and upcoming shortfalls, each with the figures behind it.
+- **Calendar:** a month of transactions, recurring dates, debt due dates and goal deadlines, plus
+  what's coming up in the next 30 days.
+- **Reports:** monthly and yearly statements laid out for printing or saving as PDF.
+- **Import and export:** bank CSV import with column mapping, saved profiles per bank, a preview
+  with duplicate detection and all-or-nothing confirmation (and undo); transactions as CSV and
+  everything as a versioned JSON backup.
 - **Overview:** money in, money out and left over for any period, a comparison with the period
-  before, where the money went, budget alerts, what's coming up, goals, net worth and recent
-  transactions.
+  before, insights, where the money went, budget alerts, what's coming up, goals, net worth and
+  recent transactions; sections can be hidden and reordered.
 
 ## Stack
 

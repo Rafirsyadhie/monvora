@@ -131,11 +131,75 @@ console errors. The database verification was repeated after the deploy.
 Exchange rates in tests come from a fake ECB source with round numbers (1 USD = Rp 16,000) that,
 like the ECB, publishes on weekdays only and can be switched off to test failures.
 
+## Phase 4: Analytics, reports and data — built, awaiting review (2026-11-16)
+
+Built on `main`, one commit per slice, each pushed after its tests, a full regression run,
+browser checks and a secret scan. **Not deployed:** production deploys were paused first
+(`d311835`); production still runs Phase 3 (checked after the last push: the Phase 3 bundle is
+served and every Phase 4 endpoint returns 404 there).
+
+Decisions approved for this phase: deterministic, rule-based insights only (no AI); general CSV
+column mapping with reusable profiles per bank; printable reports saved as PDF through the
+browser; show/hide and reorder widgets (no free drag-and-drop); exports as transactions CSV and a
+complete, versioned JSON backup.
+
+| Slice                    | Commit    | What it adds                                                                                                                                                                                                      |
+| ------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Deployment freeze     | `d311835` | `git.deploymentEnabled.main: false` in `vercel.json`, documented in deployment.md.                                                                                                                                |
+| 1. Analytics             | `252e068` | 6/12/24 months of income vs spending and cash flow (charts with keyboard readout, or a table), month-over-month with category changes, top categories, performance over complete months. Shared chart components. |
+| 2. Calendar              | `ae7fef0` | Month grid of transactions, recurring dates (scheduled, waiting, failed), debt due dates and goal deadlines, with icons and words per kind; a day panel; the next 30 days.                                        |
+| 3. Reports               | `271959a` | Monthly and yearly statements: summary against the previous period, categories, months of the year, account balances, net worth, budgets, goals, debts, largest expenses. A4 print layout, PDF via the browser.   |
+| 4. CSV import and export | `849a1b1` | Mapping (guessed from headers and values), profiles per bank, server-checked preview with duplicates and an error report, all-or-nothing import, undo; transactions CSV and the full JSON export.                 |
+| 5. Insights              | `ace8853` | Seven fixed rules (`INSIGHT_RULES`) with every figure, the basis and a link behind each finding; an Insights page and the top three on the Overview. (`b115e63` fixed a test type.)                               |
+| 6. Customizable overview | `1efc45b` | Show, hide and reorder the Overview's eight sections with buttons; saved per user; reset to default; two columns on wide screens, the exact order on phones.                                                      |
+| Review                   | `21d23e8` | A test that every API route, Phase 4 included, refuses a missing or forged token.                                                                                                                                 |
+
+**Migrations.** `0008_imports` (`import_profiles`, `import_batches`, and `transactions.import_batch_id`
+with a composite (batch, owner) foreign key and a partial index) and `0009_dashboard_layout`
+(`user_preferences.dashboard`). Both are additive, with owner RLS on the new tables and explicit
+grants; every API test runs all migrations from scratch. **Not applied to Supabase yet**; being
+additive, they can go out before or with the Phase 4 deploy (with the usual backup first).
+
+**Security and data integrity.** Every new endpoint sits behind the token check (tested route by
+route) and filters by the signed-in user under RLS; each feature has a test that another user sees
+nothing. Imports re-validate everything on the server and write in one transaction (a forced
+database failure mid-import leaves nothing behind); duplicate and double-submit protection;
+request bodies stay at 100 KB except imports (3 MB, at most 2,000 rows and 60 columns). Exports
+are no-store attachments, CSV text is formula-safe, and the JSON export contains no user ids,
+credentials or tokens (tested). Money stays exact: decimal strings everywhere, the browser never
+does money arithmetic (a float sum in the reports page was caught and moved to the API), and
+charts use numbers only for pixel positions.
+
+**Tests at the end of the phase.**
+
+| Suite                                                         | Tests                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------ |
+| `packages/shared` (+ CSV, import parsing, dashboard layout)   | 48                                                     |
+| `packages/finance` (+ analytics, insight rules)               | 58                                                     |
+| `apps/api` on PGlite (endpoints, RLS, schema, access)         | 209                                                    |
+| `apps/web` (+ chart scales, mapping guesses, insight wording) | 96                                                     |
+| Playwright (`e2e/`)                                           | 81, desktop and mobile, light and dark, 63 screenshots |
+
 ## Later phases
 
-- **Phase 4:** analytics, insights, reports, calendar, CSV import/export, dashboard widgets.
 - **Phase 5:** landing page, demo mode, accessibility/performance/security passes, production
   deploy.
+
+## Known limitations (Phase 4)
+
+- **Not live yet.** Production runs Phase 3; migrations `0008`–`0009` go out with the Phase 4
+  deploy.
+- **Read-time computation.** Analytics, reports, insights and the calendar recompute from the
+  ledger on every request; fine at personal scale, worth caching for very large ledgers.
+- **CSV import** handles one account per file, income and expenses only (no transfers), up to
+  2,000 rows; a file whose amounts are in another currency than the account is refused row by
+  row. Duplicates are detected by date, type and amount (and description within the file), so two
+  genuine identical payments on one day need ticking.
+- **The JSON export can't be imported yet**; it is versioned and validated so a future importer
+  can rely on it.
+- **Insight thresholds are fixed** (documented in `INSIGHT_RULES`); they aren't adjustable per user.
+- **Reports** cover one month or one calendar year (no custom ranges); PDF comes from the browser's
+  print dialog, so margins follow its settings.
 
 ## Known limitations (Phase 3)
 
@@ -165,6 +229,10 @@ like the ECB, publishes on weekdays only and can be switched off to test failure
 - The budget list and Overview compute each budget with its own query; fine at personal scale.
 
 ## Known follow-ups
+
+- **Phase 4 deploy (after review):** back up, apply migrations `0008`–`0009` (additive), remove the
+  deploy pause from `vercel.json` and push, then run the production checks (Phase 1–3 plus the new
+  routes refusing missing tokens).
 
 - **Signed-in check on the live site** for the Phase 3 pages (net worth, goals, debts, recurring),
   done by the owner: automated production checks can't sign in.
