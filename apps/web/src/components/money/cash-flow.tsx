@@ -12,12 +12,14 @@ export function CashFlowSummary({
   expenses,
   net,
   currency,
+  locale,
   className,
 }: {
   income: string;
   expenses: string;
   net: string;
   currency: CurrencyCode;
+  locale?: string;
   className?: string;
 }) {
   const inflow = Number(income);
@@ -33,13 +35,19 @@ export function CashFlowSummary({
         <div className="flex items-baseline justify-between gap-4 py-1">
           <dt className="text-ink-muted">Money in</dt>
           <dd className="text-base font-medium">
-            <MoneyText amount={income} currency={currency} sign="always" tone="positive" />
+            <MoneyText
+              amount={income}
+              currency={currency}
+              locale={locale}
+              sign="always"
+              tone="positive"
+            />
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4 py-1">
           <dt className="text-ink-muted">Money out</dt>
           <dd className="text-base font-medium">
-            <MoneyText amount={`-${expenses}`} currency={currency} />
+            <MoneyText amount={`-${expenses}`} currency={currency} locale={locale} />
           </dd>
         </div>
         <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-line-strong pt-2">
@@ -47,7 +55,12 @@ export function CashFlowSummary({
             {overspent ? 'Overspent' : 'Left over'}
           </dt>
           <dd className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            <MoneyText amount={net} currency={currency} tone={overspent ? 'negative' : 'plain'} />
+            <MoneyText
+              amount={net}
+              currency={currency}
+              locale={locale}
+              tone={overspent ? 'negative' : 'plain'}
+            />
           </dd>
         </div>
       </dl>

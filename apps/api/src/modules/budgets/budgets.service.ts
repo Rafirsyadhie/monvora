@@ -133,6 +133,24 @@ async function buildDto(tx: AppTransaction, auth: AuthContext, row: repo.BudgetR
   return toDto(row, loaded, view(row, loaded.limits.get(row.id) ?? [], range, days, date));
 }
 
+/** Every budget with its current period, inside an existing transaction (also used by Overview). */
+export async function budgetsWithProgress(
+  tx: AppTransaction,
+  userId: string,
+  date: string,
+  includeArchived: boolean,
+): Promise<BudgetDto[]> {
+  const rows = await repo.listBudgets(tx, userId, includeArchived);
+  const loaded = await loadRelated(tx, userId, rows);
+  const budgets: BudgetDto[] = [];
+  for (const row of rows) {
+    const range = currentRange(scheduleOf(row), date);
+    const days = await repo.spendingByDay(tx, userId, row.id, range.start, range.end);
+    budgets.push(toDto(row, loaded, view(row, loaded.limits.get(row.id) ?? [], range, days, date)));
+  }
+  return budgets;
+}
+
 export async function listBudgets(
   db: AppDatabase,
   auth: AuthContext,
@@ -140,16 +158,7 @@ export async function listBudgets(
 ): Promise<BudgetList> {
   return withUser(db, auth, async (tx) => {
     const { today: date } = await today(tx, auth);
-    const rows = await repo.listBudgets(tx, auth.userId, includeArchived);
-    const loaded = await loadRelated(tx, auth.userId, rows);
-    const budgets: BudgetDto[] = [];
-    for (const row of rows) {
-      const range = currentRange(scheduleOf(row), date);
-      const days = await repo.spendingByDay(tx, auth.userId, row.id, range.start, range.end);
-      budgets.push(
-        toDto(row, loaded, view(row, loaded.limits.get(row.id) ?? [], range, days, date)),
-      );
-    }
+    const budgets = await budgetsWithProgress(tx, auth.userId, date, includeArchived);
     const monthly = budgets.filter(
       (b) => !b.archivedAt && b.period === 'month' && b.current.state === 'current',
     );

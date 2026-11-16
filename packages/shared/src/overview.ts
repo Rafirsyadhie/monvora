@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import type { AccountDto, AccountsSummary } from './account.js';
+import type { BudgetDto } from './budget.js';
+import type { CurrencyCode } from './currency.js';
+import { DATE_PRESETS, daysBetween, isoDateSchema } from './dates.js';
+import type { TransactionDto } from './transaction.js';
+
+export const OVERVIEW_PERIODS = [...DATE_PRESETS, 'custom'] as const;
+export type OverviewPeriod = (typeof OVERVIEW_PERIODS)[number];
+
+export const OVERVIEW_PERIOD_LABELS: Record<OverviewPeriod, string> = {
+  week: 'This week',
+  month: 'This month',
+  last_month: 'Last month',
+  year: 'This year',
+  custom: 'Custom',
+};
+
+/** Longest custom range, to keep the query bounded. */
+export const MAX_OVERVIEW_DAYS = 366 * 5;
+
+export const overviewQuerySchema = z
+  .object({
+    period: z.enum(OVERVIEW_PERIODS).default('month'),
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.period !== 'custom') return;
+    if (!v.from) ctx.addIssue({ code: 'custom', path: ['from'], message: 'Choose a start date.' });
+    if (!v.to) ctx.addIssue({ code: 'custom', path: ['to'], message: 'Choose an end date.' });
+    if (v.from && v.to) {
+      if (v.to < v.from) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['to'],
+          message: 'The end date is before the start.',
+        });
+      } else if (daysBetween(v.from, v.to) >= MAX_OVERVIEW_DAYS) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['to'],
+          message: 'Choose a range of five years or less.',
+        });
+      }
+    }
+  });
+export type OverviewQuery = z.infer<typeof overviewQuerySchema>;
+
+/** Money in, money out and what's left, in the base currency. Transfers excluded. */
+export interface OverviewStatement {
+  income: string;
+  expenses: string;
+  /** income − expenses. */
+  net: string;
+  /** Income and expense transactions. */
+  transactionCount: number;
+  transferCount: number;
+  /** Left out of the totals because they have no conversion. */
+  unconvertedCount: number;
+}
+
+export interface CategorySpending {
+  /** Top-level category; spending in its subcategories is included. */
+  categoryId: string;
+  name: string;
+  amount: string;
+  /** Share of all spending in the period, 0–1 (for bar lengths). */
+  share: number;
+  count: number;
+}
+
+export interface OverviewDto {
+  period: OverviewPeriod;
+  from: string;
+  to: string;
+  /** Today in the user's time zone. */
+  today: string;
+  currency: CurrencyCode;
+  statement: OverviewStatement;
+  /**
+   * The same length of time just before, for comparison. While the current
+   * period is still running it's cut to the same point (`partial`).
+   */
+  previous: {
+    from: string;
+    to: string;
+    partial: boolean;
+    income: string;
+    expenses: string;
+    net: string;
+    /** This period minus the previous one (negative: less than before). */
+    incomeChange: string;
+    expensesChange: string;
+  };
+  spending: {
+    total: string;
+    /** Largest first, at most six. */
+    categories: CategorySpending[];
+    /** Everything after the top six, if any. */
+    other: { amount: string; share: number; count: number; categoryCount: number } | null;
+  };
+  /** Active budgets in their current period, most urgent first. */
+  budgets: BudgetDto[];
+  accounts: { summary: AccountsSummary; list: AccountDto[] };
+  /** The latest transactions up to today, whatever the period. */
+  recent: TransactionDto[];
+  /** Whether anything has ever been recorded (for first-run guidance). */
+  hasTransactions: boolean;
+}

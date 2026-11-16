@@ -1,9 +1,31 @@
-import { useLocation } from 'react-router';
-import { InlineAlert } from '@/components/ui/feedback';
+import { Check, Plus, RotateCw } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import {
+  OVERVIEW_PERIOD_LABELS,
+  OVERVIEW_PERIODS,
+  daysBetween,
+  isoDateSchema,
+  type OverviewDto,
+  type OverviewPeriod,
+} from '@monvora/shared';
+import { AccountBalance } from '@/components/money/account-balance';
+import { BudgetMeter } from '@/components/money/budget-meter';
+import { CashFlowSummary } from '@/components/money/cash-flow';
 import { MoneyText } from '@/components/money/money-text';
-import { formatDate } from '@/lib/dates';
+import { Button, TextLink } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/choice';
+import { DateField } from '@/components/ui/date-field';
+import { InlineAlert, Skeleton } from '@/components/ui/feedback';
+import { Select, SelectItem } from '@/components/ui/select';
+import { cn } from '@/lib/cn';
+import { formatDate, formatRange } from '@/lib/dates';
+import { signOf } from '@/lib/money';
+import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
+import { useTransactionDialog } from '../transactions/transaction-dialog-context';
+import { TransactionLedger } from '../transactions/transaction-ledger';
+import { useOverview, type OverviewFilters } from './api';
 
 const NOTICES: Record<string, string> = {
   'onboarding-complete': 'You’re all set. Your first account and default categories are ready.',
@@ -11,36 +33,634 @@ const NOTICES: Record<string, string> = {
   'password-updated': 'Your password has been updated.',
 };
 
-/** Overview. The full statement arrives with transactions (Phase 2, slice 6). */
+const PERIOD_OPTIONS = OVERVIEW_PERIODS.map((p) => ({ id: p, label: OVERVIEW_PERIOD_LABELS[p] }));
+
+const validDate = (value: string | null) =>
+  value && isoDateSchema.safeParse(value).success ? value : '';
+
+function readFilters(params: URLSearchParams): OverviewFilters & { valid: boolean } {
+  const raw = params.get('period');
+  const period = OVERVIEW_PERIODS.find((p) => p === raw) ?? 'month';
+  if (period !== 'custom') return { period, valid: true };
+  const from = validDate(params.get('from'));
+  const to = validDate(params.get('to'));
+  return { period, from, to, valid: Boolean(from && to && from <= to) };
+}
+
+/** The same view on the Transactions page. */
+function transactionsHref(data: OverviewDto, extra: Record<string, string> = {}) {
+  const params = new URLSearchParams(extra);
+  if (data.period === 'custom') {
+    params.set('period', 'custom');
+    params.set('from', data.from);
+    params.set('to', data.to);
+  } else if (data.period !== 'month') {
+    params.set('period', data.period);
+  }
+  const text = params.toString();
+  return `/app/transactions${text ? `?${text}` : ''}`;
+}
+
 export function OverviewPage() {
   const { profile } = useProfile();
   const fmt = useFormat();
   const location = useLocation();
   const notice = NOTICES[(location.state as { notice?: string } | null)?.notice ?? ''];
+  const [params, setParams] = useSearchParams();
+  const { valid, ...filters } = readFilters(params);
+  const overview = useOverview(filters, { enabled: valid });
+
+  const setPeriod = (period: OverviewPeriod) => {
+    if (period === 'month') setParams({}, { replace: true });
+    else if (period === 'custom') {
+      const from = overview.data?.from ?? fmt.today;
+      const to = overview.data?.to ?? fmt.today;
+      setParams({ period, from, to }, { replace: true });
+    } else setParams({ period }, { replace: true });
+  };
+  const setRange = (patch: { from?: string; to?: string }) =>
+    setParams(
+      {
+        period: 'custom',
+        from: patch.from ?? filters.from ?? '',
+        to: patch.to ?? filters.to ?? '',
+      },
+      { replace: true },
+    );
+
   return (
     <Page
       title={`Hello, ${profile.displayName ?? 'there'}`}
       description={formatDate(fmt.today, fmt.dateLocale, 'long')}
+      wide
+      actions={
+        <>
+          <SegmentedControl
+            label="Period"
+            options={PERIOD_OPTIONS}
+            value={filters.period}
+            onChange={(p) => setPeriod(p as OverviewPeriod)}
+            className="max-md:hidden"
+          />
+          <Select
+            label="Period"
+            hideLabel
+            selectedKey={filters.period}
+            onSelectionChange={(key) => key && setPeriod(String(key) as OverviewPeriod)}
+            className="w-40 md:hidden"
+          >
+            {PERIOD_OPTIONS.map((o) => (
+              <SelectItem key={o.id} id={o.id}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </Select>
+        </>
+      }
     >
       {notice && <InlineAlert tone="success" title={notice} className="mb-6" />}
-      <dl className="max-w-xl border-t border-line-strong">
-        {[
-          ['Base currency', profile.baseCurrency],
-          [
-            'Number format',
-            <MoneyText key="n" amount="1250000" currency={fmt.currency} locale={fmt.locale} />,
-          ],
-          ['Time zone', profile.timezone],
-        ].map(([label, value]) => (
-          <div
-            key={String(label)}
-            className="flex items-baseline justify-between gap-4 border-b border-line py-3"
-          >
-            <dt className="text-ink-muted">{label}</dt>
-            <dd className="font-medium text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {filters.period === 'custom' && (
+        <div className="mb-6 grid max-w-md gap-3 sm:grid-cols-2">
+          <DateField
+            label="From"
+            value={filters.from ?? ''}
+            onChange={(from) => setRange({ from })}
+          />
+          <DateField
+            label="To"
+            value={filters.to ?? ''}
+            onChange={(to) => setRange({ to })}
+            errorMessage={
+              filters.from && filters.to && filters.to < filters.from
+                ? 'The end date is before the start.'
+                : undefined
+            }
+          />
+        </div>
+      )}
+      {overview.isPending && valid && <OverviewSkeleton />}
+      {overview.isError && (
+        <InlineAlert
+          tone="danger"
+          title="Couldn’t load your overview"
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void overview.refetch()}
+              isPending={overview.isFetching}
+            >
+              <RotateCw aria-hidden className="size-3.5" strokeWidth={2} />
+              Retry
+            </Button>
+          }
+        >
+          {overview.error.message}
+        </InlineAlert>
+      )}
+      {overview.data && (
+        <div
+          className={cn(
+            'transition-opacity duration-150',
+            overview.isPlaceholderData && 'opacity-60',
+          )}
+          aria-busy={overview.isPlaceholderData}
+        >
+          <OverviewBody data={overview.data} />
+        </div>
+      )}
     </Page>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading overview"
+      className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+    >
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="mt-6 h-40 w-full" />
+      </div>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    </div>
+  );
+}
+
+function OverviewBody({ data }: { data: OverviewDto }) {
+  if (!data.hasTransactions) {
+    return (
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
+        <GettingStarted data={data} />
+        <AccountsSection data={data} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-8">
+      <BudgetAlerts data={data} />
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
+        <div className="flex min-w-0 flex-col gap-10">
+          <StatementSection data={data} />
+          <SpendingSection data={data} />
+          <RecentSection data={data} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-10">
+          <BudgetsSection data={data} />
+          <AccountsSection data={data} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionHeading({
+  id,
+  title,
+  link,
+}: {
+  id: string;
+  title: string;
+  link?: { href: string; label: string };
+}) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 id={id} className="text-base font-semibold text-ink">
+        {title}
+      </h2>
+      {link && (
+        <TextLink href={link.href} className="text-[13px]">
+          {link.label}
+        </TextLink>
+      )}
+    </div>
+  );
+}
+
+function BudgetAlerts({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const over = data.budgets.filter((b) => b.current.status === 'over');
+  const near = data.budgets.filter((b) => b.current.status === 'near_limit');
+  if (over.length === 0 && near.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {over.length > 0 && (
+        <InlineAlert
+          tone="danger"
+          title={
+            over.length === 1
+              ? 'A budget is over its limit'
+              : `${over.length} budgets are over their limit`
+          }
+        >
+          {over.map((b, i) => (
+            <span key={b.id}>
+              {i > 0 && ', '}
+              <Link
+                to={`/app/budgets/${b.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {b.name}
+              </Link>{' '}
+              by{' '}
+              <MoneyText
+                amount={b.current.remaining.slice(1)}
+                currency={b.currency}
+                locale={fmt.locale}
+              />
+            </span>
+          ))}
+        </InlineAlert>
+      )}
+      {near.length > 0 && (
+        <InlineAlert
+          tone="warning"
+          title={
+            near.length === 1
+              ? 'A budget is near its limit'
+              : `${near.length} budgets are near their limit`
+          }
+        >
+          {near.map((b, i) => (
+            <span key={b.id}>
+              {i > 0 && ', '}
+              <Link
+                to={`/app/budgets/${b.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {b.name}
+              </Link>{' '}
+              (<MoneyText amount={b.current.remaining} currency={b.currency} locale={fmt.locale} />{' '}
+              left)
+            </span>
+          ))}
+        </InlineAlert>
+      )}
+    </div>
+  );
+}
+
+const PREVIOUS_NAME: Record<OverviewPeriod, string> = {
+  week: 'last week',
+  month: 'last month',
+  last_month: 'the month before',
+  year: 'last year',
+  custom: 'the period before',
+};
+
+function Comparison({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const { previous, statement } = data;
+  if (signOf(previous.expenses) === 0 && signOf(statement.expenses) === 0) return null;
+  const reference =
+    data.period === 'custom'
+      ? `the ${daysBetween(previous.from, previous.to) + 1} days before`
+      : PREVIOUS_NAME[data.period];
+  const when = previous.partial ? `at the same point ${reference}` : reference;
+  const change = previous.expensesChange;
+  if (signOf(change) === 0) {
+    return <p className="text-[13px] text-ink-muted">Spending is level with {when}.</p>;
+  }
+  return (
+    <p className="text-[13px] text-ink-muted">
+      {previous.partial ? 'So far you’ve spent' : 'You spent'}{' '}
+      <MoneyText
+        amount={change.replace(/^-/, '')}
+        currency={data.currency}
+        locale={fmt.locale}
+        className="font-medium text-ink"
+      />{' '}
+      {change.startsWith('-') ? 'less' : 'more'} than {when}.
+    </p>
+  );
+}
+
+function StatementSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const s = data.statement;
+  return (
+    <section aria-labelledby="overview-cash-flow">
+      <SectionHeading
+        id="overview-cash-flow"
+        title={`Cash flow · ${formatRange(data.from, data.to, fmt.dateLocale)}`}
+        link={{ href: transactionsHref(data), label: 'See transactions' }}
+      />
+      <CashFlowSummary
+        income={s.income}
+        expenses={s.expenses}
+        net={s.net}
+        currency={data.currency}
+        locale={fmt.locale}
+        className="border-t border-line-strong pt-2"
+      />
+      <div className="mt-3 flex flex-col gap-1">
+        <Comparison data={data} />
+        <p className="text-xs text-ink-muted">
+          {s.transactionCount} {s.transactionCount === 1 ? 'transaction' : 'transactions'}
+          {s.transferCount > 0 && (
+            <>
+              {' '}
+              · {s.transferCount} {s.transferCount === 1 ? 'transfer' : 'transfers'} between your
+              accounts, not counted
+            </>
+          )}
+          {s.unconvertedCount > 0 && <> · {s.unconvertedCount} without a conversion, left out</>}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function SpendingSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const { categories, other } = data.spending;
+  const percent = (share: number) => `${Math.round(share * 100)}%`;
+  return (
+    <section aria-labelledby="overview-spending">
+      <SectionHeading id="overview-spending" title="Where the money went" />
+      {categories.length === 0 ? (
+        <p className="border-t border-line-strong py-5 text-ink-muted">
+          No spending in this period.
+        </p>
+      ) : (
+        <ul className="border-t border-line-strong">
+          {categories.map((c) => (
+            <li key={c.categoryId} className="border-b border-line">
+              <Link
+                to={transactionsHref(data, { category: c.categoryId })}
+                className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              >
+                <span className="truncate font-medium text-ink">{c.name}</span>
+                <span className="text-right">
+                  <MoneyText
+                    amount={c.amount}
+                    currency={data.currency}
+                    locale={fmt.locale}
+                    className="font-medium"
+                  />
+                  <span className="figures ml-2 inline-block w-9 text-right text-xs text-ink-muted">
+                    {percent(c.share)}
+                  </span>
+                </span>
+                <span aria-hidden className="col-span-2 h-1 bg-sunken">
+                  <span
+                    className="block h-full bg-ink-subtle"
+                    style={{ width: `${c.share * 100}%` }}
+                  />
+                </span>
+              </Link>
+            </li>
+          ))}
+          {other && (
+            <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-line py-2.5">
+              <span className="text-ink-muted">
+                {other.categoryCount} more {other.categoryCount === 1 ? 'category' : 'categories'}
+              </span>
+              <span className="text-right">
+                <MoneyText
+                  amount={other.amount}
+                  currency={data.currency}
+                  locale={fmt.locale}
+                  tone="muted"
+                />
+                <span className="figures ml-2 inline-block w-9 text-right text-xs text-ink-muted">
+                  {percent(other.share)}
+                </span>
+              </span>
+              <span aria-hidden className="col-span-2 h-1 bg-sunken">
+                <span
+                  className="block h-full bg-line-strong"
+                  style={{ width: `${other.share * 100}%` }}
+                />
+              </span>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function RecentSection({ data }: { data: OverviewDto }) {
+  return (
+    <section aria-labelledby="overview-recent">
+      <SectionHeading
+        id="overview-recent"
+        title="Recent transactions"
+        link={{ href: '/app/transactions?period=all', label: 'All transactions' }}
+      />
+      {data.recent.length === 0 ? (
+        <p className="border-t border-line-strong py-5 text-ink-muted">
+          Nothing recorded up to today.
+        </p>
+      ) : (
+        <TransactionLedger label="Recent transactions" transactions={data.recent} />
+      )}
+    </section>
+  );
+}
+
+function BudgetsSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const shown = data.budgets.slice(0, 4);
+  const more = data.budgets.length - shown.length;
+  return (
+    <section aria-labelledby="overview-budgets">
+      <SectionHeading
+        id="overview-budgets"
+        title="Budgets"
+        link={
+          data.budgets.length > 0
+            ? {
+                href: '/app/budgets',
+                label: more > 0 ? `All ${data.budgets.length}` : 'All budgets',
+              }
+            : undefined
+        }
+      />
+      {shown.length === 0 ? (
+        <div className="border-t border-line-strong py-5">
+          <p className="text-ink-muted">
+            Set a limit for a category and see your pace against it here.
+          </p>
+          <TextLink href="/app/budgets" className="mt-2 inline-block text-[13px]">
+            Create a budget
+          </TextLink>
+        </div>
+      ) : (
+        <ul className="border-t border-line-strong">
+          {shown.map((b) => (
+            <li key={b.id} className="border-b border-line">
+              <Link
+                to={`/app/budgets/${b.id}`}
+                aria-label={`${b.name} budget`}
+                className="-mx-2 block rounded-control px-2 py-3 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              >
+                <BudgetMeter
+                  name={b.name}
+                  subtitle={categoryNames(b.categories)}
+                  spent={b.current.spent}
+                  limit={b.current.limit}
+                  remaining={b.current.remaining}
+                  currency={b.currency}
+                  locale={fmt.locale}
+                  elapsed={b.current.elapsed}
+                  daysLeft={b.current.daysLeft}
+                  status={b.current.status}
+                  state={b.current.state}
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AccountsSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const { summary, list } = data.accounts;
+  const money = { currency: summary.currency, locale: fmt.locale };
+  const hasLiabilities = signOf(summary.liabilities) !== 0;
+  return (
+    <section aria-labelledby="overview-accounts">
+      <SectionHeading
+        id="overview-accounts"
+        title="Net worth"
+        link={{ href: '/app/accounts', label: 'Accounts' }}
+      />
+      <dl className="border-t border-line-strong">
+        {hasLiabilities && (
+          <>
+            <div className="flex items-baseline justify-between gap-4 py-1.5">
+              <dt className="text-ink-muted">Assets</dt>
+              <dd className="font-medium">
+                <MoneyText amount={summary.assets} {...money} />
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-1.5">
+              <dt className="text-ink-muted">Owed</dt>
+              <dd className="font-medium">
+                <MoneyText amount={`-${summary.liabilities.replace(/^-/, '')}`} {...money} />
+              </dd>
+            </div>
+          </>
+        )}
+        <div
+          className={cn(
+            'flex items-baseline justify-between gap-4 pb-2 pt-2',
+            hasLiabilities && 'mt-1 border-t border-line-strong',
+          )}
+        >
+          <dt className="font-medium text-ink">Net worth</dt>
+          <dd className="text-xl font-semibold tracking-tight">
+            <MoneyText
+              amount={summary.net}
+              {...money}
+              tone={summary.net.startsWith('-') ? 'negative' : 'plain'}
+            />
+          </dd>
+        </div>
+      </dl>
+      <ul className="mt-2 border-t border-line">
+        {list.slice(0, 5).map((a) => (
+          <li key={a.id} className="border-b border-line">
+            <Link
+              to={`/app/accounts/${a.id}`}
+              className="-mx-2 flex items-baseline justify-between gap-4 rounded-control px-2 py-2 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+            >
+              <span className="truncate text-ink">{a.name}</span>
+              <AccountBalance
+                balance={a.balance}
+                accountClass={a.class}
+                currency={a.currency}
+                locale={fmt.locale}
+                className="text-[13px]"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {list.length > 5 && <p className="mt-2 text-xs text-ink-muted">and {list.length - 5} more</p>}
+    </section>
+  );
+}
+
+function GettingStarted({ data }: { data: OverviewDto }) {
+  const dialog = useTransactionDialog();
+  const steps = [
+    {
+      done: data.accounts.list.length > 0,
+      title: 'Add the accounts you use',
+      body: 'Bank accounts, cash, e-wallets, and cards or loans you owe on.',
+      action: (
+        <TextLink href="/app/accounts" className="text-[13px]">
+          {data.accounts.list.length > 0 ? 'Add another account' : 'Add an account'}
+        </TextLink>
+      ),
+    },
+    {
+      done: false,
+      title: 'Record your first transaction',
+      body: 'Income, spending, or a transfer between your accounts.',
+      action: (
+        <Button size="sm" variant="primary" onPress={() => dialog.openNew()}>
+          <Plus aria-hidden className="size-3.5" strokeWidth={2} />
+          New transaction
+        </Button>
+      ),
+    },
+    {
+      done: data.budgets.length > 0,
+      title: 'Set a budget',
+      body: 'A monthly limit for groceries or eating out, with a pace marker.',
+      action: (
+        <TextLink href="/app/budgets" className="text-[13px]">
+          Create a budget
+        </TextLink>
+      ),
+    },
+  ];
+  return (
+    <section aria-labelledby="overview-start">
+      <SectionHeading id="overview-start" title="Get started" />
+      <p className="mb-4 max-w-prose text-ink-muted">
+        This page fills in as you record transactions: money in and out, where it went, and how your
+        budgets are pacing.
+      </p>
+      <ol className="border-t border-line-strong">
+        {steps.map((step, i) => (
+          <li key={step.title} className="flex gap-3 border-b border-line py-4">
+            <span
+              aria-hidden
+              className={cn(
+                'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                step.done
+                  ? 'border-brand bg-brand text-brand-ink'
+                  : 'border-line-strong text-ink-muted',
+              )}
+            >
+              {step.done ? <Check className="size-3.5" strokeWidth={2.5} /> : i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-ink">
+                {step.title}
+                {step.done && <span className="sr-only"> (done)</span>}
+              </p>
+              <p className="mt-0.5 text-[13px] text-ink-muted">{step.body}</p>
+              <div className="mt-2">{step.action}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
