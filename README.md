@@ -4,22 +4,34 @@
 accounts, transactions, budgets, goals, debts, net worth and reports in one workspace.
 Default currency IDR; English UI.
 
-> Status: Phase 2 (core money features) complete and live at <https://monvora-web.vercel.app>.
-> Next: Phase 3. See [docs/progress.md](docs/progress.md).
+> Status: Phase 2 is live at <https://monvora-web.vercel.app>. Phase 3 (multi-currency,
+> recurring transactions, debts, goals, net worth) is built on `main` and awaiting review before
+> it is deployed. See [docs/progress.md](docs/progress.md).
 
 ## What works today
 
 - **Onboarding and settings:** profile, base currency (IDR by default), number format, time zone,
   week start, light/dark theme.
-- **Accounts:** cash, bank, savings, e-wallets, cards, paylater and loans, with balances computed
-  from transactions, net worth, archive and restore.
+- **Accounts:** cash, bank, savings, e-wallets, cards, paylater and loans in 17 currencies, with
+  balances computed from transactions, totals in your base currency, archive and restore.
+- **Exchange rates:** ECB reference rates fetched automatically (Frankfurter) and cached; each
+  transaction keeps the rate it was recorded with. No manual rates, and none are ever guessed.
 - **Categories:** income and expense categories one level deep; archiving keeps history intact.
 - **Transactions:** income, expenses and transfers between your accounts (never counted as income
   or spending); filters, search, sorting, duplicate, delete with undo.
 - **Budgets:** weekly, monthly, yearly or one-off limits over categories, with a pace marker,
   near-limit and over-limit alerts, period history and versioned limits.
+- **Recurring transactions:** salaries, bills and transfers that post themselves on schedule, or
+  wait for "Confirm first"; pause, resume, end, and a history of every date.
+- **Debts:** interest rate, minimum payment and due day for cards and loans; payments split into
+  principal and interest; payoff estimate with a what-if payment.
+- **Savings goals:** set aside part of what you have for a target, with the monthly amount needed;
+  nothing moves between accounts.
+- **Net worth:** accounts plus estimated assets (a house, a car, valuables) minus what's owed, a
+  12-month history, and estimates always marked as such.
 - **Overview:** money in, money out and left over for any period, a comparison with the period
-  before, where the money went, budget alerts, net worth and recent transactions.
+  before, where the money went, budget alerts, what's coming up, goals, net worth and recent
+  transactions.
 
 ## Stack
 
@@ -37,7 +49,7 @@ Default currency IDR; English UI.
 apps/web          React app (landing + workspace)
 apps/api          Express API, Drizzle schema and migrations
 packages/shared   API contracts (zod), enums, currencies; used by web and API
-packages/finance  Pure financial calculations (balances, totals); no I/O
+packages/finance  Pure financial calculations (balances, FX, schedules, debts, net worth); no I/O
 packages/config   TypeScript presets
 e2e/              Playwright browser tests (real web app + API on PGlite, mocked Auth)
 docs/             Architecture, API reference, decisions and progress

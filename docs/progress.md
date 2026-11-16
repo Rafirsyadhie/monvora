@@ -71,17 +71,71 @@ code run against an in-process Postgres (PGlite) with a mocked Supabase Auth tha
 ES256 tokens. Financial checks compare the API with `@monvora/finance` reference functions:
 balances, income/expense totals with transfers excluded, budget limits, spending, pace and status.
 
+## Phase 3: Planning features — built, awaiting review (2026-11-16)
+
+Built on `main`, one commit per slice, each pushed to GitHub after tests, browser checks, a
+security and data-integrity review and a secret scan. **Not deployed:** automatic production
+deploys were paused first (`b43eae9`), so production still runs Phase 2.
+
+Business rules approved for this phase: automatic exchange rates only; the base currency stays
+locked once accounts exist; recurring transactions post automatically unless "Confirm first" is
+on; savings goals are earmarks; manually estimated assets count toward net worth.
+
+| Slice                     | Commit    | What it adds                                                                                                                                                                                                 |
+| ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0. Deployment freeze      | `b43eae9` | `git.deploymentEnabled.main: false` in `vercel.json`, documented in deployment.md.                                                                                                                           |
+| 1. Multi-currency         | `15334d3` | Accounts in 17 currencies, ECB rates via Frankfurter with a database cache, a rate snapshot kept on each transaction, cross-currency transfers, converted totals, manual rates removed, failures flagged.    |
+| 2. Recurring transactions | `9a350e1` | Daily/weekly/monthly/yearly rules, automatic or "Confirm first", idempotent occurrences, execution history, pause/resume/end, failures with reasons, daily cron plus catch-up on load, Overview "Coming up". |
+| 3. Debts                  | `fd2188e` | Terms on cards, paylater and loans; payments split into principal (transfer) and interest/fees (expenses); progress, next due date, payoff estimate with a what-if payment.                                  |
+| 4. Savings goals          | `068f397` | Goals as earmarks: target, date, monthly amount needed, set aside / take out / undo, reached state, over-allocation warning; balances never change.                                                          |
+| 5. Net worth              | `7949fe8` | Estimated assets (property, vehicles, valuables) with value history; net worth page with breakdown, 12-month history chart and table, changes; Overview net worth includes estimates.                        |
+
+**Migrations.** `0003_exchange_rates_automatic` (rate cache and day map; removes manual rates),
+`0004_recurring`, `0005_debts`, `0006_goals`, `0007_manual_assets`. Each new table has owner RLS
+policies, `authenticated` grants and composite (row, owner) foreign keys; the schema test checks
+that every `app` table has RLS. All migrations run from scratch in every API test (PGlite).
+**They are not applied to Supabase yet:** `0003` removes columns the live Phase 2 code still
+uses, so applying it before the deploy would break production. Apply them in the same window as
+the Phase 3 deploy, then run the rolled-back RLS check on the new tables.
+
+**Tests at the end of the phase.**
+
+| Suite                                                         | Tests                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------ |
+| `packages/shared`                                             | 36                                                     |
+| `packages/finance` (+ fx, recurrence, debt, goals, net worth) | 45                                                     |
+| `apps/api` on PGlite (endpoints, RLS, schema)                 | 152                                                    |
+| `apps/web` (parsing, formatting, filters, chart ticks)        | 88                                                     |
+| Playwright (`e2e/`)                                           | 59, desktop and mobile, light and dark, 46 screenshots |
+
+Exchange rates in tests come from a fake ECB source with round numbers (1 USD = Rp 16,000) that,
+like the ECB, publishes on weekdays only and can be switched off to test failures.
+
 ## Later phases
 
-- **Phase 3:** savings goals, recurring transactions, debts, net worth, multi-currency.
 - **Phase 4:** analytics, insights, reports, calendar, CSV import/export, dashboard widgets.
 - **Phase 5:** landing page, demo mode, accessibility/performance/security passes, production
   deploy.
 
+## Known limitations (Phase 3)
+
+- **Not live yet.** Production runs Phase 2; migrations `0003`–`0007` and `CRON_SECRET` are
+  applied and set with the Phase 3 deploy.
+- **ECB currencies only.** Conversions use ECB reference rates (published on working days around
+  16:00 CET). Until today's publication, today uses the previous one; the date is always shown.
+- **Recurring timing.** Vercel Hobby runs the daily job once, within the scheduled hour, best
+  effort. Opening the app catches up, so nothing is missed, but a date may post a few hours late.
+- **Net worth history is computed on each request** (13 month ends over the whole ledger). Fine at
+  personal scale; cache it if ledgers grow large.
+- **Double counting is checked by name** between accounts and estimated assets; differently named
+  duplicates can't be detected.
+- **Estimated values are typed in**; there are no property or vehicle price feeds. Deleting an
+  asset removes it from past months (archiving keeps them).
+- **Payoff estimates** assume today's interest rate and a constant monthly payment.
+
 ## Known limitations (Phase 2)
 
-- **One currency.** Accounts must use the base currency; transactions record an identity
-  conversion. Multi-currency accounts, transfers and exchange rates arrive in Phase 3.
+- ~~One currency~~: resolved in Phase 3.
 - **Live UI on real Supabase isn't automated.** There are no test credentials or inbox, so the
   browser suite uses PGlite and mocked Auth. The real database is checked by migrations and the
   RLS script above, and Phase 1's live round trip (sign-up → confirm → `/app`) still applies.
@@ -93,6 +147,12 @@ balances, income/expense totals with transfers excluded, budget limits, spending
 - The budget list and Overview compute each budget with its own query; fine at personal scale.
 
 ## Known follow-ups
+
+- **Phase 3 deploy (after review):** apply migrations `0003`–`0007` through the session pooler
+  (port 5432 timed out from this machine during Phase 3; 6543 works but is the transaction
+  pooler), set `CRON_SECRET` in Vercel, resume Git deployments, then run the RLS check on
+  `exchange_rate_days`, `recurring_rules`, `recurring_occurrences`, `debt_terms`, `debt_payments`,
+  `savings_goals`, `savings_contributions`, `manual_assets` and `asset_valuations`.
 
 - Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
 - Measure `/api/me` and `/api/overview` durations in production (Vercel logs) after the Phase 2 deploy.
