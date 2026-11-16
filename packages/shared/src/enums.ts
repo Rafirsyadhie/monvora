@@ -48,6 +48,22 @@ export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 export const BUDGET_PERIODS = ['week', 'month', 'year', 'custom'] as const;
 export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
 
+/** How often a recurring transaction repeats; combined with an interval ("every 2 weeks"). */
+export const RECURRENCE_FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
+export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
+
+/** active: runs on schedule · paused: skipped until resumed · ended: past its end date or stopped. */
+export const RECURRING_STATUSES = ['active', 'paused', 'ended'] as const;
+export type RecurringStatus = (typeof RECURRING_STATUSES)[number];
+
+/**
+ * One scheduled date of a rule. posted: the transaction exists · pending: waits
+ * for "Confirm first" · skipped: deliberately not posted · failed: couldn't be
+ * posted (e.g. the account was archived), with the reason kept.
+ */
+export const OCCURRENCE_STATUSES = ['posted', 'pending', 'skipped', 'failed'] as const;
+export type OccurrenceStatus = (typeof OCCURRENCE_STATUSES)[number];
+
 /**
  * Where a conversion came from: none needed (same currency), or the European
  * Central Bank's reference rates via Frankfurter. Rates are automatic only;

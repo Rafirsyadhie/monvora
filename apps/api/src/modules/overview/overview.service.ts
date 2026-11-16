@@ -19,6 +19,8 @@ import { withUser } from '../../db/rls.js';
 import * as accountsRepo from '../accounts/accounts.repository.js';
 import { summarize, toAccountDto, withBaseValues } from '../accounts/accounts.service.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
+import { openOccurrences } from '../recurring/recurring.repository.js';
+import { upcoming } from '../recurring/recurring.service.js';
 import { budgetsWithProgress } from '../budgets/budgets.service.js';
 import { loadMe } from '../me/me.service.js';
 import * as transactionsRepo from '../transactions/transactions.repository.js';
@@ -131,7 +133,20 @@ export async function getOverview(
       undefined,
     );
 
+    const coming = await upcoming(tx, auth.userId, today, 7);
+    const open = await openOccurrences(tx, auth.userId);
+
     return {
+      upcoming: coming.map(({ date, rule }) => ({
+        date,
+        ruleId: rule.id,
+        label: rule.description || rule.category?.name || 'Transfer',
+        type: rule.type,
+        amount: rule.amount,
+        currency: rule.currency,
+        confirmFirst: rule.confirmFirst,
+      })),
+      pendingConfirmations: open.filter((o) => o.status === 'pending').length,
       period: query.period,
       from,
       to,

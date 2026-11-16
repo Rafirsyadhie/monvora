@@ -12,7 +12,7 @@ import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase, AppTransaction } from '../../db/client.js';
 import { withUser } from '../../db/rls.js';
 import { withUniqueGuard } from '../../http/db-errors.js';
-import { AppError } from '../../http/errors.js';
+import { AppError, pgErrorCode } from '../../http/errors.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
 import { loadMe } from '../me/me.service.js';
 import * as repo from './accounts.repository.js';
@@ -246,6 +246,16 @@ export async function deleteAccount(db: AppDatabase, auth: AuthContext, id: stri
         'This account has transactions, so it can’t be deleted. Archive it instead to keep its history.',
       );
     }
-    await repo.deleteAccount(tx, auth.userId, id);
+    try {
+      await repo.deleteAccount(tx, auth.userId, id);
+    } catch (error) {
+      if (pgErrorCode(error) === '23503') {
+        throw new AppError(
+          'CONFLICT',
+          'A recurring transaction uses this account. Change or delete that schedule first, or archive the account.',
+        );
+      }
+      throw error;
+    }
   });
 }

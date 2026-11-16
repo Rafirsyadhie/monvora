@@ -17,6 +17,8 @@ export function invalidateFinance(queryClient: QueryClient) {
         'budgets',
         'budget',
         'overview',
+        'recurring',
+        'recurring-rule',
         'me',
       ].includes(String(query.queryKey[0])),
   });

@@ -33,12 +33,20 @@ it to the Monvora repository only.
 
 Add these for **Production** and **Preview**:
 
-| Name                            | Value                                              | Notes                 |
-| ------------------------------- | -------------------------------------------------- | --------------------- |
-| `VITE_SUPABASE_URL`             | `https://<project-ref>.supabase.co`                | Public                |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…`                                 | Public by design      |
-| `SUPABASE_URL`                  | same as `VITE_SUPABASE_URL`                        | Used by the API       |
-| `DATABASE_URL`                  | Supabase **Transaction pooler** string (port 6543) | Mark as **Sensitive** |
+| Name                            | Value                                              | Notes                     |
+| ------------------------------- | -------------------------------------------------- | ------------------------- |
+| `VITE_SUPABASE_URL`             | `https://<project-ref>.supabase.co`                | Public                    |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…`                                 | Public by design          |
+| `SUPABASE_URL`                  | same as `VITE_SUPABASE_URL`                        | Used by the API           |
+| `DATABASE_URL`                  | Supabase **Transaction pooler** string (port 6543) | Mark as **Sensitive**     |
+| `CRON_SECRET`                   | A random string of 32+ letters and digits          | Production; **Sensitive** |
+
+`CRON_SECRET` turns on the daily job (Phase 3). Vercel Cron calls `GET /api/cron/daily` once a
+day (17:00 UTC, just after midnight in Jakarta; Hobby runs it anywhere within that hour) and sends
+the secret as `Authorization: Bearer …`. The job records due recurring transactions, refreshes the
+exchange-rate cache and fills in conversions that were missing. Without the variable the endpoint
+answers 503 and nothing runs; the app still catches up whenever someone opens it. Generate one
+with `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
 
 Do **not** set `VITE_API_URL` (the API is on the same domain; the build refuses to run if it is
 set). Do **not** add `DATABASE_MIGRATION_URL`: migrations run from your machine, never from Vercel.

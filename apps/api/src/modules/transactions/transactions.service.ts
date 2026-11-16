@@ -137,7 +137,7 @@ export async function getTransaction(db: AppDatabase, auth: AuthContext, id: str
 }
 
 /** A conversion picked for the account's currency, or null when no rate was available. */
-type Fx = { currency: string; rate: string; rateDate: string } | null;
+export type Fx = { currency: string; rate: string; rateDate: string } | null;
 
 type Conversion = Pick<repo.NewTransaction, 'baseAmount' | 'fxRate' | 'fxSource' | 'fxRateDate'>;
 
@@ -237,6 +237,19 @@ async function buildRow(
   return { ...values, categoryId: category.id };
 }
 
+/**
+ * Validates and inserts a transaction inside an existing database transaction
+ * (used by recurring rules, which record the occurrence in the same unit).
+ */
+export async function insertTransactionWith(
+  tx: AppTransaction,
+  auth: AuthContext,
+  input: CreateTransactionInput,
+  fx: Fx,
+): Promise<string> {
+  return repo.insertTransaction(tx, await buildRow(tx, auth, input, fx));
+}
+
 /** The account's currency and the user's base currency, read under RLS. */
 async function currenciesFor(db: AppDatabase, auth: AuthContext, accountId: string) {
   return withUser(db, auth, async (tx) => {
@@ -246,7 +259,7 @@ async function currenciesFor(db: AppDatabase, auth: AuthContext, accountId: stri
   });
 }
 
-async function resolveFx(
+export async function resolveFx(
   rates: RateService,
   from: string | null,
   base: string,

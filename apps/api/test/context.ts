@@ -36,6 +36,11 @@ export async function createTestContext() {
     return { userId, email, token: await auth.sign({ sub: userId, email }) };
   }
 
+  /** A fresh token for the same user (after moving a fake clock past the old token's expiry). */
+  async function reauth(user: TestUser): Promise<TestUser> {
+    return { ...user, token: await auth.sign({ sub: user.userId, email: user.email }) };
+  }
+
   function as(user: TestUser) {
     const call = (method: Method, path: string, body?: unknown) => {
       const req = request(app)[method](path).set('Authorization', `Bearer ${user.token}`);
@@ -76,6 +81,9 @@ export async function createTestContext() {
     /** The fake ECB source: steer failures, holidays and rate changes. */
     rates,
     newUser,
+    reauth,
+    /** Signs tokens like Supabase would (for apps built with other options). */
+    verifyToken: auth.verifyToken,
     as,
     onboardedUser,
     defaultOnboarding,

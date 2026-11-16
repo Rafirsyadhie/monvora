@@ -18,6 +18,8 @@ import { budgetRoutes } from './modules/budgets/budgets.routes.js';
 import type { RateProvider } from './modules/exchange-rates/rate-provider.js';
 import { exchangeRateRoutes } from './modules/exchange-rates/rates.routes.js';
 import { createRateService } from './modules/exchange-rates/rates.service.js';
+import { cronRoutes } from './modules/cron/cron.routes.js';
+import { recurringRoutes } from './modules/recurring/recurring.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
 import { overviewRoutes } from './modules/overview/overview.routes.js';
 import { transactionRoutes } from './modules/transactions/transactions.routes.js';
@@ -28,6 +30,8 @@ export interface AppDeps {
   corsOrigins: readonly string[];
   /** ECB reference rates: Frankfurter in production, a fixed fake in tests. */
   rateProvider: RateProvider;
+  /** Shared secret Vercel Cron sends; without it the daily job is disabled. */
+  cronSecret?: string;
   logger?: Logger;
 }
 
@@ -48,12 +52,14 @@ export function createApp(deps: AppDeps): Express {
   });
   const api = express.Router();
   api.use('/health', healthRoutes());
+  api.use('/cron', cronRoutes(deps.db, rates, deps.cronSecret, logger));
   api.use('/me', auth, meRoutes(deps.db));
   api.use('/onboarding', auth, onboardingRoutes(deps.db));
   api.use('/accounts', auth, accountRoutes(deps.db, rates));
   api.use('/categories', auth, categoryRoutes(deps.db));
   api.use('/transactions', auth, transactionRoutes(deps.db, rates));
   api.use('/budgets', auth, budgetRoutes(deps.db));
+  api.use('/recurring', auth, recurringRoutes(deps.db, rates));
   api.use('/overview', auth, overviewRoutes(deps.db, rates));
   api.use('/exchange-rates', auth, exchangeRateRoutes(deps.db, rates));
   app.use('/api', api);

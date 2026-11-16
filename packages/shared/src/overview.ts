@@ -3,6 +3,7 @@ import type { AccountDto, AccountsSummary } from './account.js';
 import type { BudgetDto } from './budget.js';
 import type { CurrencyCode } from './currency.js';
 import { DATE_PRESETS, daysBetween, isoDateSchema } from './dates.js';
+import type { TransactionType } from './enums.js';
 import type { TransactionDto } from './transaction.js';
 
 export const OVERVIEW_PERIODS = [...DATE_PRESETS, 'custom'] as const;
@@ -70,6 +71,16 @@ export interface CategorySpending {
   count: number;
 }
 
+export interface UpcomingItem {
+  date: string;
+  ruleId: string;
+  label: string;
+  type: TransactionType;
+  amount: string;
+  currency: CurrencyCode;
+  confirmFirst: boolean;
+}
+
 export interface OverviewDto {
   period: OverviewPeriod;
   from: string;
@@ -107,4 +118,8 @@ export interface OverviewDto {
   recent: TransactionDto[];
   /** Whether anything has ever been recorded (for first-run guidance). */
   hasTransactions: boolean;
+  /** Recurring dates in the next 7 days, soonest first (at most 8). */
+  upcoming: UpcomingItem[];
+  /** Recurring dates waiting for "Confirm first". */
+  pendingConfirmations: number;
 }

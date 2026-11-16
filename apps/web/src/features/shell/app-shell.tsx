@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { LogOut, Menu, Plus, Settings, X } from 'lucide-react';
 import { Dialog, I18nProvider, Modal, ModalOverlay } from 'react-aria-components';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Wordmark } from '@/components/brand/wordmark';
 import { Button } from '@/components/ui/button';
 import { useAuth, useSession } from '@/features/auth/auth-provider';
 import { cn } from '@/lib/cn';
 import { dateLocaleFor } from '@/lib/dates';
 import { setThemePreference, useThemePreference } from '@/lib/theme';
+import { useToast } from '@/components/ui/toast';
+import { invalidateFinance } from '@/lib/query-keys';
 import { useProfile } from '../me/api';
+import { runRecurring } from '../recurring/api';
 import { TransactionDialogProvider } from '../transactions/transaction-dialog';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { NAV_SECTIONS, type NavItem } from './nav';
@@ -90,6 +94,45 @@ function NewTransactionButton({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Users whose recurring catch-up already ran in this page load. */
+const caughtUp = new Set<string>();
+
+/**
+ * Records anything that came due while the app was closed (the daily job
+ * does the same; both are idempotent, so overlapping runs are harmless).
+ */
+function RecurringCatchUp() {
+  const session = useSession();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const userId = session.user.id;
+  useEffect(() => {
+    if (caughtUp.has(userId)) return;
+    caughtUp.add(userId);
+    runRecurring()
+      .then((result) => {
+        if (result.posted + result.pending + result.failed === 0) return;
+        void invalidateFinance(queryClient);
+        const parts: string[] = [];
+        if (result.posted) {
+          parts.push(
+            `${result.posted} recurring ${result.posted === 1 ? 'transaction' : 'transactions'} recorded`,
+          );
+        }
+        if (result.pending) parts.push(`${result.pending} waiting for you`);
+        if (result.failed) parts.push(`${result.failed} couldn’t be recorded`);
+        toast({
+          tone: result.failed ? 'danger' : 'success',
+          message: `${parts.join(' · ')}.`,
+          action: { label: 'View', onAction: () => navigate('/app/recurring') },
+        });
+      })
+      .catch(() => caughtUp.delete(userId)); // Try again next load; the daily job also runs.
+  }, [userId, queryClient, toast, navigate]);
+  return null;
+}
+
 /** The signed-in frame: sidebar on wide screens, top bar and drawer on phones. */
 export function AppShell() {
   const me = useProfile();
@@ -113,6 +156,7 @@ export function AppShell() {
   return (
     <I18nProvider locale={dateLocaleFor(me.profile.numberLocale)}>
       <TransactionDialogProvider>
+        <RecurringCatchUp />
         <div className="flex min-h-dvh bg-canvas">
           <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex">
             <div className="px-2.5 pb-5">

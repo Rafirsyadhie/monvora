@@ -18,7 +18,7 @@ test('accounts: add, validate, owe, edit, archive with undo, delete', async ({
   await apiAs(account, 'POST', '/api/onboarding', defaultOnboarding);
   await signInDirect(page, account);
   await page.goto('/app/accounts');
-  await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
   const summary = page.locator('dl').first();
   await expect(summary.getByText(/Rp\s1\.000\.000/).first()).toBeVisible();
 

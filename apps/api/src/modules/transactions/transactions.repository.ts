@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ListTransactionsQuery } from '@monvora/shared';
-import type { AppTransaction } from '../../db/client.js';
+import type { AppDatabase, AppTransaction } from '../../db/client.js';
 import { financialAccounts, transactionCategories, transactions } from '../../db/schema/index.js';
 import { coveredCategories } from '../budgets/budgets.repository.js';
 
@@ -273,4 +273,14 @@ export async function deleteTransaction(
     )
     .returning({ id: transactions.id });
   return rows.length;
+}
+
+/** Users with transactions still missing a conversion. Server-only (no user context). */
+export async function usersWithUnconverted(db: AppDatabase, limit: number) {
+  const rows = await db
+    .selectDistinct({ userId: transactions.userId })
+    .from(transactions)
+    .where(isNull(transactions.baseAmount))
+    .limit(limit);
+  return rows.map((r) => r.userId);
 }

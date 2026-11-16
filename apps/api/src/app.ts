@@ -15,6 +15,7 @@ const app = createApp({
   verifyToken: createSupabaseTokenVerifier(env.SUPABASE_URL),
   corsOrigins: env.CORS_ORIGINS,
   rateProvider: createFrankfurterProvider(),
+  cronSecret: env.CRON_SECRET,
 });
 
 export default app;

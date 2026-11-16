@@ -223,7 +223,7 @@ export async function deleteCategory(
       if (pgErrorCode(error) === '23503') {
         throw new AppError(
           'CONFLICT',
-          'This category is used by a budget. Archive it instead to keep the history.',
+          'This category is used by a budget or a recurring transaction. Archive it instead to keep the history.',
         );
       }
       throw error;

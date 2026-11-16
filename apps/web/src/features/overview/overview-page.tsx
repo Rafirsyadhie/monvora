@@ -24,7 +24,8 @@ import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
-import { TransactionLedger } from '../transactions/transaction-ledger';
+import { SignedAmount } from '../recurring/occurrence-actions';
+import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
 import { useOverview, type OverviewFilters } from './api';
 
 const NOTICES: Record<string, string> = {
@@ -214,6 +215,7 @@ function OverviewBody({ data }: { data: OverviewDto }) {
         </div>
         <div className="flex min-w-0 flex-col gap-10">
           <BudgetsSection data={data} />
+          <UpcomingSection data={data} />
           <AccountsSection data={data} />
         </div>
       </div>
@@ -462,6 +464,65 @@ function RecentSection({ data }: { data: OverviewDto }) {
         </p>
       ) : (
         <TransactionLedger label="Recent transactions" transactions={data.recent} />
+      )}
+    </section>
+  );
+}
+
+/** Recurring dates in the next 7 days, and anything waiting for confirmation. */
+function UpcomingSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  return (
+    <section aria-labelledby="overview-upcoming">
+      <SectionHeading
+        id="overview-upcoming"
+        title="Coming up"
+        link={{ href: '/app/recurring', label: 'Recurring' }}
+      />
+      {data.pendingConfirmations > 0 && (
+        <InlineAlert
+          tone="info"
+          title={`${data.pendingConfirmations} waiting for you`}
+          className="mb-3"
+        >
+          <Link to="/app/recurring" className="font-medium underline-offset-2 hover:underline">
+            Check the amounts
+          </Link>{' '}
+          before they’re recorded.
+        </InlineAlert>
+      )}
+      {data.upcoming.length === 0 ? (
+        <div className="border-t border-line-strong py-5">
+          <p className="text-ink-muted">Nothing scheduled in the next 7 days.</p>
+          <TextLink href="/app/recurring" className="mt-2 inline-block text-[13px]">
+            Set up a recurring transaction
+          </TextLink>
+        </div>
+      ) : (
+        <ul className="border-t border-line-strong">
+          {data.upcoming.map((item) => (
+            <li key={`${item.ruleId}-${item.date}`} className="border-b border-line">
+              <Link
+                to={`/app/recurring/${item.ruleId}`}
+                className="-mx-2 flex items-center justify-between gap-4 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-ink">{item.label}</span>
+                  <span className="block text-xs text-ink-muted">
+                    {dayLabel(item.date, fmt)}
+                    {item.confirmFirst && ' · confirm first'}
+                  </span>
+                </span>
+                <SignedAmount
+                  amount={item.amount}
+                  currency={item.currency}
+                  type={item.type}
+                  className="shrink-0 text-[13px] font-medium"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

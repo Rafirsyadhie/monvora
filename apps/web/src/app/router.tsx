@@ -64,6 +64,20 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: '/app/recurring',
+                    lazy: async () => ({
+                      Component: (await import('@/features/recurring/recurring-page'))
+                        .RecurringPage,
+                    }),
+                  },
+                  {
+                    path: '/app/recurring/:id',
+                    lazy: async () => ({
+                      Component: (await import('@/features/recurring/recurring-detail-page'))
+                        .RecurringDetailPage,
+                    }),
+                  },
+                  {
                     path: '/app/accounts',
                     lazy: async () => ({
                       Component: (await import('@/features/accounts/accounts-page')).AccountsPage,

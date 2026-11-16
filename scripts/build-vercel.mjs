@@ -133,6 +133,10 @@ const config = {
     // Everything else is a client-side route.
     { src: '^/(.*)$', dest: '/index.html' },
   ],
+  // Daily job: recurring transactions, rate cache, missing conversions.
+  // 17:00 UTC is just after midnight in Jakarta (Hobby runs it within that hour).
+  // Vercel sends CRON_SECRET as a bearer token; without it the job is disabled.
+  crons: [{ path: '/api/cron/daily', schedule: '0 17 * * *' }],
 };
 writeFileSync(join(out, 'config.json'), JSON.stringify(config, null, 2));
 
