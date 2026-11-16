@@ -5,4 +5,5 @@ export * from './categories.js';
 export * from './transactions.js';
 export * from './budgets.js';
 export * from './recurring.js';
+export * from './debts.js';
 export * from './exchange-rates.js';

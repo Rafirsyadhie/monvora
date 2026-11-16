@@ -501,9 +501,9 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
       ) : (
         <ul className="border-t border-line-strong">
           {data.upcoming.map((item) => (
-            <li key={`${item.ruleId}-${item.date}`} className="border-b border-line">
+            <li key={`${item.href}-${item.date}`} className="border-b border-line">
               <Link
-                to={`/app/recurring/${item.ruleId}`}
+                to={item.href}
                 className="-mx-2 flex items-center justify-between gap-4 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
               >
                 <span className="min-w-0">
@@ -511,14 +511,17 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
                   <span className="block text-xs text-ink-muted">
                     {dayLabel(item.date, fmt)}
                     {item.confirmFirst && ' · confirm first'}
+                    {item.kind === 'debt' && item.amount && ' · minimum'}
                   </span>
                 </span>
-                <SignedAmount
-                  amount={item.amount}
-                  currency={item.currency}
-                  type={item.type}
-                  className="shrink-0 text-[13px] font-medium"
-                />
+                {item.amount && (
+                  <SignedAmount
+                    amount={item.amount}
+                    currency={item.currency}
+                    type={item.type}
+                    className="shrink-0 text-[13px] font-medium"
+                  />
+                )}
               </Link>
             </li>
           ))}

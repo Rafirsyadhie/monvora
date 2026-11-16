@@ -71,14 +71,18 @@ export interface CategorySpending {
   count: number;
 }
 
+/** Something due soon: a recurring date, or a debt payment. */
 export interface UpcomingItem {
   date: string;
-  ruleId: string;
   label: string;
   type: TransactionType;
-  amount: string;
+  /** The scheduled amount; a debt shows its minimum payment (null if unknown). */
+  amount: string | null;
   currency: CurrencyCode;
   confirmFirst: boolean;
+  /** Where to go for details. */
+  href: string;
+  kind: 'recurring' | 'debt';
 }
 
 export interface OverviewDto {
@@ -118,7 +122,7 @@ export interface OverviewDto {
   recent: TransactionDto[];
   /** Whether anything has ever been recorded (for first-run guidance). */
   hasTransactions: boolean;
-  /** Recurring dates in the next 7 days, soonest first (at most 8). */
+  /** Recurring dates and debt payments due in the next 7 days, soonest first (at most 8). */
   upcoming: UpcomingItem[];
   /** Recurring dates waiting for "Confirm first". */
   pendingConfirmations: number;

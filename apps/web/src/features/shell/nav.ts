@@ -1,4 +1,12 @@
-import { ChartPie, Gauge, ReceiptText, Repeat, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  ChartPie,
+  CreditCard,
+  Gauge,
+  ReceiptText,
+  Repeat,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -24,5 +32,11 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/accounts', label: 'Accounts', icon: Wallet },
     ],
   },
-  { title: 'Plan', items: [{ to: '/app/budgets', label: 'Budgets', icon: ChartPie }] },
+  {
+    title: 'Plan',
+    items: [
+      { to: '/app/budgets', label: 'Budgets', icon: ChartPie },
+      { to: '/app/debts', label: 'Debts', icon: CreditCard },
+    ],
+  },
 ];

@@ -117,6 +117,15 @@ function AccountDetail({ account }: { account: AccountDto }) {
           <p className="mt-1 text-ink-muted">
             {ACCOUNT_KIND_LABELS[account.kind]}
             {account.institution && <> · {account.institution}</>}
+            {account.class === 'liability' && (
+              <>
+                {' '}
+                ·{' '}
+                <TextLink href={`/app/debts/${account.id}`} className="text-[13px]">
+                  Debt details and payments
+                </TextLink>
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

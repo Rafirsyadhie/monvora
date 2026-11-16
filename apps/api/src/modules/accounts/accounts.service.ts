@@ -184,11 +184,22 @@ async function applyUpdate(
   version: number,
   patch: Partial<repo.NewAccount>,
 ): Promise<AccountDto> {
-  const updated = await withUniqueGuard(
-    () => repo.updateAccount(tx, userId, id, version, patch),
-    'name',
-    DUPLICATE_NAME,
-  );
+  let updated;
+  try {
+    updated = await withUniqueGuard(
+      () => repo.updateAccount(tx, userId, id, version, patch),
+      'name',
+      DUPLICATE_NAME,
+    );
+  } catch (error) {
+    // Debt details reference the account's kind (they only fit cards and loans).
+    if (pgErrorCode(error) === '23503' && patch.kind) {
+      const message =
+        'This account has debt details. Remove them in Debts before changing it to this type.';
+      throw new AppError('CONFLICT', message, [{ path: 'kind', message }]);
+    }
+    throw error;
+  }
   if (!updated) {
     await requireAccount(tx, userId, id); // 404 if it doesn't exist (or isn't yours)
     throw new AppError(

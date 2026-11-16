@@ -54,6 +54,8 @@ export const financialAccounts = app.table(
     // Target of composite foreign keys from transactions: guarantees a
     // transaction's account belongs to the same user and shares its currency.
     unique('financial_accounts_id_user_currency_key').on(t.id, t.userId, t.currency),
+    // Target for debt terms: they can only belong to a liability account.
+    unique('financial_accounts_id_user_kind_key').on(t.id, t.userId, t.kind),
     index('financial_accounts_user_idx').on(t.userId),
     uniqueIndex('financial_accounts_user_active_name_key')
       .on(t.userId, sql`lower(${t.name})`)

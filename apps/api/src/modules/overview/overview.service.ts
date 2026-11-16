@@ -1,4 +1,4 @@
-import { dec, toScale } from '@monvora/finance';
+import { dec, nextDueDate, toScale } from '@monvora/finance';
 import {
   addDays,
   addMonths,
@@ -12,6 +12,7 @@ import {
   type OverviewDto,
   type OverviewPeriod,
   type OverviewQuery,
+  type UpcomingItem,
 } from '@monvora/shared';
 import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase } from '../../db/client.js';
@@ -19,6 +20,7 @@ import { withUser } from '../../db/rls.js';
 import * as accountsRepo from '../accounts/accounts.repository.js';
 import { summarize, toAccountDto, withBaseValues } from '../accounts/accounts.service.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
+import { termsFor as debtTerms } from '../debts/debts.repository.js';
 import { openOccurrences } from '../recurring/recurring.repository.js';
 import { upcoming } from '../recurring/recurring.service.js';
 import { budgetsWithProgress } from '../budgets/budgets.service.js';
@@ -136,16 +138,49 @@ export async function getOverview(
     const coming = await upcoming(tx, auth.userId, today, 7);
     const open = await openOccurrences(tx, auth.userId);
 
+    // Debt payments due within the week (owed liabilities with a due day).
+    const liabilities = accounts.filter(
+      (a) => a.class === 'liability' && dec(a.balance).lessThan(0),
+    );
+    const terms = await debtTerms(
+      tx,
+      auth.userId,
+      liabilities.map((a) => a.id),
+    );
+    const weekEnd = addDays(today, 7);
+    const debtsDue: UpcomingItem[] = [];
+    for (const t of terms) {
+      if (!t.dueDay) continue;
+      const date = nextDueDate(t.dueDay, today);
+      const account = liabilities.find((a) => a.id === t.accountId)!;
+      if (date <= weekEnd) {
+        debtsDue.push({
+          date,
+          label: `${account.name} payment due`,
+          type: 'transfer',
+          amount: t.minimumPayment,
+          currency: account.currency,
+          confirmFirst: false,
+          href: `/app/debts/${account.id}`,
+          kind: 'debt',
+        });
+      }
+    }
+    const recurringItems: UpcomingItem[] = coming.map(({ date, rule }) => ({
+      date,
+      label: rule.description || rule.category?.name || 'Transfer',
+      type: rule.type,
+      amount: rule.amount,
+      currency: rule.currency,
+      confirmFirst: rule.confirmFirst,
+      href: `/app/recurring/${rule.id}`,
+      kind: 'recurring',
+    }));
+
     return {
-      upcoming: coming.map(({ date, rule }) => ({
-        date,
-        ruleId: rule.id,
-        label: rule.description || rule.category?.name || 'Transfer',
-        type: rule.type,
-        amount: rule.amount,
-        currency: rule.currency,
-        confirmFirst: rule.confirmFirst,
-      })),
+      upcoming: [...recurringItems, ...debtsDue]
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .slice(0, 8),
       pendingConfirmations: open.filter((o) => o.status === 'pending').length,
       period: query.period,
       from,

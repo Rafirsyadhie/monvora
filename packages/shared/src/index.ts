@@ -12,3 +12,4 @@ export * from './budget.js';
 export * from './overview.js';
 export * from './exchange-rate.js';
 export * from './recurring.js';
+export * from './debt.js';
