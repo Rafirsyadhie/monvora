@@ -118,7 +118,7 @@ test('settings: saves preferences, locks base currency, theme follows the accoun
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Hello, Rina W.' })).toBeVisible();
   // en-US grouping with the Rupiah symbol, on real figures.
-  await expect(page.getByRole('region', { name: 'Net worth' })).toContainText('Rp 1,000,000');
+  await expect(page.getByRole('region', { name: 'Accounts' })).toContainText('Rp 1,000,000');
 });
 
 test('mobile: drawer navigation and no sideways scrolling', async ({ browser, supabase }) => {

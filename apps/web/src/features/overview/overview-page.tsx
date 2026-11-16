@@ -534,8 +534,8 @@ function AccountsSection({ data }: { data: OverviewDto }) {
     <section aria-labelledby="overview-accounts">
       <SectionHeading
         id="overview-accounts"
-        title="Net worth"
-        link={{ href: '/app/accounts', label: 'Accounts' }}
+        title="Accounts"
+        link={{ href: '/app/accounts', label: 'All accounts' }}
       />
       <dl className="border-t border-line-strong">
         {hasLiabilities && (

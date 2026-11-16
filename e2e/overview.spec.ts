@@ -109,7 +109,7 @@ test('overview: first run guides to the first transaction, then shows the statem
   const start = page.getByRole('region', { name: 'Get started' });
   await expect(start).toBeVisible();
   await expect(start.getByText('Add the accounts you use (done)')).toBeAttached();
-  await expect(page.getByRole('region', { name: 'Net worth' })).toContainText('Rp 1.000.000');
+  await expect(page.getByRole('region', { name: 'Accounts' })).toContainText('Rp 1.000.000');
 
   await start.getByRole('button', { name: 'New transaction' }).click();
   const dialog = page.getByRole('dialog', { name: 'New transaction' });
@@ -169,7 +169,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   );
 
   // Net worth: assets minus what's owed on the card.
-  const worth = page.getByRole('region', { name: 'Net worth' });
+  const worth = page.getByRole('region', { name: 'Accounts' });
   await expect(worth).toContainText('Owed');
   await expect(worth).toContainText('BNI Credit Card');
   // 5.265.000 (BCA) + 339.500 (GoPay) − 2.265.000 (card).
@@ -238,7 +238,7 @@ for (const [name, viewport, scheme] of [
     await signInDirect(page, s.account);
     await page.goto('/app');
     await expect(page.getByRole('region', { name: 'Where the money went' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Net worth' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Accounts' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
     await context.close();
