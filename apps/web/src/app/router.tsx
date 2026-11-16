@@ -5,9 +5,9 @@ import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password';
 import { ResetPasswordPage } from '@/features/auth/pages/reset-password';
 import { SignInPage } from '@/features/auth/pages/sign-in';
 import { SignUpPage } from '@/features/auth/pages/sign-up';
+import { LandingPage } from '@/features/landing/landing-page';
 import { AppShell } from '@/features/shell/app-shell';
 import { RequireOnboarding } from '@/features/shell/require-onboarding';
-import { HoldingPage } from './holding-page';
 import { NotFoundPage } from './not-found';
 import { RootLayout } from './root-layout';
 
@@ -24,7 +24,7 @@ export const router = createBrowserRouter([
   {
     Component: RootLayout,
     children: [
-      { path: '/', Component: HoldingPage },
+      { path: '/', Component: LandingPage },
       {
         Component: RedirectIfSignedIn,
         children: [
