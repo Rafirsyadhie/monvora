@@ -4,6 +4,7 @@ import {
   Gauge,
   ReceiptText,
   Repeat,
+  Scale,
   Target,
   Wallet,
   type LucideIcon,
@@ -40,5 +41,9 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/goals', label: 'Goals', icon: Target },
       { to: '/app/debts', label: 'Debts', icon: CreditCard },
     ],
+  },
+  {
+    title: 'Insight',
+    items: [{ to: '/app/net-worth', label: 'Net worth', icon: Scale }],
   },
 ];

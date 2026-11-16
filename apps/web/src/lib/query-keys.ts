@@ -23,6 +23,9 @@ export function invalidateFinance(queryClient: QueryClient) {
         'debt',
         'goals',
         'goal',
+        'net-worth',
+        'assets',
+        'asset',
         'me',
       ].includes(String(query.queryKey[0])),
   });

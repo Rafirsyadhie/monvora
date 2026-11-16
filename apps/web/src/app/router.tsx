@@ -76,6 +76,19 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: '/app/net-worth',
+                    lazy: async () => ({
+                      Component: (await import('@/features/networth/networth-page')).NetWorthPage,
+                    }),
+                  },
+                  {
+                    path: '/app/net-worth/assets/:id',
+                    lazy: async () => ({
+                      Component: (await import('@/features/networth/asset-detail-page'))
+                        .AssetDetailPage,
+                    }),
+                  },
+                  {
                     path: '/app/debts',
                     lazy: async () => ({
                       Component: (await import('@/features/debts/debts-page')).DebtsPage,

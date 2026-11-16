@@ -27,6 +27,10 @@ import { openOccurrences } from '../recurring/recurring.repository.js';
 import { upcoming } from '../recurring/recurring.service.js';
 import { budgetsWithProgress } from '../budgets/budgets.service.js';
 import { loadMe } from '../me/me.service.js';
+import {
+  loadInputs as loadNetWorthInputs,
+  netWorthSnapshot,
+} from '../networth/networth.service.js';
 import * as transactionsRepo from '../transactions/transactions.repository.js';
 import { toTransactionDto } from '../transactions/transactions.service.js';
 import * as repo from './overview.repository.js';
@@ -86,7 +90,7 @@ export async function getOverview(
   auth: AuthContext,
   query: OverviewQuery,
 ): Promise<OverviewDto> {
-  const overview = await withUser(db, auth, async (tx) => {
+  const loaded = await withUser(db, auth, async (tx) => {
     const me = await loadMe(tx, auth);
     const currency = me.profile.baseCurrency;
     const today = todayIn(me.profile.timezone);
@@ -182,6 +186,7 @@ export async function getOverview(
     }));
 
     return {
+      netWorthInputs: await loadNetWorthInputs(tx, auth),
       goals,
       upcoming: [...recurringItems, ...debtsDue]
         .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
@@ -232,6 +237,7 @@ export async function getOverview(
 
   // Balances in the base currency at today's ECB rate (may call Frankfurter, so
   // it runs after the database transaction).
+  const { netWorthInputs, ...overview } = loaded;
   const { accounts, rateDate } = await withBaseValues(
     rates,
     overview.currency,
@@ -240,6 +246,7 @@ export async function getOverview(
   );
   return {
     ...overview,
+    netWorth: await netWorthSnapshot(rates, netWorthInputs),
     goals: overview.goals.filter((g) => g.status === 'active').slice(0, 3),
     earmarks: await earmarkSummary(
       rates,

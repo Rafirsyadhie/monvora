@@ -5,6 +5,7 @@ import type { CurrencyCode } from './currency.js';
 import { DATE_PRESETS, daysBetween, isoDateSchema } from './dates.js';
 import type { TransactionType } from './enums.js';
 import type { EarmarkSummary, GoalDto } from './goal.js';
+import type { NetWorthSnapshot } from './networth.js';
 import type { TransactionDto } from './transaction.js';
 
 export const OVERVIEW_PERIODS = [...DATE_PRESETS, 'custom'] as const;
@@ -131,4 +132,6 @@ export interface OverviewDto {
   goals: GoalDto[];
   /** Money set aside for goals, as part of (never on top of) assets. */
   earmarks: EarmarkSummary;
+  /** Accounts plus estimated assets, minus what's owed. */
+  netWorth: NetWorthSnapshot;
 }

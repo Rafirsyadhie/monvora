@@ -5,3 +5,4 @@ export * from './fx.js';
 export * from './recurrence.js';
 export * from './debt.js';
 export * from './goals.js';
+export * from './networth.js';

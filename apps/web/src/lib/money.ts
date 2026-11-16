@@ -79,10 +79,11 @@ export function formatMoney(
   for (const part of parts) {
     if (part.type === 'minusSign') signText = '−';
     else if (part.type === 'plusSign') signText = '+';
-    else if (part.type === 'decimal') {
+    // A compact amount ("Rp 1,2 M") keeps its decimals in place, before the suffix.
+    else if (part.type === 'decimal' && !compact) {
       inFraction = true;
       fraction += part.value;
-    } else if (part.type === 'fraction') fraction += part.value;
+    } else if (part.type === 'fraction' && !compact) fraction += part.value;
     else if (inFraction && part.type === 'literal') fraction += part.value;
     else body += part.value;
   }

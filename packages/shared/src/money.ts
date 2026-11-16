@@ -27,6 +27,9 @@ export const positiveAmount = decimalString.refine(
 /** A signed amount, e.g. an opening balance (negative for money owed). */
 export const signedAmount = decimalString;
 
+/** Zero or more, e.g. an estimated value (a written-off car can be worth 0). */
+export const nonNegativeAmount = decimalString.refine((v) => !v.startsWith('-'), 'Use 0 or more');
+
 export const currencyCode = z.enum(CURRENCY_CODES);
 
 /** True when the amount has no more decimals than the currency allows (e.g. none for JPY). */

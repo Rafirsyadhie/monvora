@@ -15,6 +15,7 @@ import { withUniqueGuard } from '../../http/db-errors.js';
 import { AppError, pgErrorCode } from '../../http/errors.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
 import { loadMe } from '../me/me.service.js';
+import { assetNamed } from '../networth/networth.repository.js';
 import * as repo from './accounts.repository.js';
 
 const DUPLICATE_NAME = 'You already have an account with this name.';
@@ -96,6 +97,15 @@ export function summarize(
   };
 }
 
+/** An account named like an estimated asset would count the same thing twice in net worth. */
+async function guardEstimateName(tx: AppTransaction, userId: string, name: string) {
+  const asset = await assetNamed(tx, userId, name);
+  if (asset) {
+    const message = `“${asset}” is already an estimated asset in Net worth. Archive it there first, or use another name.`;
+    throw new AppError('CONFLICT', message, [{ path: 'name', message }]);
+  }
+}
+
 async function requireAccount(tx: AppTransaction, userId: string, id: string) {
   const row = await repo.findAccount(tx, userId, id);
   if (!row) throw new AppError('NOT_FOUND', 'Account not found.');
@@ -157,6 +167,7 @@ export async function createAccount(
 ): Promise<AccountDto> {
   return presentOne(db, rates, auth, async (tx) => {
     const me = await loadMe(tx, auth);
+    await guardEstimateName(tx, auth.userId, input.name);
     const row = await withUniqueGuard(
       async () =>
         repo.insertAccount(tx, {
@@ -218,8 +229,9 @@ export async function updateAccount(
   input: UpdateAccountInput,
 ): Promise<AccountDto> {
   const { version, ...fields } = input;
-  return presentOne(db, rates, auth, (tx) =>
-    applyUpdate(tx, auth.userId, id, version, {
+  return presentOne(db, rates, auth, async (tx) => {
+    if (fields.name !== undefined) await guardEstimateName(tx, auth.userId, fields.name);
+    return applyUpdate(tx, auth.userId, id, version, {
       ...(fields.name !== undefined && { name: fields.name }),
       ...(fields.kind !== undefined && { kind: fields.kind }),
       ...(fields.openingBalance !== undefined && { openingBalance: fields.openingBalance }),
@@ -229,8 +241,8 @@ export async function updateAccount(
         includeInNetWorth: fields.includeInNetWorth,
       }),
       ...(fields.sortOrder !== undefined && { sortOrder: fields.sortOrder }),
-    }),
-  );
+    });
+  });
 }
 
 export async function setArchived(
@@ -244,6 +256,7 @@ export async function setArchived(
   return presentOne(db, rates, auth, async (tx) => {
     const current = await requireAccount(tx, auth.userId, id);
     if (Boolean(current.archivedAt) === archived) return toAccountDto(current);
+    if (!archived) await guardEstimateName(tx, auth.userId, current.name);
     return applyUpdate(tx, auth.userId, id, version, { archivedAt: archived ? new Date() : null });
   });
 }

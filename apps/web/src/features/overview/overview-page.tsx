@@ -15,7 +15,7 @@ import { MoneyText } from '@/components/money/money-text';
 import { Button, TextLink } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { DateField } from '@/components/ui/date-field';
-import { InlineAlert, Skeleton } from '@/components/ui/feedback';
+import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { Select, SelectItem } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { formatDate, formatRange } from '@/lib/dates';
@@ -611,9 +611,12 @@ function GoalsSection({ data }: { data: OverviewDto }) {
 
 function AccountsSection({ data }: { data: OverviewDto }) {
   const fmt = useFormat();
-  const { summary, list } = data.accounts;
-  const money = { currency: summary.currency, locale: fmt.locale };
-  const hasLiabilities = signOf(summary.liabilities) !== 0;
+  const { list } = data.accounts;
+  const worth = data.netWorth;
+  const money = { currency: worth.currency, locale: fmt.locale };
+  const hasLiabilities = signOf(worth.liabilities) !== 0;
+  const hasEstimates = worth.estimateCount > 0;
+  const change = worth.change ? signOf(worth.change.amount) : 0;
   return (
     <section aria-labelledby="overview-accounts">
       <SectionHeading
@@ -622,38 +625,72 @@ function AccountsSection({ data }: { data: OverviewDto }) {
         link={{ href: '/app/accounts', label: 'All accounts' }}
       />
       <dl className="border-t border-line-strong">
-        {hasLiabilities && (
+        {(hasLiabilities || hasEstimates) && (
           <>
             <div className="flex items-baseline justify-between gap-4 py-1.5">
-              <dt className="text-ink-muted">Assets</dt>
+              <dt className="text-ink-muted">{hasEstimates ? 'In accounts' : 'Assets'}</dt>
               <dd className="font-medium">
-                <MoneyText amount={summary.assets} {...money} />
+                <MoneyText amount={worth.inAccounts} {...money} />
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4 py-1.5">
-              <dt className="text-ink-muted">Owed</dt>
-              <dd className="font-medium">
-                <MoneyText amount={`-${summary.liabilities.replace(/^-/, '')}`} {...money} />
-              </dd>
-            </div>
+            {hasEstimates && (
+              <div className="flex items-baseline justify-between gap-4 py-1.5">
+                <dt className="flex items-center gap-1.5 text-ink-muted">
+                  Estimated assets <Tag>Estimate</Tag>
+                </dt>
+                <dd className="font-medium">
+                  <MoneyText amount={worth.estimated} {...money} />
+                </dd>
+              </div>
+            )}
+            {hasLiabilities && (
+              <div className="flex items-baseline justify-between gap-4 py-1.5">
+                <dt className="text-ink-muted">Owed</dt>
+                <dd className="font-medium">
+                  <MoneyText amount={`-${worth.liabilities.replace(/^-/, '')}`} {...money} />
+                </dd>
+              </div>
+            )}
           </>
         )}
         <div
           className={cn(
             'flex items-baseline justify-between gap-4 pb-2 pt-2',
-            hasLiabilities && 'mt-1 border-t border-line-strong',
+            (hasLiabilities || hasEstimates) && 'mt-1 border-t border-line-strong',
           )}
         >
-          <dt className="font-medium text-ink">Net worth</dt>
+          <dt className="font-medium text-ink">
+            <Link
+              to="/app/net-worth"
+              className="rounded-control underline decoration-line-strong underline-offset-4 outline-none transition-colors hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Net worth
+            </Link>
+          </dt>
           <dd className="text-xl font-semibold tracking-tight">
             <MoneyText
-              amount={summary.net}
+              amount={worth.net}
               {...money}
-              tone={summary.net.startsWith('-') ? 'negative' : 'plain'}
+              tone={worth.net.startsWith('-') ? 'negative' : 'plain'}
             />
           </dd>
         </div>
       </dl>
+      {worth.change && (
+        <p className="text-xs text-ink-muted">
+          {change === 0 ? (
+            'No change'
+          ) : (
+            <MoneyText
+              amount={worth.change.amount}
+              {...money}
+              sign="always"
+              tone={change > 0 ? 'positive' : 'negative'}
+            />
+          )}{' '}
+          since {formatDate(worth.change.from, fmt.dateLocale)}
+        </p>
+      )}
       {signOf(data.earmarks.allocated) > 0 && (
         <p
           className={cn(

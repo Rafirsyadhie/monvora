@@ -24,6 +24,13 @@ describe('formatMoney', () => {
     expect(parts.fraction).toBe('.50');
   });
 
+  it('keeps compact decimals before the suffix (chart axes)', () => {
+    const parts = formatMoney('1200000000', 'IDR', { locale: 'en-ID', compact: true });
+    expect(parts.fraction).toBe('');
+    expect(parts.text).toMatch(/^Rp\s?1,2\s?B$/);
+    expect(formatMoney('-2500000', 'USD', { locale: 'en-US', compact: true }).text).toBe('−$2.5M');
+  });
+
   it('formats beyond float precision exactly', () => {
     expect(formatMoney('999999999999999.99', 'USD', { locale: 'en-US' }).text).toBe(
       '$999,999,999,999,999.99',

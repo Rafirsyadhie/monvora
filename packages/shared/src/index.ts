@@ -14,3 +14,4 @@ export * from './exchange-rate.js';
 export * from './recurring.js';
 export * from './debt.js';
 export * from './goal.js';
+export * from './networth.js';
