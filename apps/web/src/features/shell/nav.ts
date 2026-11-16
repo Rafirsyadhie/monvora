@@ -4,6 +4,7 @@ import {
   Gauge,
   ReceiptText,
   Repeat,
+  Target,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Plan',
     items: [
       { to: '/app/budgets', label: 'Budgets', icon: ChartPie },
+      { to: '/app/goals', label: 'Goals', icon: Target },
       { to: '/app/debts', label: 'Debts', icon: CreditCard },
     ],
   },

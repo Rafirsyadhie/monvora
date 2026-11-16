@@ -21,6 +21,8 @@ import * as accountsRepo from '../accounts/accounts.repository.js';
 import { summarize, toAccountDto, withBaseValues } from '../accounts/accounts.service.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
 import { termsFor as debtTerms } from '../debts/debts.repository.js';
+import { listGoals as listGoalRows } from '../goals/goals.repository.js';
+import { earmarkSummary, toGoalDto } from '../goals/goals.service.js';
 import { openOccurrences } from '../recurring/recurring.repository.js';
 import { upcoming } from '../recurring/recurring.service.js';
 import { budgetsWithProgress } from '../budgets/budgets.service.js';
@@ -135,6 +137,8 @@ export async function getOverview(
       undefined,
     );
 
+    const goalRows = await listGoalRows(tx, auth.userId, false);
+    const goals = goalRows.map((g) => toGoalDto(g, today));
     const coming = await upcoming(tx, auth.userId, today, 7);
     const open = await openOccurrences(tx, auth.userId);
 
@@ -178,6 +182,7 @@ export async function getOverview(
     }));
 
     return {
+      goals,
       upcoming: [...recurringItems, ...debtsDue]
         .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
         .slice(0, 8),
@@ -235,6 +240,14 @@ export async function getOverview(
   );
   return {
     ...overview,
+    goals: overview.goals.filter((g) => g.status === 'active').slice(0, 3),
+    earmarks: await earmarkSummary(
+      rates,
+      overview.currency,
+      overview.today,
+      overview.accounts,
+      overview.goals,
+    ),
     accounts: { summary: summarize(accounts, overview.currency, rateDate), list: accounts },
   };
 }

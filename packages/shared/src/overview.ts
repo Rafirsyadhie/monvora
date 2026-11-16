@@ -4,6 +4,7 @@ import type { BudgetDto } from './budget.js';
 import type { CurrencyCode } from './currency.js';
 import { DATE_PRESETS, daysBetween, isoDateSchema } from './dates.js';
 import type { TransactionType } from './enums.js';
+import type { EarmarkSummary, GoalDto } from './goal.js';
 import type { TransactionDto } from './transaction.js';
 
 export const OVERVIEW_PERIODS = [...DATE_PRESETS, 'custom'] as const;
@@ -126,4 +127,8 @@ export interface OverviewDto {
   upcoming: UpcomingItem[];
   /** Recurring dates waiting for "Confirm first". */
   pendingConfirmations: number;
+  /** Active goals, soonest target first (at most 3). */
+  goals: GoalDto[];
+  /** Money set aside for goals, as part of (never on top of) assets. */
+  earmarks: EarmarkSummary;
 }

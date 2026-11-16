@@ -21,6 +21,8 @@ export function invalidateFinance(queryClient: QueryClient) {
         'recurring-rule',
         'debts',
         'debt',
+        'goals',
+        'goal',
         'me',
       ].includes(String(query.queryKey[0])),
   });

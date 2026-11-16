@@ -24,6 +24,7 @@ import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
+import { GoalRow } from '../goals/goals-page';
 import { SignedAmount } from '../recurring/occurrence-actions';
 import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
 import { useOverview, type OverviewFilters } from './api';
@@ -216,6 +217,7 @@ function OverviewBody({ data }: { data: OverviewDto }) {
         <div className="flex min-w-0 flex-col gap-10">
           <BudgetsSection data={data} />
           <UpcomingSection data={data} />
+          <GoalsSection data={data} />
           <AccountsSection data={data} />
         </div>
       </div>
@@ -589,6 +591,24 @@ function BudgetsSection({ data }: { data: OverviewDto }) {
   );
 }
 
+function GoalsSection({ data }: { data: OverviewDto }) {
+  if (data.goals.length === 0) return null;
+  return (
+    <section aria-labelledby="overview-goals">
+      <SectionHeading
+        id="overview-goals"
+        title="Goals"
+        link={{ href: '/app/goals', label: 'All goals' }}
+      />
+      <ul className="border-t border-line-strong">
+        {data.goals.map((g) => (
+          <GoalRow key={g.id} goal={g} compact />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function AccountsSection({ data }: { data: OverviewDto }) {
   const fmt = useFormat();
   const { summary, list } = data.accounts;
@@ -634,6 +654,23 @@ function AccountsSection({ data }: { data: OverviewDto }) {
           </dd>
         </div>
       </dl>
+      {signOf(data.earmarks.allocated) > 0 && (
+        <p
+          className={cn(
+            'text-xs',
+            data.earmarks.overAllocated ? 'text-negative' : 'text-ink-muted',
+          )}
+        >
+          Of which{' '}
+          <MoneyText
+            amount={data.earmarks.allocated}
+            {...money}
+            tone={data.earmarks.overAllocated ? 'negative' : 'muted'}
+          />{' '}
+          is set aside for goals
+          {data.earmarks.overAllocated && ', more than your accounts hold'}.
+        </p>
+      )}
       <ul className="mt-2 border-t border-line">
         {list.slice(0, 5).map((a) => (
           <li key={a.id} className="border-b border-line">
