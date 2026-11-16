@@ -65,3 +65,48 @@ describe('CORS', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
+
+describe('access', () => {
+  const id = '00000000-0000-4000-8000-000000000000';
+  const routes: [method: 'get' | 'post' | 'patch' | 'put' | 'delete', path: string][] = [
+    ['get', '/api/me'],
+    ['patch', '/api/me'],
+    ['get', '/api/accounts'],
+    ['get', '/api/categories'],
+    ['get', '/api/transactions'],
+    ['get', '/api/budgets'],
+    ['get', '/api/recurring'],
+    ['post', '/api/recurring/run'],
+    ['get', '/api/debts'],
+    ['get', '/api/goals'],
+    ['get', '/api/assets'],
+    ['get', '/api/net-worth'],
+    ['get', '/api/overview'],
+    ['get', '/api/exchange-rates/quote?from=USD&to=IDR'],
+    ['get', '/api/analytics'],
+    ['get', '/api/calendar'],
+    ['get', '/api/reports'],
+    ['get', '/api/insights'],
+    ['get', '/api/imports'],
+    ['post', '/api/imports'],
+    ['post', '/api/imports/preview'],
+    ['delete', `/api/imports/${id}`],
+    ['get', '/api/imports/profiles'],
+    ['post', '/api/imports/profiles'],
+    ['get', '/api/export/transactions.csv'],
+    ['get', '/api/export/data.json'],
+  ];
+
+  it.each(routes)('%s %s needs a valid token', async (method, path) => {
+    const none = await request(app)[method](path).send({});
+    expect(none.status).toBe(401);
+    expect(none.body.error.code).toBe('UNAUTHENTICATED');
+    const forged = await request(app)[method](path).set('Authorization', 'Bearer a.b.c').send({});
+    expect(forged.status).toBe(401);
+  });
+
+  it('lets the web app read a download’s file name', async () => {
+    const res = await request(app).get('/api/health').set('Origin', WEB_ORIGIN);
+    expect(res.headers['access-control-expose-headers']).toContain('Content-Disposition');
+  });
+});
