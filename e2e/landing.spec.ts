@@ -50,9 +50,9 @@ test.describe('landing page', () => {
 
     await page
       .getByRole('region', { name: 'Start with one account' })
-      .getByRole('link', { name: 'Sign in' })
+      .getByRole('link', { name: 'Create an account' })
       .click();
-    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page).toHaveURL(/\/sign-up$/);
   });
 
   test('can be used with the keyboard alone', async ({ page }) => {
@@ -74,11 +74,11 @@ test.describe('landing page', () => {
       'Monvora home',
       'Sign in',
       'Create account',
+      'Try the demo',
       'Create an account',
-      'Sign in',
     ]);
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page).toHaveURL(/\/sign-up$/);
   });
 
   test('offers the way back in when signed in', async ({ page, supabase }) => {
@@ -113,7 +113,10 @@ test.describe('landing page', () => {
         await expectNoHorizontalOverflow(page);
         if (viewport.width < 600) {
           // Touch targets in the header and the main actions are at least 40px tall.
-          for (const link of await page.getByRole('link', { name: /account|Sign in/ }).all()) {
+          for (const link of await page
+            .getByRole('link', { name: /account|Sign in/ })
+            .or(page.getByRole('button', { name: 'Try the demo' }))
+            .all()) {
             const box = await link.boundingBox();
             expect(box!.height).toBeGreaterThanOrEqual(40);
           }

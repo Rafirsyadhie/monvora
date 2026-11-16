@@ -36,6 +36,12 @@ export async function createTestContext() {
     return { userId, email, token: await auth.sign({ sub: userId, email }) };
   }
 
+  /** A "Try the demo" session: an anonymous Supabase user. */
+  async function newDemoUser(options: { createdAt?: Date } = {}): Promise<TestUser> {
+    const userId = await testDb.createAuthUser(undefined, { anonymous: true, ...options });
+    return { userId, email: '', token: await auth.sign({ sub: userId, is_anonymous: true }) };
+  }
+
   /** A fresh token for the same user (after moving a fake clock past the old token's expiry). */
   async function reauth(user: TestUser): Promise<TestUser> {
     return { ...user, token: await auth.sign({ sub: user.userId, email: user.email }) };
@@ -81,6 +87,7 @@ export async function createTestContext() {
     /** The fake ECB source: steer failures, holidays and rate changes. */
     rates,
     newUser,
+    newDemoUser,
     reauth,
     /** Signs tokens like Supabase would (for apps built with other options). */
     verifyToken: auth.verifyToken,

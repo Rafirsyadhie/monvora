@@ -95,6 +95,8 @@ describe('access', () => {
     ['post', '/api/imports/profiles'],
     ['get', '/api/export/transactions.csv'],
     ['get', '/api/export/data.json'],
+    ['post', '/api/demo'],
+    ['delete', '/api/demo'],
   ];
 
   it.each(routes)('%s %s needs a valid token', async (method, path) => {

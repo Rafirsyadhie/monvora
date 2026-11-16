@@ -37,10 +37,10 @@ const server = express();
 // Test-only: create the Supabase auth user row that profiles reference.
 server.post('/__test/users', express.json(), async (req, res) => {
   const id = randomUUID();
-  await testDb.client.query('insert into auth.users (id, email) values ($1, $2)', [
-    id,
-    req.body.email,
-  ]);
+  await testDb.client.query(
+    'insert into auth.users (id, email, is_anonymous) values ($1, $2, $3)',
+    [id, req.body.email ?? null, Boolean(req.body.anonymous)],
+  );
   res.json({ id });
 });
 // Test-only: make the fake ECB source fail, as if Frankfurter were down.

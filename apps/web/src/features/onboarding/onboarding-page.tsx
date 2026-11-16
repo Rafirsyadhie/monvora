@@ -56,7 +56,7 @@ export function OnboardingPage() {
       />
     );
   }
-  if (me.data.profile.onboardingCompletedAt) {
+  if (me.data.profile.onboardingCompletedAt || me.data.profile.isDemo) {
     return (
       <Navigate
         to="/app"

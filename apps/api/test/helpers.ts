@@ -16,7 +16,12 @@ const MIGRATIONS = fileURLToPath(new URL('../src/db/migrations', import.meta.url
  */
 const SUPABASE_STUBS = `
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (
+    id uuid primary key,
+    email text,
+    is_anonymous boolean not null default false,
+    created_at timestamptz default now()
+  );
   create role anon nologin;
   create role authenticated nologin;
   create function auth.uid() returns uuid language sql stable as $$
@@ -32,7 +37,10 @@ export interface TestDb {
   db: AppDatabase;
   client: PGlite;
   /** Inserts a Supabase auth user and returns its id. */
-  createAuthUser(email?: string): Promise<string>;
+  createAuthUser(
+    email?: string,
+    options?: { anonymous?: boolean; createdAt?: Date },
+  ): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -44,9 +52,12 @@ export async function createTestDb(): Promise<TestDb> {
   return {
     db: db as unknown as AppDatabase,
     client,
-    async createAuthUser(email) {
+    async createAuthUser(email, options = {}) {
       const id = randomUUID();
-      await client.query('insert into auth.users (id, email) values ($1, $2)', [id, email ?? null]);
+      await client.query(
+        'insert into auth.users (id, email, is_anonymous, created_at) values ($1, $2, $3, $4)',
+        [id, email ?? null, options.anonymous ?? false, options.createdAt ?? new Date()],
+      );
       return id;
     },
     close: () => client.close(),

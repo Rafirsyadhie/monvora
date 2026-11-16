@@ -20,6 +20,7 @@ import { exchangeRateRoutes } from './modules/exchange-rates/rates.routes.js';
 import { createRateService } from './modules/exchange-rates/rates.service.js';
 import { cronRoutes } from './modules/cron/cron.routes.js';
 import { debtRoutes } from './modules/debts/debts.routes.js';
+import { demoRoutes } from './modules/demo/demo.routes.js';
 import { goalRoutes } from './modules/goals/goals.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
@@ -69,6 +70,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/cron', cronRoutes(deps.db, rates, deps.cronSecret, logger));
   api.use('/me', auth, meRoutes(deps.db));
   api.use('/onboarding', auth, onboardingRoutes(deps.db));
+  api.use('/demo', auth, demoRoutes(deps.db, rates, logger));
   api.use('/accounts', auth, accountRoutes(deps.db, rates));
   api.use('/categories', auth, categoryRoutes(deps.db));
   api.use('/transactions', auth, transactionRoutes(deps.db, rates));

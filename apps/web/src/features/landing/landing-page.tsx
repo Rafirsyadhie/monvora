@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-aria-components';
 import { CURRENCIES } from '@monvora/shared';
 import { Wordmark } from '@/components/brand/wordmark';
-import { ButtonLink, TextLink } from '@/components/ui/button';
+import { Button, ButtonLink, TextLink } from '@/components/ui/button';
+import { InlineAlert } from '@/components/ui/feedback';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useStartDemo } from '@/features/demo/api';
 import { cn } from '@/lib/cn';
 import { InsightExample, LedgerExample, MonthExample } from './examples';
 
@@ -74,23 +77,66 @@ const YOUR_DATA = [
   ],
 ] as const;
 
-/** Sign-up and sign-in, or the way back in for someone already signed in. */
-function EntryActions({ signedIn, className }: { signedIn: boolean; className?: string }) {
+type StartDemo = ReturnType<typeof useStartDemo>;
+
+/**
+ * The demo and sign-up, or the way back in for someone already signed in.
+ * Both groups share one demo request; an error shows under the group used.
+ */
+function EntryActions({
+  signedIn,
+  demo,
+  place,
+  pressed,
+  onDemo,
+  className,
+}: {
+  signedIn: boolean;
+  demo: StartDemo;
+  place: 'intro' | 'end';
+  pressed: 'intro' | 'end' | null;
+  onDemo: (place: 'intro' | 'end') => void;
+  className?: string;
+}) {
+  const primaryDemo = place === 'intro';
+  const tryDemo = (
+    <Button
+      variant={primaryDemo ? 'primary' : 'secondary'}
+      isPending={demo.isPending && pressed === place}
+      isDisabled={demo.isPending}
+      onPress={() => onDemo(place)}
+    >
+      Try the demo
+    </Button>
+  );
+  const signUp = (
+    <ButtonLink href="/sign-up" variant={primaryDemo ? 'secondary' : 'primary'}>
+      Create an account
+    </ButtonLink>
+  );
   return (
-    <div className={cn('flex flex-wrap gap-3', className)}>
-      {signedIn ? (
-        <ButtonLink href="/app" variant="primary">
-          Open Monvora
-        </ButtonLink>
-      ) : (
-        <>
-          <ButtonLink href="/sign-up" variant="primary">
-            Create an account
+    <div className={className}>
+      <div className="flex flex-wrap gap-3">
+        {signedIn ? (
+          <ButtonLink href="/app" variant="primary">
+            Open Monvora
           </ButtonLink>
-          <ButtonLink href="/sign-in" variant="secondary">
-            Sign in
-          </ButtonLink>
-        </>
+        ) : primaryDemo ? (
+          <>
+            {tryDemo}
+            {signUp}
+          </>
+        ) : (
+          <>
+            {signUp}
+            {tryDemo}
+          </>
+        )}
+      </div>
+      {demo.isError && pressed === place && (
+        <InlineAlert tone="danger" title="Couldn’t open the demo" className="mt-4 max-w-md">
+          {demo.error.message}
+        </InlineAlert>
       )}
     </div>
   );
@@ -119,7 +165,19 @@ function Section({
  */
 export function LandingPage() {
   const { state } = useAuth();
-  const signedIn = state.status === 'signed_in';
+  const demo = useStartDemo();
+  const [pressed, setPressed] = useState<'intro' | 'end' | null>(null);
+  // While the demo is being set up its session exists, but it isn't ready to open.
+  const signedIn = state.status === 'signed_in' && !demo.isPending;
+  const actions = {
+    signedIn,
+    demo,
+    pressed,
+    onDemo: (place: 'intro' | 'end') => {
+      setPressed(place);
+      demo.mutate();
+    },
+  };
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -167,10 +225,13 @@ export function LandingPage() {
               transactions yourself or import your bank’s CSV; Monvora never asks for your bank
               login.
             </p>
-            <EntryActions signedIn={signedIn} className="mt-8" />
-            <p className="mt-6 text-[13px] text-ink-muted">
-              Rupiah by default, with {CURRENCY_COUNT} currencies supported.
-            </p>
+            <EntryActions {...actions} place="intro" className="mt-8" />
+            {!signedIn && (
+              <p className="mt-5 max-w-md text-pretty text-[13px] text-ink-muted">
+                The demo opens straight away with six months of example data, no sign-up needed.
+                It’s deleted after 24 hours.
+              </p>
+            )}
           </div>
           <MonthExample className="w-full max-w-xl lg:max-w-none" />
         </section>
@@ -271,7 +332,7 @@ export function LandingPage() {
                 and the overview and analytics fill in from there.
               </p>
             </div>
-            <EntryActions signedIn={signedIn} className="shrink-0" />
+            <EntryActions {...actions} place="end" className="shrink-0" />
           </div>
         </Section>
       </main>

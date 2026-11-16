@@ -19,7 +19,10 @@ export type AuthState =
 
 interface AuthContextValue {
   state: AuthState;
-  signOut: () => Promise<void>;
+  /** `to`: where to land afterwards, instead of the sign-in page. */
+  signOut: (options?: { to?: string }) => Promise<void>;
+  /** Set by a sign-out with `to`, until someone signs in again. */
+  exitTo: string | null;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,6 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getSupabase() ? { status: 'loading' } : { status: 'unconfigured' },
   );
   const userIdRef = useRef<string | null>(null);
+  const [exitTo, setExitTo] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -46,19 +50,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         queryClient.clear();
         userIdRef.current = nextUserId;
       }
+      if (session) setExitTo(null);
       setState(session ? { status: 'signed_in', session } : { status: 'signed_out' });
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient]);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (options?: { to?: string }) => {
     const supabase = getSupabase();
     if (!supabase) return;
+    // Set before the session ends, so the guards see it on the same render.
+    if (options?.to) setExitTo(options.to);
     // "local" ends this browser's session even if the network call fails.
     await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
-  const value = useMemo(() => ({ state, signOut }), [state, signOut]);
+  const value = useMemo(() => ({ state, signOut, exitTo }), [state, signOut, exitTo]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

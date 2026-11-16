@@ -10,6 +10,8 @@ export interface Account {
   email: string;
   password: string;
   confirmed: boolean;
+  /** A "Try the demo" session (Supabase anonymous sign-in). */
+  anonymous?: boolean;
 }
 
 let signingKey: CryptoKey | Uint8Array | undefined;
@@ -18,12 +20,14 @@ async function key() {
   return signingKey;
 }
 
-export async function accessToken(account: Pick<Account, 'id' | 'email'>): Promise<string> {
+export async function accessToken(
+  account: Pick<Account, 'id' | 'email' | 'anonymous'>,
+): Promise<string> {
   return new SignJWT({
     email: account.email,
     role: 'authenticated',
     session_id: randomUUID(),
-    is_anonymous: false,
+    is_anonymous: account.anonymous ?? false,
   })
     .setProtectedHeader({ alg: 'ES256', kid: 'e2e', typ: 'JWT' })
     .setSubject(account.id)
@@ -46,7 +50,7 @@ function userJson(account: Account) {
     identities: [],
     created_at: '2026-11-16T00:00:00Z',
     updated_at: '2026-11-16T00:00:00Z',
-    is_anonymous: false,
+    is_anonymous: account.anonymous ?? false,
   };
 }
 
@@ -79,6 +83,8 @@ async function fulfillJson(route: Route, status: number, body: unknown) {
 /** Simulated Supabase Auth: real ES256 tokens the e2e API trusts, no email or network. */
 export class SupabaseMock {
   readonly accounts = new Map<string, Account>();
+  /** Whether the project allows anonymous sign-ins (the demo). */
+  anonymousEnabled = true;
 
   async createAccount({
     confirmed = true,
@@ -133,6 +139,23 @@ export class SupabaseMock {
             error_code: 'refresh_token_not_found',
             msg: 'Invalid Refresh Token',
           });
+    }
+    if (path === '/signup' && !body.email) {
+      if (!this.anonymousEnabled) {
+        return fulfillJson(route, 422, {
+          error_code: 'anonymous_provider_disabled',
+          msg: 'Anonymous sign-ins are disabled',
+        });
+      }
+      const res = await fetch(`${E2E.apiUrl}/__test/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anonymous: true }),
+      });
+      const { id } = (await res.json()) as { id: string };
+      const account: Account = { id, email: '', password: '', confirmed: true, anonymous: true };
+      this.accounts.set(`anonymous:${id}`, account);
+      return fulfillJson(route, 200, await sessionFor(account));
     }
     if (path === '/signup') {
       const existing = this.accounts.get(body.email ?? '');

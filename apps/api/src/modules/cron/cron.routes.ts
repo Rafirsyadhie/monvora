@@ -6,6 +6,7 @@ import type { AppDatabase } from '../../db/client.js';
 import { AppError } from '../../http/errors.js';
 import type { Logger } from '../../http/logger.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
+import { deleteExpiredDemos } from '../demo/demo.service.js';
 import { usersWithDueRules } from '../recurring/recurring.repository.js';
 import { runDue } from '../recurring/recurring.service.js';
 import { usersWithUnconverted } from '../transactions/transactions.repository.js';
@@ -48,6 +49,7 @@ export function cronRoutes(
     const ratesReady = (await rates.ratesFor(utcToday)) !== null;
 
     const totals = {
+      demosDeleted: 0,
       users: 0,
       posted: 0,
       pending: 0,
@@ -55,6 +57,12 @@ export function cronRoutes(
       converted: 0,
       stoppedEarly: false,
     };
+    // Expired demos go first, so nothing below spends time on them.
+    try {
+      totals.demosDeleted = await deleteExpiredDemos(db, logger, now);
+    } catch (error) {
+      logger.error('Demo cleanup failed', { error: (error as Error).message });
+    }
     // Today in the furthest-ahead time zone is at most tomorrow (UTC).
     for (const user of await usersWithDueRules(db, addDays(utcToday, 1), MAX_USERS)) {
       if (Date.now() - started > TIME_BUDGET_MS) {

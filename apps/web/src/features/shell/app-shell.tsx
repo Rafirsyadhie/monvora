@@ -11,6 +11,8 @@ import { dateLocaleFor } from '@/lib/dates';
 import { setThemePreference, useThemePreference } from '@/lib/theme';
 import { useToast } from '@/components/ui/toast';
 import { invalidateFinance } from '@/lib/query-keys';
+import { DemoBanner } from '../demo/demo-banner';
+import { useEndDemo } from '../demo/api';
 import { useProfile } from '../me/api';
 import { runRecurring } from '../recurring/api';
 import { TransactionDialogProvider } from '../transactions/transaction-dialog';
@@ -51,6 +53,7 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
   const { profile } = useProfile();
   const session = useSession();
   const { signOut } = useAuth();
+  const endDemo = useEndDemo();
   const [signingOut, setSigningOut] = useState(false);
   return (
     <div className="flex flex-col gap-px border-t border-line pt-3">
@@ -61,14 +64,18 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
       <div className="flex items-center justify-between gap-2 px-2.5 pt-2">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-medium text-ink">{profile.displayName}</p>
-          <p className="truncate text-xs text-ink-muted">{session.user.email}</p>
+          <p className="truncate text-xs text-ink-muted">
+            {profile.isDemo ? 'Demo session' : session.user.email}
+          </p>
         </div>
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Sign out"
-          isPending={signingOut}
+          aria-label={profile.isDemo ? 'Leave demo' : 'Sign out'}
+          isPending={signingOut || endDemo.isPending}
           onPress={async () => {
+            // Signing out of a demo would strand it; leaving deletes it.
+            if (profile.isDemo) return endDemo.mutate('/');
             setSigningOut(true);
             await signOut();
           }}
@@ -186,6 +193,7 @@ export function AppShell() {
                 </Button>
               </div>
             </div>
+            {me.profile.isDemo && <DemoBanner />}
             <Outlet />
           </div>
         </div>

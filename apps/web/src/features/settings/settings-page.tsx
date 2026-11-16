@@ -124,12 +124,14 @@ function ProfileSection() {
           onChange={setName}
           autoComplete="name"
         />
-        <TextField
-          label="Email"
-          value={session.user.email ?? ''}
-          isDisabled
-          description="Used to sign in. Changing it isn’t available yet."
-        />
+        {!profile.isDemo && (
+          <TextField
+            label="Email"
+            value={session.user.email ?? ''}
+            isDisabled
+            description="Used to sign in. Changing it isn’t available yet."
+          />
+        )}
         <SaveRow pending={pending} status={status} />
       </ValidatedForm>
     </Section>

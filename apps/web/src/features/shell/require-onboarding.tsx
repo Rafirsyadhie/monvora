@@ -7,11 +7,13 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { AuthSplash } from '@/features/auth/guards';
 import { ApiError } from '@/lib/api';
 import { readClientEnv } from '@/lib/env';
+import { DemoSetup } from '../demo/demo-banner';
 import { MeContext, useMe } from '../me/api';
 
 /**
  * Inside the app, the profile must be loaded and onboarding finished.
- * New users go to /onboarding first; everyone else gets the profile via context.
+ * New users go to /onboarding first (a demo finishes its setup instead);
+ * everyone else gets the profile via context.
  */
 export function RequireOnboarding() {
   const me = useMe();
@@ -24,7 +26,10 @@ export function RequireOnboarding() {
         retrying={me.isFetching}
       />
     );
-  if (!me.data.profile.onboardingCompletedAt) return <Navigate to="/onboarding" replace />;
+  if (!me.data.profile.onboardingCompletedAt) {
+    // Demo sessions skip the wizard: the API fills them with example data.
+    return me.data.profile.isDemo ? <DemoSetup /> : <Navigate to="/onboarding" replace />;
+  }
   return (
     <MeContext.Provider value={me.data}>
       <Outlet />

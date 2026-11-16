@@ -19,10 +19,11 @@ export function AuthSplash() {
 
 /** Protected area: signed-out visitors go to sign-in and come back afterwards. */
 export function RequireAuth() {
-  const { state } = useAuth();
+  const { state, exitTo } = useAuth();
   const location = useLocation();
   if (state.status === 'loading') return <AuthSplash />;
   if (state.status !== 'signed_in') {
+    if (exitTo) return <Navigate to={exitTo} replace />;
     const here = `${location.pathname}${location.search}`;
     const target =
       here === DEFAULT_SIGNED_IN_PATH ? '/sign-in' : `/sign-in?next=${encodeURIComponent(here)}`;
