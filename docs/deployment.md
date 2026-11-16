@@ -5,7 +5,11 @@ on the same domain. `npm run vercel-build` builds both and writes Vercel's Build
 (`.vercel/output`) itself, so Vercel only serves what we built. See
 [`scripts/build-vercel.mjs`](../scripts/build-vercel.mjs).
 
-- Production deploys from `main`. Every other push gets a preview deployment with its own API.
+- **Automatic deploys from `main` are paused for Phase 5** (`"git": { "deploymentEnabled":
+{ "main": false } }` in `vercel.json`), so pushes don't reach production until the owner
+  approves the release. Production stays on Phase 4. To release: remove that setting and push.
+- Production deploys from `main` when not paused. Every other push gets a preview deployment with
+  its own API.
 - To build a phase on `main` without releasing it, pause production deploys with
   `"git": { "deploymentEnabled": { "main": false } }` in `vercel.json` (as during Phases 2, 3 and 4),
   and remove it again to release.
