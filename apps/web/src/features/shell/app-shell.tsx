@@ -158,7 +158,7 @@ export function AppShell() {
       <TransactionDialogProvider>
         <RecurringCatchUp />
         <div className="flex min-h-dvh bg-canvas">
-          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex">
+          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex print:hidden">
             <div className="px-2.5 pb-5">
               <Wordmark />
             </div>
@@ -172,7 +172,7 @@ export function AppShell() {
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 lg:hidden">
+            <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 lg:hidden print:hidden">
               <Wordmark />
               <div className="flex items-center gap-1">
                 <NewTransactionButton compact />
@@ -231,21 +231,30 @@ export function Page({
   actions,
   children,
   wide,
+  printable,
 }: {
   title: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
   wide?: boolean;
+  /** Designed for printing: only the content prints, edge to edge within the page margins. */
+  printable?: boolean;
 }) {
   return (
     <main
       className={cn(
         'mx-auto w-full px-4 pb-16 pt-6 sm:px-6 lg:pt-8',
         wide ? 'max-w-6xl' : 'max-w-4xl',
+        printable && 'print:max-w-none print:p-0',
       )}
     >
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div
+        className={cn(
+          'mb-6 flex flex-wrap items-start justify-between gap-3',
+          printable && 'print:hidden',
+        )}
+      >
         <div className="min-w-0">
           <h1 tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink outline-none">
             {title}

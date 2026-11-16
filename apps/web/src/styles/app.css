@@ -80,6 +80,55 @@
   --elevation-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 }
 
+/*
+ * Printing (reports): always the light palette on white paper, A4 margins,
+ * colours kept for bars and marks, and no app chrome.
+ */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --sunken: #eeece5;
+    --line: #e2dfd6;
+    --line-strong: #cbc7bc;
+    --ink: #1a1916;
+    --ink-muted: #5f5c55;
+    --ink-subtle: #706c64;
+    --brand: #0b5c6e;
+    --brand-soft: #e1ecee;
+    --positive: #1d7a4c;
+    --negative: #b3402a;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+
 @theme inline {
   --font-sans:
     var(--font-family-ui), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

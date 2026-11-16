@@ -23,6 +23,7 @@ import { debtRoutes } from './modules/debts/debts.routes.js';
 import { goalRoutes } from './modules/goals/goals.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
+import { reportRoutes } from './modules/reports/reports.routes.js';
 import { assetRoutes, netWorthRoutes } from './modules/networth/networth.routes.js';
 import { recurringRoutes } from './modules/recurring/recurring.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
@@ -71,6 +72,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/net-worth', auth, netWorthRoutes(deps.db, rates));
   api.use('/analytics', auth, analyticsRoutes(deps.db));
   api.use('/calendar', auth, calendarRoutes(deps.db));
+  api.use('/reports', auth, reportRoutes(deps.db, rates));
   api.use('/overview', auth, overviewRoutes(deps.db, rates));
   api.use('/exchange-rates', auth, exchangeRateRoutes(deps.db, rates));
   app.use('/api', api);

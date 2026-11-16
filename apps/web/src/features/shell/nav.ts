@@ -3,6 +3,7 @@ import {
   ChartLine,
   ChartPie,
   CreditCard,
+  FileText,
   Gauge,
   ReceiptText,
   Repeat,
@@ -50,6 +51,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app/analytics', label: 'Analytics', icon: ChartLine },
       { to: '/app/net-worth', label: 'Net worth', icon: Scale },
+      { to: '/app/reports', label: 'Reports', icon: FileText },
     ],
   },
 ];
