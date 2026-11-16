@@ -27,23 +27,71 @@ Live at <https://monvora-web.vercel.app>.
 | First Vercel deployment: function in sin1 (`X-Vercel-Id: sin1::sin1`), 14/14 production checks, 0 CSP violations                                                                     | Done 2026-11-16                                            |
 | Production round trip: sign in on the live site → `/app` → profile from the API and database                                                                                         | Done 2026-11-16                                            |
 
+## Phase 2: Core money features — complete (2026-11-16), awaiting review
+
+Built on `main`, one commit per slice, each pushed to GitHub after tests, browser checks and a
+secret scan. **Not deployed:** Vercel Git deployments are paused for this phase (`b2bdb82`), so
+production still runs Phase 1.
+
+| Slice                  | Commit    | What it adds                                                                                                                                 |
+| ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| App shell + onboarding | `19edbb7` | Grouped sidebar and mobile drawer, onboarding wizard (profile, preferences, first account, default categories), settings.                    |
+| Accounts               | `ef3fd5a` | Accounts with computed balances, assets/liabilities/net, money owed shown as "owed", archive with undo, delete only when unused.             |
+| Categories             | `3ba27ed` | Income/expense categories one level deep, rename/move, archive with subcategories, move transactions, delete only when unused.               |
+| Transactions           | `901a03e` | Income, expenses, transfers; filters in the URL, search, four sort orders, keyset pages, statement totals, day nets, duplicate, undo delete. |
+| Budgets                | `1cff19f` | Weekly/monthly/yearly/one-off budgets over categories, versioned limits, pace tick, statuses and alerts, period browsing, history.           |
+| Overview               | `a275f45` | Statement with comparison, spending by category, budget alerts and pace, net worth, recent transactions, first-run guidance, periods.        |
+
+**Migrations.** `0002_budgets` (additive: `budget_period` enum, `budgets`, `budget_categories`,
+`budget_limits`, owner RLS policies, composite foreign keys, grants). Applied to Supabase through
+the session pooler on 2026-11-16 and checked there (12/12, in a rolled-back transaction): RLS on
+all 9 `app` tables, owner policies, `authenticated` grants, no `anon` access, another user can't
+read, change, delete or plant budget rows. Slices 1–4 needed no schema change.
+
+**Tests at the end of the phase.**
+
+| Suite                                          | Tests                                                  |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| `packages/shared`                              | 36                                                     |
+| `packages/finance` (balances, totals, budgets) | 22                                                     |
+| `apps/api` on PGlite (endpoints, RLS, schema)  | 103                                                    |
+| `apps/web` (parsing, formatting, filters)      | 83                                                     |
+| Playwright (`e2e/`)                            | 38, desktop and mobile, light and dark, 22 screenshots |
+
+The browser suite now lives in the repo (`npm run e2e`): the real web app and the real API
+code run against an in-process Postgres (PGlite) with a mocked Supabase Auth that signs real
+ES256 tokens. Financial checks compare the API with `@monvora/finance` reference functions:
+balances, income/expense totals with transfers excluded, budget limits, spending, pace and status.
+
 ## Later phases
 
-- **Phase 2:** onboarding, accounts, categories, transactions, budgets, Overview.
 - **Phase 3:** savings goals, recurring transactions, debts, net worth, multi-currency.
 - **Phase 4:** analytics, insights, reports, calendar, CSV import/export, dashboard widgets.
 - **Phase 5:** landing page, demo mode, accessibility/performance/security passes, production
   deploy.
 
+## Known limitations (Phase 2)
+
+- **One currency.** Accounts must use the base currency; transactions record an identity
+  conversion. Multi-currency accounts, transfers and exchange rates arrive in Phase 3.
+- **Live UI on real Supabase isn't automated.** There are no test credentials or inbox, so the
+  browser suite uses PGlite and mocked Auth. The real database is checked by migrations and the
+  RLS script above, and Phase 1's live round trip (sign-up → confirm → `/app`) still applies.
+- **Budget history.** Limits are versioned, but spending is always recomputed from the ledger with
+  the budget's current categories: editing old transactions or a budget's categories changes past
+  spending figures (by design; the ledger is the source of truth).
+- **Weekly budgets** keep the weekday they started on, even if the week-start preference changes.
+- **Repeat period** of a budget can't change after creation (create a new budget instead).
+- The budget list and Overview compute each budget with its own query; fine at personal scale.
+
 ## Known follow-ups
 
+- Re-enable Vercel Git deployments (or deploy manually) once Phase 2 is approved; production then
+  picks up migration `0002`, which is already applied.
 - Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
-- Measure `/api/me` duration in production (Vercel logs) once Phase 2 adds more database-backed endpoints.
-
+- Measure `/api/me` and `/api/overview` durations in production (Vercel logs) after the Phase 2 deploy.
 - Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime
   dependencies; revisit when upstream releases fixes.
-- Browser auth checks run from a local script against mocked Supabase; move them into the repo as Playwright tests in Phase 5.
-- Content-Security-Policy headers for the web app are part of the deployment step.
-- Main web bundle is 728 KB (213 KB gzipped) after adding auth: Supabase client, React Aria
-  forms, TanStack Query, Zod. Above Vite's 500 KB chunk warning; split routes and vendor chunks
-  in the Phase 5 performance pass.
+- Bundle size: the main entry is 332 KB (101 KB gzipped) and the shared vendor chunk (React Aria,
+  Supabase client) is about 800 KB raw, above Vite's 500 KB warning. Split vendor chunks in the
+  Phase 5 performance pass.
