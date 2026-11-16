@@ -42,3 +42,19 @@ describe('signOf', () => {
     expect(signOf(input)).toBe(expected);
   });
 });
+
+describe('formatMoney across currencies', () => {
+  it('never shows two currencies with the same symbol', () => {
+    const text = (currency: Parameters<typeof formatMoney>[1], locale = 'en-ID') =>
+      formatMoney('12.99', currency, { locale }).text.replace(/\s/g, ' ');
+    expect(text('IDR')).toBe('Rp 13');
+    expect(text('USD')).toBe('US$12,99');
+    expect(text('SGD')).toBe('SGD 12,99');
+    expect(text('AUD')).toBe('A$12,99');
+    expect(text('JPY')).toBe('JP¥13');
+    expect(text('EUR')).toBe('€12,99');
+    // In en-US the local dollar keeps its plain symbol.
+    expect(text('USD', 'en-US')).toBe('$12.99');
+    expect(text('SGD', 'en-US')).toBe('SGD 12.99');
+  });
+});

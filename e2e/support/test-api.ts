@@ -11,6 +11,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
 import { createJwtVerifier } from '../../apps/api/src/auth/verify-token.js';
 import { createApp } from '../../apps/api/src/create-app.js';
 import { consoleLogger } from '../../apps/api/src/http/logger.js';
+import { createFakeRateProvider } from '../../apps/api/test/fake-rates.js';
 import { createTestDb } from '../../apps/api/test/helpers.js';
 import { E2E } from './constants.js';
 
@@ -23,10 +24,12 @@ writeFileSync(
   JSON.stringify({ ...(await exportJWK(privateKey)), kid: 'e2e', alg: 'ES256' }),
 );
 
+const rates = createFakeRateProvider();
 const api = createApp({
   db: testDb.db,
   verifyToken: createJwtVerifier(createLocalJWKSet({ keys: [publicJwk] }), E2E.issuer),
   corsOrigins: [E2E.webOrigin],
+  rateProvider: rates,
   logger: consoleLogger,
 });
 
@@ -39,6 +42,11 @@ server.post('/__test/users', express.json(), async (req, res) => {
     req.body.email,
   ]);
   res.json({ id });
+});
+// Test-only: make the fake ECB source fail, as if Frankfurter were down.
+server.post('/__test/rates', express.json(), (req, res) => {
+  rates.failing = Boolean(req.body.failing);
+  res.json({ failing: rates.failing });
 });
 server.use(api);
 server.listen(E2E.apiPort, () => console.log(`e2e api on ${E2E.apiUrl}`));

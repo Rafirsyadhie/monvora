@@ -7,17 +7,19 @@ import {
   type CurrencyCode,
   type UpdateAccountInput,
 } from '@monvora/shared';
-import { sum, toScale } from '@monvora/finance';
+import { convertAmount, crossRate, sum, toScale } from '@monvora/finance';
 import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase, AppTransaction } from '../../db/client.js';
 import { withUser } from '../../db/rls.js';
 import { withUniqueGuard } from '../../http/db-errors.js';
 import { AppError } from '../../http/errors.js';
+import type { RateService } from '../exchange-rates/rates.service.js';
 import { loadMe } from '../me/me.service.js';
 import * as repo from './accounts.repository.js';
 
 const DUPLICATE_NAME = 'You already have an account with this name.';
 
+/** An account as stored; `baseBalance` is filled in by `withBaseValues`. */
 export function toAccountDto(row: repo.AccountWithBalance): AccountDto {
   return {
     id: row.id,
@@ -28,6 +30,8 @@ export function toAccountDto(row: repo.AccountWithBalance): AccountDto {
     openingBalance: row.openingBalance,
     openingDate: row.openingDate,
     balance: row.balance,
+    baseBalance: null,
+    rate: null,
     institution: row.institution,
     includeInNetWorth: row.includeInNetWorth,
     sortOrder: row.sortOrder,
@@ -37,16 +41,58 @@ export function toAccountDto(row: repo.AccountWithBalance): AccountDto {
   };
 }
 
-/** Totals over active accounts that count toward net worth. */
-export function summarize(accounts: AccountDto[], currency: CurrencyCode): AccountsSummary {
+/**
+ * Adds each balance in the base currency at the latest ECB rate for `day`.
+ * A balance is a current value, so it uses today's rate (unlike a transaction,
+ * which keeps the rate of its own date). Runs outside any database
+ * transaction because the rate service may call Frankfurter.
+ */
+export async function withBaseValues(
+  rates: RateService,
+  base: CurrencyCode,
+  day: string,
+  accounts: AccountDto[],
+): Promise<{ accounts: AccountDto[]; rateDate: string | null }> {
+  const needsRates = accounts.some((a) => a.currency !== base);
+  const dayRates = needsRates ? await rates.ratesFor(day) : null;
+  return {
+    rateDate: dayRates?.effectiveDate ?? null,
+    accounts: accounts.map((a) => {
+      if (a.currency === base) return { ...a, baseBalance: a.balance, rate: null };
+      const rate = dayRates ? crossRate(dayRates.rates, a.currency, base) : null;
+      return rate
+        ? {
+            ...a,
+            baseBalance: convertAmount(a.balance, rate),
+            rate: { rate, effectiveDate: dayRates!.effectiveDate },
+          }
+        : { ...a, baseBalance: null, rate: null };
+    }),
+  };
+}
+
+/**
+ * Totals in the base currency over active accounts that count toward net
+ * worth. Accounts without a rate are left out and counted, never guessed.
+ */
+export function summarize(
+  accounts: AccountDto[],
+  currency: CurrencyCode,
+  rateDate: string | null,
+): AccountsSummary {
   const counted = accounts.filter((a) => !a.archivedAt && a.includeInNetWorth);
-  const assets = sum(counted.filter((a) => a.class === 'asset').map((a) => a.balance));
-  const liabilities = sum(counted.filter((a) => a.class === 'liability').map((a) => a.balance));
+  const converted = counted.filter((a) => a.baseBalance !== null);
+  const assets = sum(converted.filter((a) => a.class === 'asset').map((a) => a.baseBalance!));
+  const liabilities = sum(
+    converted.filter((a) => a.class === 'liability').map((a) => a.baseBalance!),
+  );
   return {
     currency,
     assets: toScale(assets),
     liabilities: toScale(liabilities),
     net: toScale(assets.plus(liabilities)),
+    unconvertedCount: counted.length - converted.length,
+    rateDate: counted.some((a) => a.currency !== currency) ? rateDate : null,
   };
 }
 
@@ -56,45 +102,68 @@ async function requireAccount(tx: AppTransaction, userId: string, id: string) {
   return row;
 }
 
+/** Runs `work` under RLS, then adds base-currency values to the account it returns. */
+async function presentOne(
+  db: AppDatabase,
+  rates: RateService,
+  auth: AuthContext,
+  work: (tx: AppTransaction) => Promise<AccountDto>,
+): Promise<AccountDto> {
+  const { dto, base, day } = await withUser(db, auth, async (tx) => {
+    const me = await loadMe(tx, auth);
+    return {
+      dto: await work(tx),
+      base: me.profile.baseCurrency,
+      day: todayIn(me.profile.timezone),
+    };
+  });
+  return (await withBaseValues(rates, base, day, [dto])).accounts[0]!;
+}
+
 export async function listAccounts(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   options: { includeArchived: boolean },
 ): Promise<{ accounts: AccountDto[]; summary: AccountsSummary }> {
-  return withUser(db, auth, async (tx) => {
+  const { raw, base, day } = await withUser(db, auth, async (tx) => {
     const me = await loadMe(tx, auth);
-    const accounts = (await repo.listAccounts(tx, auth.userId, options)).map(toAccountDto);
-    return { accounts, summary: summarize(accounts, me.profile.baseCurrency) };
+    return {
+      raw: (await repo.listAccounts(tx, auth.userId, options)).map(toAccountDto),
+      base: me.profile.baseCurrency,
+      day: todayIn(me.profile.timezone),
+    };
   });
+  const { accounts, rateDate } = await withBaseValues(rates, base, day, raw);
+  return { accounts, summary: summarize(accounts, base, rateDate) };
 }
 
 export async function getAccount(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   id: string,
 ): Promise<AccountDto> {
-  return withUser(db, auth, async (tx) => toAccountDto(await requireAccount(tx, auth.userId, id)));
+  return presentOne(db, rates, auth, async (tx) =>
+    toAccountDto(await requireAccount(tx, auth.userId, id)),
+  );
 }
 
 export async function createAccount(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   input: CreateAccountInput,
 ): Promise<AccountDto> {
-  return withUser(db, auth, async (tx) => {
+  return presentOne(db, rates, auth, async (tx) => {
     const me = await loadMe(tx, auth);
-    const base = me.profile.baseCurrency;
-    if (input.currency && input.currency !== base) {
-      const message = `Only your base currency (${base}) is supported for now. Multi-currency accounts arrive in a later update.`;
-      throw new AppError('VALIDATION_ERROR', message, [{ path: 'currency', message }]);
-    }
     const row = await withUniqueGuard(
       async () =>
         repo.insertAccount(tx, {
           userId: auth.userId,
           name: input.name,
           kind: input.kind,
-          currency: base,
+          currency: input.currency ?? me.profile.baseCurrency,
           openingBalance: input.openingBalance,
           openingDate: input.openingDate ?? todayIn(me.profile.timezone),
           institution: input.institution ?? null,
@@ -132,12 +201,13 @@ async function applyUpdate(
 
 export async function updateAccount(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   id: string,
   input: UpdateAccountInput,
 ): Promise<AccountDto> {
   const { version, ...fields } = input;
-  return withUser(db, auth, (tx) =>
+  return presentOne(db, rates, auth, (tx) =>
     applyUpdate(tx, auth.userId, id, version, {
       ...(fields.name !== undefined && { name: fields.name }),
       ...(fields.kind !== undefined && { kind: fields.kind }),
@@ -154,12 +224,13 @@ export async function updateAccount(
 
 export async function setArchived(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   id: string,
   version: number,
   archived: boolean,
 ): Promise<AccountDto> {
-  return withUser(db, auth, async (tx) => {
+  return presentOne(db, rates, auth, async (tx) => {
     const current = await requireAccount(tx, auth.userId, id);
     if (Boolean(current.archivedAt) === archived) return toAccountDto(current);
     return applyUpdate(tx, auth.userId, id, version, { archivedAt: archived ? new Date() : null });

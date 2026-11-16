@@ -3,6 +3,7 @@ import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus, RotateCw, Trash2 } fr
 import { useNavigate, useParams } from 'react-router';
 import { ACCOUNT_KIND_LABELS, type AccountDto } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
+import { RateNote } from '@/components/money/converted';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, ButtonLink, TextLink } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -172,6 +173,32 @@ function AccountDetail({ account }: { account: AccountDto }) {
           </span>
         </Row>
         <Row label="Currency">{account.currency}</Row>
+        {account.currency !== fmt.currency && (
+          <Row label={`In ${fmt.currency}`}>
+            {account.baseBalance !== null && account.rate ? (
+              <span className="flex flex-col items-end gap-0.5">
+                <MoneyText
+                  amount={account.baseBalance.replace(/^-/, '')}
+                  currency={fmt.currency}
+                  locale={fmt.locale}
+                />
+                <RateNote
+                  rate={account.rate.rate}
+                  from={account.currency}
+                  to={fmt.currency}
+                  effectiveDate={account.rate.effectiveDate}
+                  locale={fmt.locale}
+                  dateLocale={fmt.dateLocale}
+                  className="font-normal"
+                />
+              </span>
+            ) : (
+              <span className="font-normal text-ink-muted">
+                No exchange rate available right now
+              </span>
+            )}
+          </Row>
+        )}
         <Row label="Counts toward totals">{account.includeInNetWorth ? 'Yes' : 'No'}</Row>
         <Row label="Transactions">{account.transactionCount}</Row>
       </dl>

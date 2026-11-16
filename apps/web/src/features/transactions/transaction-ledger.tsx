@@ -34,6 +34,10 @@ function toLedgerItem(t: TransactionDto, perspectiveAccountId?: string): LedgerI
     counterAccount: t.counterAccount?.name,
     amount: t.amount,
     currency: t.currency,
+    counterAmount: t.counterAmount,
+    counterCurrency: t.counterCurrency,
+    baseAmount: t.baseAmount,
+    baseCurrency: t.baseCurrency,
     transferDirection:
       t.type === 'transfer' && perspectiveAccountId
         ? t.account.id === perspectiveAccountId

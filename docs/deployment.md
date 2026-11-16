@@ -6,7 +6,7 @@ on the same domain. `npm run vercel-build` builds both and writes Vercel's Build
 [`scripts/build-vercel.mjs`](../scripts/build-vercel.mjs).
 
 - **Automatic deploys from `main` are paused for Phase 3** (`"git": { "deploymentEnabled":
-  { "main": false } }` in `vercel.json`), so pushes don't reach production until the owner approves
+{ "main": false } }` in `vercel.json`), so pushes don't reach production until the owner approves
   a release. To release: remove that setting and push (as for Phase 2 in `f0d1de8`).
 - Other branches get preview deployments with their own API.
 - The API function runs in **Singapore (`sin1`)**, next to the Supabase database. Other regions add

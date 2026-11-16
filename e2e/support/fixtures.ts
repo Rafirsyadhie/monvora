@@ -189,6 +189,16 @@ export async function apiAs<T = unknown>(
   return (json as { data: T }).data;
 }
 
+/** Makes the e2e API's fake exchange-rate source fail (true) or work again (false). */
+export async function setRatesFailing(failing: boolean) {
+  const res = await fetch(`${E2E.apiUrl}/__test/rates`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ failing }),
+  });
+  if (!res.ok) throw new Error(`Could not switch fake rates: ${res.status}`);
+}
+
 export const defaultOnboarding: CompleteOnboardingInput = {
   displayName: 'Rina Wijaya',
   baseCurrency: 'IDR',

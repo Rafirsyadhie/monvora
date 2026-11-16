@@ -13,7 +13,6 @@ import {
   ACCOUNT_KINDS,
   BUDGET_PERIODS,
   CATEGORY_KINDS,
-  FX_SOURCES,
   THEME_PREFERENCES,
   TRANSACTION_TYPES,
 } from '@monvora/shared';
@@ -28,7 +27,12 @@ export const app = pgSchema('app');
 export const accountKind = app.enum('account_kind', ACCOUNT_KINDS);
 export const transactionType = app.enum('transaction_type', TRANSACTION_TYPES);
 export const categoryKind = app.enum('category_kind', CATEGORY_KINDS);
-export const fxSource = app.enum('fx_source', FX_SOURCES);
+/**
+ * The database type still lists 'manual' from Phase 1: Postgres can't drop an
+ * enum value without rebuilding every constraint that uses it. CHECK
+ * constraints refuse it on every table, so it can never be stored.
+ */
+export const fxSource = app.enum('fx_source', ['identity', 'ecb', 'manual']);
 export const themePreference = app.enum('theme_preference', THEME_PREFERENCES);
 export const budgetPeriod = app.enum('budget_period', BUDGET_PERIODS);
 

@@ -33,7 +33,7 @@ export const createAccountSchema = z
   .object({
     name: accountNameSchema,
     kind: z.enum(ACCOUNT_KINDS),
-    /** Defaults to the user's base currency (the only option until Phase 3). */
+    /** Defaults to the user's base currency. Can't change once the account exists. */
     currency: currencyCode.optional(),
     openingBalance: signedAmount.default('0'),
     openingDate: isoDateSchema.optional(),
@@ -65,8 +65,15 @@ export interface AccountDto {
   currency: CurrencyCode;
   openingBalance: string;
   openingDate: string;
-  /** Opening balance plus every transaction, as a decimal string. */
+  /** Opening balance plus every transaction, in the account's currency. */
   balance: string;
+  /**
+   * The balance in the user's base currency at the latest ECB rate; equal to
+   * `balance` for base-currency accounts, null when no rate is available.
+   */
+  baseBalance: string | null;
+  /** The rate behind `baseBalance` (null for base-currency accounts or no rate). */
+  rate: { rate: string; effectiveDate: string } | null;
   institution: string | null;
   includeInNetWorth: boolean;
   sortOrder: number;
@@ -83,4 +90,8 @@ export interface AccountsSummary {
   liabilities: string;
   /** assets + liabilities. */
   net: string;
+  /** Accounts left out of the totals because no exchange rate was available. */
+  unconvertedCount: number;
+  /** ECB publication date of the rates used to convert other currencies (null if none). */
+  rateDate: string | null;
 }

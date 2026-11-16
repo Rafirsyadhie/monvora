@@ -8,6 +8,7 @@ import {
   budgetCategories,
   budgetLimits,
   budgets,
+  exchangeRateDays,
   exchangeRates,
   financialAccounts,
   transactionCategories,
@@ -108,40 +109,68 @@ describe('row-level security', () => {
     expect(code).toBe('42501');
   });
 
-  it('shares reference exchange rates but keeps manual rates private', async () => {
+  it('shares ECB reference rates read-only; users can never write a rate', async () => {
     await t.db.insert(exchangeRates).values({
-      baseCurrency: 'USD',
+      baseCurrency: 'EUR',
       quoteCurrency: 'IDR',
-      rate: '16310.5',
+      rate: '20163.71',
       rateDate: '2026-11-13',
       source: 'ecb',
     });
-    await asUser(alice, (tx) =>
-      tx.insert(exchangeRates).values({
-        baseCurrency: 'SGD',
-        quoteCurrency: 'IDR',
-        rate: '12500',
-        rateDate: '2026-11-13',
-        source: 'manual',
-        userId: alice.userId,
-      }),
-    );
-
     const bobSees = await asUser(bob, (tx) => tx.select().from(exchangeRates));
-    expect(bobSees.map((r) => r.source)).toEqual(['ecb']);
+    expect(bobSees.map((r) => [r.quoteCurrency, r.rate])).toEqual([['IDR', '20163.7100000000']]);
 
-    const forgedReference = await errorCodeOf(
+    const forged = await errorCodeOf(
       asUser(bob, (tx) =>
         tx.insert(exchangeRates).values({
           baseCurrency: 'EUR',
-          quoteCurrency: 'IDR',
+          quoteCurrency: 'USD',
           rate: '1',
           rateDate: '2026-11-13',
           source: 'ecb',
         }),
       ),
     );
-    expect(forgedReference).toBe('42501');
+    expect(forged).toBe('42501');
+    const changed = await asUser(bob, (tx) =>
+      tx.update(exchangeRates).set({ rate: '1' }).returning(),
+    );
+    expect(changed).toHaveLength(0);
+    const cache = await asUser(bob, (tx) => tx.select().from(exchangeRateDays));
+    expect(cache).toHaveLength(0);
+  });
+
+  it('refuses manual and non-ECB rates, even from the server', async () => {
+    for (const values of [
+      { baseCurrency: 'EUR', quoteCurrency: 'SGD', source: 'manual' as const },
+      { baseCurrency: 'USD', quoteCurrency: 'IDR', source: 'ecb' as const },
+    ]) {
+      const code = await errorCodeOf(
+        t.db.insert(exchangeRates).values({ ...values, rate: '1.5', rateDate: '2026-11-13' }),
+      );
+      expect(code).toBe('23514');
+    }
+    const account = await createAccount(alice, 'Wise USD', 'USD');
+    const salary = await createCategory(alice, 'Salary', 'income');
+    const manualTransaction = await errorCodeOf(
+      asUser(alice, (tx) =>
+        tx.insert(transactions).values({
+          userId: alice.userId,
+          type: 'income',
+          accountId: account.id,
+          amount: '100',
+          currency: 'USD',
+          categoryId: salary.id,
+          occurredOn: '2026-11-13',
+          baseCurrency: 'IDR',
+          baseAmount: '1600000',
+          fxRate: '16000',
+          fxSource: 'manual',
+          fxRateDate: '2026-11-13',
+        }),
+      ),
+    );
+    expect(manualTransaction).toBe('23514');
   });
 });
 

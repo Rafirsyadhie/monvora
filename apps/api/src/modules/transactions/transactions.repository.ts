@@ -1,4 +1,18 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ListTransactionsQuery } from '@monvora/shared';
 import type { AppTransaction } from '../../db/client.js';
@@ -203,6 +217,43 @@ export async function updateTransaction(
     )
     .returning({ id: transactions.id });
   return row?.id;
+}
+
+/** The user's transactions that still have no conversion to the base currency. */
+export async function unconverted(tx: AppTransaction, userId: string) {
+  return tx
+    .select({
+      id: transactions.id,
+      amount: transactions.amount,
+      currency: transactions.currency,
+      baseCurrency: transactions.baseCurrency,
+      occurredOn: transactions.occurredOn,
+    })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), isNull(transactions.baseAmount)))
+    .orderBy(asc(transactions.occurredOn))
+    .limit(500);
+}
+
+/** Adds a conversion only where none exists yet; a kept rate is never overwritten. */
+export async function fillConversion(
+  tx: AppTransaction,
+  userId: string,
+  id: string,
+  values: Pick<NewTransaction, 'baseAmount' | 'fxRate' | 'fxSource' | 'fxRateDate'>,
+) {
+  const rows = await tx
+    .update(transactions)
+    .set({ ...values, version: sql`${transactions.version} + 1` })
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.id, id),
+        isNull(transactions.baseAmount),
+      ),
+    )
+    .returning({ id: transactions.id });
+  return rows.length > 0;
 }
 
 export async function deleteTransaction(

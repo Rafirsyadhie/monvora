@@ -1,6 +1,8 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CreateTransactionInput,
+  CurrencyCode,
+  ExchangeRateQuote,
   ListTransactionsQuery,
   TransactionDto,
   TransactionList,
@@ -55,7 +57,32 @@ export function toInput(t: TransactionDto): CreateTransactionInput {
     notes: t.notes,
   };
   if (t.type === 'transfer') {
-    return { type: 'transfer', counterAccountId: t.counterAccount!.id, ...common };
+    return {
+      type: 'transfer',
+      counterAccountId: t.counterAccount!.id,
+      // Across currencies, what arrived must be kept too.
+      ...(t.counterCurrency && t.counterCurrency !== t.currency && t.counterAmount
+        ? { counterAmount: t.counterAmount }
+        : {}),
+      ...common,
+    };
   }
   return { type: t.type, categoryId: t.category!.id, ...common };
 }
+
+/** The ECB rate for a pair on a day, for previews. Errors (503) mean "no rate right now". */
+export function useRateQuote(from: CurrencyCode, to: CurrencyCode, date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['rate-quote', from, to, date],
+    queryFn: () =>
+      api.get<ExchangeRateQuote>(`/api/exchange-rates/quote${queryString({ from, to, date })}`),
+    enabled: enabled && from !== to && Boolean(date),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+export const useConvertMissing = () =>
+  useFinanceMutation(() =>
+    api.post<{ converted: number; remaining: number }>('/api/transactions/convert-missing', {}),
+  );

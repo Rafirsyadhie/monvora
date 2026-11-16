@@ -5,6 +5,7 @@ import { meResponseSchema } from '@monvora/shared';
 import { createApp } from '../src/create-app.js';
 import { silentLogger } from '../src/http/logger.js';
 import { createTestAuth, createTestDb, type TestAuth, type TestDb } from './helpers.js';
+import { createFakeRateProvider } from './fake-rates.js';
 
 let testDb: TestDb;
 let auth: TestAuth;
@@ -17,6 +18,7 @@ beforeAll(async () => {
     db: testDb.db,
     verifyToken: auth.verifyToken,
     corsOrigins: [],
+    rateProvider: createFakeRateProvider(),
     logger: silentLogger,
   });
 });

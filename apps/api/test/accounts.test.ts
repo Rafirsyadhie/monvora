@@ -61,7 +61,10 @@ describe('accounts', () => {
       assets: '1000000.0000',
       liabilities: '0.0000',
       net: '1000000.0000',
+      unconvertedCount: 0,
+      rateDate: null,
     });
+    expect(res.body.data.accounts[0]).toMatchObject({ baseBalance: '1000000.0000', rate: null });
   });
 
   it('creates accounts in the base currency with sensible defaults', async () => {
@@ -88,18 +91,28 @@ describe('accounts', () => {
       assets: '1000000.0000',
       liabilities: '-2750000.0000',
       net: '-1750000.0000',
+      unconvertedCount: 0,
+      rateDate: null,
     });
   });
 
-  it('refuses other currencies until multi-currency arrives', async () => {
+  it('keeps an account’s currency fixed after creation', async () => {
     const { api } = await ctx.onboardedUser();
     const res = await api.post('/api/accounts', {
       name: 'Wise USD',
       kind: 'bank',
       currency: 'USD',
     });
-    expect(res.status).toBe(400);
-    expect(res.body.error.details[0].path).toBe('currency');
+    expect(res.status).toBe(201);
+    expect(res.body.data.currency).toBe('USD');
+    const change = await api.patch(`/api/accounts/${res.body.data.id}`, {
+      currency: 'SGD',
+      version: 1,
+    });
+    expect(change.status).toBe(400);
+    expect(
+      (await api.post('/api/accounts', { name: 'Odd', kind: 'bank', currency: 'XYZ' })).status,
+    ).toBe(400);
   });
 
   it('rejects duplicate active names (any case) but allows reusing an archived name', async () => {

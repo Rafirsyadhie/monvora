@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { CompleteOnboardingInput } from '@monvora/shared';
 import { createApp } from '../src/create-app.js';
 import { silentLogger } from '../src/http/logger.js';
+import { createFakeRateProvider } from './fake-rates.js';
 import { createTestAuth, createTestDb, type TestDb } from './helpers.js';
 
 export interface TestUser {
@@ -20,10 +21,12 @@ type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 export async function createTestContext() {
   const testDb: TestDb = await createTestDb();
   const auth = await createTestAuth();
+  const rates = createFakeRateProvider();
   const app = createApp({
     db: testDb.db,
     verifyToken: auth.verifyToken,
     corsOrigins: [],
+    rateProvider: rates,
     logger: silentLogger,
   });
 
@@ -70,6 +73,8 @@ export async function createTestContext() {
   return {
     app,
     testDb,
+    /** The fake ECB source: steer failures, holidays and rate changes. */
+    rates,
     newUser,
     as,
     onboardedUser,

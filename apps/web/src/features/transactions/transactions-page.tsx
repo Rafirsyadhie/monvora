@@ -21,6 +21,7 @@ import { DateField } from '@/components/ui/date-field';
 import { InlineAlert, Skeleton } from '@/components/ui/feedback';
 import { inputClass } from '@/components/ui/field';
 import { Select, SelectItem } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
 import { formatDate, formatRange } from '@/lib/dates';
 import { useAccounts } from '../accounts/api';
@@ -28,7 +29,7 @@ import { useCategories } from '../categories/api';
 import { categoryOptions } from '../categories/category-options';
 import { useFormat } from '../me/api';
 import { Page } from '../shell/app-shell';
-import { useTransactions } from './api';
+import { useConvertMissing, useTransactions } from './api';
 import {
   PERIOD_LABELS,
   PERIODS,
@@ -379,6 +380,8 @@ function Results({
 /** Money in, money out and net for everything the filters match (not just this page). */
 function Totals({ totals }: { totals: TransactionTotals }) {
   const fmt = useFormat();
+  const toast = useToast();
+  const convert = useConvertMissing();
   const money = { currency: totals.currency, locale: fmt.locale };
   const items = [
     {
@@ -412,7 +415,32 @@ function Totals({ totals }: { totals: TransactionTotals }) {
           </>
         )}
         {totals.unconvertedCount > 0 && (
-          <> · {totals.unconvertedCount} without a conversion, left out of totals</>
+          <>
+            {' '}
+            · {totals.unconvertedCount} without an exchange rate yet, left out of totals{' '}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-my-1 ml-1"
+              isPending={convert.isPending}
+              onPress={async () => {
+                try {
+                  const result = await convert.mutateAsync();
+                  toast({
+                    message:
+                      result.converted > 0
+                        ? `Converted ${result.converted} ${result.converted === 1 ? 'transaction' : 'transactions'}.`
+                        : 'Still no exchange rate available. Try again later.',
+                    tone: result.converted > 0 ? 'success' : 'danger',
+                  });
+                } catch (error) {
+                  toast({ tone: 'danger', message: (error as Error).message });
+                }
+              }}
+            >
+              Convert now
+            </Button>
+          </>
         )}
       </p>
     </section>

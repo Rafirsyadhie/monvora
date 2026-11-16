@@ -7,13 +7,14 @@ import type {
   TransactionList,
   UpdateTransactionInput,
 } from '@monvora/shared';
-import { dec, toScale } from '@monvora/finance';
+import { convertAmount, dec, toScale } from '@monvora/finance';
 import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase, AppTransaction } from '../../db/client.js';
 import { withUser } from '../../db/rls.js';
 import { AppError } from '../../http/errors.js';
 import { findAccount } from '../accounts/accounts.repository.js';
 import { findCategory } from '../categories/categories.repository.js';
+import type { RateService } from '../exchange-rates/rates.service.js';
 import { loadMe } from '../me/me.service.js';
 import * as repo from './transactions.repository.js';
 
@@ -31,12 +32,23 @@ export function toTransactionDto(row: repo.JoinedTransaction): TransactionDto {
     notes: t.notes,
     amount: t.amount,
     currency: t.currency as CurrencyCode,
-    account: { id: t.accountId, name: row.accountName, kind: row.accountKind },
+    account: {
+      id: t.accountId,
+      name: row.accountName,
+      kind: row.accountKind,
+      currency: t.currency as CurrencyCode,
+    },
     counterAccount:
-      t.counterAccountId && row.counterName && row.counterKind
-        ? { id: t.counterAccountId, name: row.counterName, kind: row.counterKind }
+      t.counterAccountId && row.counterName && row.counterKind && t.counterCurrency
+        ? {
+            id: t.counterAccountId,
+            name: row.counterName,
+            kind: row.counterKind,
+            currency: t.counterCurrency as CurrencyCode,
+          }
         : null,
     counterAmount: t.counterAmount,
+    counterCurrency: (t.counterCurrency as CurrencyCode | null) ?? null,
     category:
       t.categoryId && row.categoryName
         ? {
@@ -48,6 +60,9 @@ export function toTransactionDto(row: repo.JoinedTransaction): TransactionDto {
         : null,
     baseCurrency: t.baseCurrency as CurrencyCode,
     baseAmount: t.baseAmount,
+    fxRate: t.fxRate,
+    fxRateDate: t.fxRateDate,
+    fxSource: t.fxSource === 'identity' || t.fxSource === 'ecb' ? t.fxSource : null,
     version: t.version,
     createdAt: t.createdAt.toISOString(),
   };
@@ -121,15 +136,24 @@ export async function getTransaction(db: AppDatabase, auth: AuthContext, id: str
   );
 }
 
+/** A conversion picked for the account's currency, or null when no rate was available. */
+type Fx = { currency: string; rate: string; rateDate: string } | null;
+
+type Conversion = Pick<repo.NewTransaction, 'baseAmount' | 'fxRate' | 'fxSource' | 'fxRateDate'>;
+
 /**
  * Checks every reference and builds the row. Archived accounts and categories
  * can't take new transactions, but an edit that keeps an archived reference
  * unchanged is allowed (fixing an old typo shouldn't be blocked).
+ *
+ * `fx` is resolved before this runs, outside the database transaction, since
+ * it may call the rate service. Base-currency accounts never need one.
  */
 async function buildRow(
   tx: AppTransaction,
   auth: AuthContext,
   input: CreateTransactionInput,
+  fx: Fx,
   existing?: repo.TransactionRow,
 ): Promise<repo.NewTransaction> {
   const me = await loadMe(tx, auth);
@@ -140,8 +164,26 @@ async function buildRow(
   if (account.archivedAt && account.id !== existing?.accountId) {
     fieldError('accountId', 'This account is archived. Restore it to add transactions.');
   }
-  if (account.currency !== base) {
-    fieldError('accountId', 'Only base-currency accounts are supported for now.');
+
+  // Same currency: an identity conversion, recorded explicitly. Otherwise the
+  // ECB rate for the transaction date, or no conversion (flagged, filled later).
+  let conversion: Conversion;
+  if (account.currency === base) {
+    conversion = {
+      baseAmount: input.amount,
+      fxRate: '1',
+      fxSource: 'identity',
+      fxRateDate: input.occurredOn,
+    };
+  } else if (fx && fx.currency === account.currency) {
+    conversion = {
+      baseAmount: convertAmount(input.amount, fx.rate),
+      fxRate: fx.rate,
+      fxSource: 'ecb',
+      fxRateDate: fx.rateDate,
+    };
+  } else {
+    conversion = { baseAmount: null, fxRate: null, fxSource: null, fxRateDate: null };
   }
 
   const values: repo.NewTransaction = {
@@ -153,12 +195,8 @@ async function buildRow(
     occurredOn: input.occurredOn,
     description: input.description ?? '',
     notes: input.notes || null,
-    // Same currency as the base: an identity conversion, recorded explicitly.
     baseCurrency: base,
-    baseAmount: input.amount,
-    fxRate: '1',
-    fxSource: 'identity',
-    fxRateDate: input.occurredOn,
+    ...conversion,
     categoryId: null,
     counterAccountId: null,
     counterAmount: null,
@@ -171,16 +209,16 @@ async function buildRow(
     if (counter.archivedAt && counter.id !== existing?.counterAccountId) {
       fieldError('counterAccountId', 'This account is archived. Restore it to transfer to it.');
     }
-    if (counter.currency !== account.currency) {
-      fieldError(
-        'counterAccountId',
-        'Transfers between currencies arrive with multi-currency support.',
-      );
+    // Within one currency the same amount arrives. Across currencies the person
+    // says what arrived: banks and wallets apply their own rates and fees.
+    const sameCurrency = counter.currency === account.currency;
+    if (!sameCurrency && !input.counterAmount) {
+      fieldError('counterAmount', `Enter the amount received in ${counter.currency}.`);
     }
     return {
       ...values,
       counterAccountId: counter.id,
-      counterAmount: input.amount,
+      counterAmount: sameCurrency ? input.amount : input.counterAmount!,
       counterCurrency: counter.currency,
     };
   }
@@ -199,30 +237,74 @@ async function buildRow(
   return { ...values, categoryId: category.id };
 }
 
+/** The account's currency and the user's base currency, read under RLS. */
+async function currenciesFor(db: AppDatabase, auth: AuthContext, accountId: string) {
+  return withUser(db, auth, async (tx) => {
+    const me = await loadMe(tx, auth);
+    const account = await findAccount(tx, auth.userId, accountId);
+    return { base: me.profile.baseCurrency, account: account?.currency ?? null };
+  });
+}
+
+async function resolveFx(
+  rates: RateService,
+  from: string | null,
+  base: string,
+  day: string,
+): Promise<Fx> {
+  if (!from || from === base) return null;
+  const quote = await rates.quote(from as CurrencyCode, base as CurrencyCode, day);
+  return quote ? { currency: from, rate: quote.rate, rateDate: quote.effectiveDate } : null;
+}
+
 export async function createTransaction(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   input: CreateTransactionInput,
 ): Promise<TransactionDto> {
+  const { base, account } = await currenciesFor(db, auth, input.accountId);
+  const fx = await resolveFx(rates, account, base, input.occurredOn);
   return withUser(db, auth, async (tx) => {
-    const id = await repo.insertTransaction(tx, await buildRow(tx, auth, input));
+    const id = await repo.insertTransaction(tx, await buildRow(tx, auth, input, fx));
     return toTransactionDto(await requireTransaction(tx, auth.userId, id));
   });
 }
 
 export async function updateTransaction(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   id: string,
   input: UpdateTransactionInput,
 ): Promise<TransactionDto> {
   const { version, ...fields } = input;
+  const before = await withUser(
+    db,
+    auth,
+    async (tx) => (await requireTransaction(tx, auth.userId, id)).t,
+  );
+  const { base, account } = await currenciesFor(db, auth, fields.accountId);
+
+  // The rate recorded with a transaction is kept: editing the amount or the
+  // description reuses it. Only a new date or another currency needs a new rate.
+  const keepsRate =
+    before.fxSource === 'ecb' &&
+    before.fxRate !== null &&
+    before.fxRateDate !== null &&
+    before.currency === account &&
+    before.occurredOn === fields.occurredOn;
+  const fx: Fx = keepsRate
+    ? { currency: before.currency, rate: before.fxRate!, rateDate: before.fxRateDate! }
+    : await resolveFx(rates, account, base, fields.occurredOn);
+
   return withUser(db, auth, async (tx) => {
     const existing = await requireTransaction(tx, auth.userId, id);
     const { userId: _userId, ...values } = await buildRow(
       tx,
       auth,
       fields as CreateTransactionInput,
+      fx,
       existing.t,
     );
     const updated = await repo.updateTransaction(tx, auth.userId, id, version, values);
@@ -234,6 +316,34 @@ export async function updateTransaction(
     }
     return toTransactionDto(await requireTransaction(tx, auth.userId, id));
   });
+}
+
+/**
+ * Fills in conversions that were missing because no rate was available when
+ * the transaction was saved, using the rate for each transaction's own date.
+ * Transactions that already have a rate are never touched.
+ */
+export async function convertMissing(
+  db: AppDatabase,
+  rates: RateService,
+  auth: AuthContext,
+): Promise<{ converted: number; remaining: number }> {
+  const pending = await withUser(db, auth, (tx) => repo.unconverted(tx, auth.userId));
+  let converted = 0;
+  for (const row of pending) {
+    const fx = await resolveFx(rates, row.currency, row.baseCurrency, row.occurredOn);
+    if (!fx) continue;
+    const done = await withUser(db, auth, (tx) =>
+      repo.fillConversion(tx, auth.userId, row.id, {
+        baseAmount: convertAmount(row.amount, fx.rate),
+        fxRate: fx.rate,
+        fxSource: 'ecb',
+        fxRateDate: fx.rateDate,
+      }),
+    );
+    if (done) converted += 1;
+  }
+  return { converted, remaining: pending.length - converted };
 }
 
 export async function deleteTransaction(

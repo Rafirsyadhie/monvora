@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app.js';
 import { silentLogger } from '../src/http/logger.js';
 import { createTestAuth, createTestDb, type TestDb } from './helpers.js';
+import { createFakeRateProvider } from './fake-rates.js';
 
 const WEB_ORIGIN = 'https://monvora.example';
 
@@ -16,6 +17,7 @@ beforeAll(async () => {
     db: testDb.db,
     verifyToken: auth.verifyToken,
     corsOrigins: [WEB_ORIGIN],
+    rateProvider: createFakeRateProvider(),
     logger: silentLogger,
   });
 });

@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components';
 import type { CurrencyCode, TransactionType } from '@monvora/shared';
 import { Tag } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
+import { ConvertedAmount } from './converted';
 import { MoneyText } from './money-text';
 
 export interface LedgerItem {
@@ -24,6 +25,12 @@ export interface LedgerItem {
    * Without it a transfer shows no sign (it's neither income nor spending).
    */
   transferDirection?: 'in' | 'out';
+  /** What arrived, for transfers across currencies. */
+  counterAmount?: string | null;
+  counterCurrency?: CurrencyCode | null;
+  /** The amount in the user's base currency (null: no rate yet). */
+  baseAmount?: string | null;
+  baseCurrency?: CurrencyCode;
 }
 
 /** A day in the ledger: date on the left, the day's net (excluding transfers) on the right. */
@@ -63,6 +70,19 @@ export function LedgerDay({
 
 function RowAmount({ item, locale }: { item: LedgerItem; locale?: string }) {
   const common = { currency: item.currency, locale, className: 'font-medium' };
+  // Seen from the receiving account, a transfer shows what arrived there.
+  if (item.transferDirection === 'in' && item.counterAmount && item.counterCurrency) {
+    return (
+      <MoneyText
+        amount={item.counterAmount}
+        currency={item.counterCurrency}
+        locale={locale}
+        sign="always"
+        tone="muted"
+        className="font-medium"
+      />
+    );
+  }
   if (item.type === 'income') {
     return <MoneyText amount={item.amount} sign="always" tone="positive" {...common} />;
   }
@@ -139,8 +159,15 @@ export function LedgerRow({
   const body = (
     <>
       <RowText item={item} />
-      <span className="shrink-0">
+      <span className="flex shrink-0 flex-col items-end">
         <RowAmount item={item} locale={locale} />
+        {item.type !== 'transfer' && item.baseCurrency && item.currency !== item.baseCurrency && (
+          <ConvertedAmount
+            amount={item.baseAmount ?? null}
+            currency={item.baseCurrency}
+            locale={locale ?? 'en-ID'}
+          />
+        )}
       </span>
     </>
   );

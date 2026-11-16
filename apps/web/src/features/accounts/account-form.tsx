@@ -2,10 +2,13 @@ import { useState, type FormEvent } from 'react';
 import {
   ACCOUNT_KIND_LABELS,
   ACCOUNT_KINDS,
+  CURRENCIES,
+  CURRENCY_CODES,
   accountClassOf,
   createAccountSchema,
   type AccountDto,
   type AccountKind,
+  type CurrencyCode,
 } from '@monvora/shared';
 import { AmountInput } from '@/components/money/amount-input';
 import { Button } from '@/components/ui/button';
@@ -72,6 +75,7 @@ function AccountForm({
 
   const [name, setName] = useState(account?.name ?? '');
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? 'bank');
+  const [currency, setCurrency] = useState<CurrencyCode>(account?.currency ?? fmt.currency);
   const [institution, setInstitution] = useState(account?.institution ?? '');
   const [amount, setAmount] = useState(() =>
     account
@@ -94,6 +98,7 @@ function AccountForm({
     const input = {
       name,
       kind,
+      ...(account ? {} : { currency }),
       openingBalance,
       openingDate,
       institution: institution.trim() || null,
@@ -167,7 +172,7 @@ function AccountForm({
         <AmountInput
           label={isLiability ? 'Amount owed' : 'Opening balance'}
           name="amount"
-          currency={fmt.currency}
+          currency={currency}
           locale={fmt.locale}
           value={amount}
           onChange={setAmount}
@@ -186,7 +191,28 @@ function AccountForm({
       <Checkbox isSelected={includeInNetWorth} onChange={setIncludeInNetWorth}>
         Count toward totals and net worth
       </Checkbox>
-      <p className="-mt-2 text-xs text-ink-muted">Currency: {fmt.currency} (your base currency).</p>
+      {account ? (
+        <p className="-mt-2 text-xs text-ink-muted">
+          Currency: {account.currency}. An account’s currency can’t change once it exists.
+        </p>
+      ) : (
+        <Select
+          label="Currency"
+          description={
+            currency === fmt.currency
+              ? 'Your base currency.'
+              : `Totals convert it to ${fmt.currency} at the ECB reference rate. It can’t change later.`
+          }
+          selectedKey={currency}
+          onSelectionChange={(key) => key && setCurrency(String(key) as CurrencyCode)}
+        >
+          {[fmt.currency, ...CURRENCY_CODES.filter((c) => c !== fmt.currency)].map((code) => (
+            <SelectItem key={code} id={code} textValue={`${code} ${CURRENCIES[code].name}`}>
+              {`${code} · ${CURRENCIES[code].name}`}
+            </SelectItem>
+          ))}
+        </Select>
+      )}
       {failure && (
         <InlineAlert tone="danger" title="Couldn’t save the account">
           {failure}

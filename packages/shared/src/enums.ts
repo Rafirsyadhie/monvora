@@ -48,7 +48,12 @@ export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 export const BUDGET_PERIODS = ['week', 'month', 'year', 'custom'] as const;
 export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
 
-export const FX_SOURCES = ['identity', 'ecb', 'manual'] as const;
+/**
+ * Where a conversion came from: none needed (same currency), or the European
+ * Central Bank's reference rates via Frankfurter. Rates are automatic only;
+ * there is no manual entry or override.
+ */
+export const FX_SOURCES = ['identity', 'ecb'] as const;
 export type FxSource = (typeof FX_SOURCES)[number];
 
 export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const;

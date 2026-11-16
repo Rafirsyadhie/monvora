@@ -107,6 +107,8 @@ export const transactions = app.table(
         and (${t.fxSource} is null) = (${t.fxRateDate} is null)`,
     ),
     check('transactions_fx_rate_positive', sql`${t.fxRate} is null or ${t.fxRate} > 0`),
+    // Rates are automatic only (ECB); the retired 'manual' source is refused.
+    check('transactions_fx_automatic', sql`${t.fxSource} is distinct from 'manual'`),
     check(
       'transactions_fx_identity',
       sql`${t.fxSource} is distinct from 'identity'

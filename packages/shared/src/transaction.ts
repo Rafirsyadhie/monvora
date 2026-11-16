@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import type { CurrencyCode } from './currency.js';
 import { isoDateSchema } from './dates.js';
-import { TRANSACTION_TYPES, type AccountKind, type TransactionType } from './enums.js';
+import {
+  TRANSACTION_TYPES,
+  type AccountKind,
+  type FxSource,
+  type TransactionType,
+} from './enums.js';
 import { positiveAmount } from './money.js';
 
 const common = {
@@ -21,6 +26,8 @@ const transfer = z
     type: z.literal('transfer'),
     accountId: z.uuid(),
     counterAccountId: z.uuid(),
+    /** What arrived, in the destination account's currency. Required across currencies. */
+    counterAmount: positiveAmount.optional(),
     ...common,
   })
   .strict();
@@ -81,6 +88,7 @@ export interface TransactionAccountRef {
   id: string;
   name: string;
   kind: AccountKind;
+  currency: CurrencyCode;
 }
 
 export interface TransactionDto {
@@ -95,10 +103,16 @@ export interface TransactionDto {
   account: TransactionAccountRef;
   counterAccount: TransactionAccountRef | null;
   counterAmount: string | null;
+  counterCurrency: CurrencyCode | null;
   category: { id: string; name: string; parentName: string | null; archived: boolean } | null;
   baseCurrency: CurrencyCode;
   /** Amount in the base currency; null when no rate was available. */
   baseAmount: string | null;
+  /** The rate used when the transaction was recorded (kept, never recalculated). */
+  fxRate: string | null;
+  /** ECB publication date of that rate. */
+  fxRateDate: string | null;
+  fxSource: FxSource | null;
   version: number;
   createdAt: string;
 }

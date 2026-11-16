@@ -17,7 +17,8 @@ import type { AuthContext } from '../../auth/types.js';
 import type { AppDatabase } from '../../db/client.js';
 import { withUser } from '../../db/rls.js';
 import * as accountsRepo from '../accounts/accounts.repository.js';
-import { summarize, toAccountDto } from '../accounts/accounts.service.js';
+import { summarize, toAccountDto, withBaseValues } from '../accounts/accounts.service.js';
+import type { RateService } from '../exchange-rates/rates.service.js';
 import { budgetsWithProgress } from '../budgets/budgets.service.js';
 import { loadMe } from '../me/me.service.js';
 import * as transactionsRepo from '../transactions/transactions.repository.js';
@@ -75,10 +76,11 @@ const SEVERITY: Record<BudgetDto['current']['status'], number> = {
 
 export async function getOverview(
   db: AppDatabase,
+  rates: RateService,
   auth: AuthContext,
   query: OverviewQuery,
 ): Promise<OverviewDto> {
-  return withUser(db, auth, async (tx) => {
+  const overview = await withUser(db, auth, async (tx) => {
     const me = await loadMe(tx, auth);
     const currency = me.profile.baseCurrency;
     const today = todayIn(me.profile.timezone);
@@ -167,9 +169,22 @@ export async function getOverview(
               },
       },
       budgets,
-      accounts: { summary: summarize(accounts, currency), list: accounts },
+      accounts,
       recent: recent.slice(0, RECENT_COUNT).map(toTransactionDto),
       hasTransactions: recent.length > 0 || (await repo.hasTransactions(tx, auth.userId)),
     };
   });
+
+  // Balances in the base currency at today's ECB rate (may call Frankfurter, so
+  // it runs after the database transaction).
+  const { accounts, rateDate } = await withBaseValues(
+    rates,
+    overview.currency,
+    overview.today,
+    overview.accounts,
+  );
+  return {
+    ...overview,
+    accounts: { summary: summarize(accounts, overview.currency, rateDate), list: accounts },
+  };
 }

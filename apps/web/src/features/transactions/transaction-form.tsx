@@ -8,6 +8,7 @@ import {
   type TransactionType,
 } from '@monvora/shared';
 import { AmountInput } from '@/components/money/amount-input';
+import { RateNote } from '@/components/money/converted';
 import { Button, TextLink } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { ComboBox } from '@/components/ui/combobox';
@@ -24,7 +25,7 @@ import { useAccounts } from '../accounts/api';
 import { useCategories } from '../categories/api';
 import { categoryOptions } from '../categories/category-options';
 import { useFormat } from '../me/api';
-import { useCreateTransaction, useUpdateTransaction } from './api';
+import { useCreateTransaction, useRateQuote, useUpdateTransaction } from './api';
 
 /** Prefilled values for a new transaction (from an account page, or "Duplicate"). */
 export interface TransactionDraft {
@@ -197,6 +198,39 @@ function TransactionForm({
   const counterChoices = accountChoices.filter((a) => a.id !== accountId);
   const pending = create.isPending || update.isPending;
 
+  // Currencies: amounts are entered in the account's currency. Across
+  // currencies, a transfer also records what arrived.
+  const accountCurrency = accountChoices.find((a) => a.id === accountId)?.currency ?? fmt.currency;
+  const counterCurrency = accountChoices.find((a) => a.id === counterAccountId)?.currency ?? null;
+  const crossCurrency =
+    isTransfer && counterCurrency !== null && counterCurrency !== accountCurrency;
+  const [counterAmount, setCounterAmount] = useState(
+    transaction?.counterCurrency && transaction.counterCurrency !== transaction.currency
+      ? (transaction.counterAmount ?? '')
+      : '',
+  );
+  // The rate recorded with a transaction is kept unless its date or currency changes.
+  const keepsRate = Boolean(
+    transaction?.fxSource === 'ecb' &&
+    transaction.fxRate &&
+    transaction.fxRateDate &&
+    transaction.currency === accountCurrency &&
+    transaction.occurredOn === occurredOn,
+  );
+  const baseQuote = useRateQuote(
+    accountCurrency,
+    fmt.currency,
+    occurredOn,
+    accountCurrency !== fmt.currency && !keepsRate,
+  );
+  const transferQuote = useRateQuote(
+    accountCurrency,
+    counterCurrency ?? accountCurrency,
+    occurredOn,
+    crossCurrency,
+  );
+  const rateNoteProps = { locale: fmt.locale, dateLocale: fmt.dateLocale };
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setFailure(null);
@@ -207,6 +241,9 @@ function TransactionForm({
       missing.counterAccountId = 'Choose the account the money goes to.';
     }
     if (!isTransfer && !categoryId) missing.categoryId = 'Choose a category.';
+    if (crossCurrency && !counterAmount) {
+      missing.counterAmount = `Enter the amount received in ${counterCurrency}.`;
+    }
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
       return;
@@ -219,7 +256,9 @@ function TransactionForm({
       notes: notes.trim() || null,
     };
     const parsed = createTransactionSchema.safeParse(
-      isTransfer ? { type, counterAccountId, ...common } : { type, categoryId, ...common },
+      isTransfer
+        ? { type, counterAccountId, ...(crossCurrency ? { counterAmount } : {}), ...common }
+        : { type, categoryId, ...common },
     );
     if (!parsed.success) {
       const found: Record<string, string> = {};
@@ -279,7 +318,7 @@ function TransactionForm({
         <AmountInput
           label="Amount"
           name="amount"
-          currency={fmt.currency}
+          currency={accountCurrency}
           locale={fmt.locale}
           value={amount}
           onChange={setAmount}
@@ -358,6 +397,64 @@ function TransactionForm({
           />
         )}
       </div>
+      {crossCurrency && counterCurrency && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AmountInput
+            key={counterCurrency}
+            label="Amount received"
+            name="counterAmount"
+            currency={counterCurrency}
+            locale={fmt.locale}
+            value={counterAmount}
+            onChange={setCounterAmount}
+            allowZero={false}
+            errorMessage={errors.counterAmount}
+            description="What arrived, after the bank’s or wallet’s own rate and fees."
+            isRequired
+          />
+          <p className="flex items-center text-xs text-ink-muted sm:pb-5">
+            {transferQuote.data ? (
+              <RateNote
+                prefix="For reference:"
+                rate={transferQuote.data.rate}
+                from={accountCurrency}
+                to={counterCurrency}
+                effectiveDate={transferQuote.data.effectiveDate}
+                {...rateNoteProps}
+              />
+            ) : transferQuote.isError ? (
+              'No ECB reference rate is available right now.'
+            ) : null}
+          </p>
+        </div>
+      )}
+      {accountCurrency !== fmt.currency && (
+        <p className="-mt-1 text-xs text-ink-muted" aria-live="polite">
+          {keepsRate && transaction?.fxRate && transaction.fxRateDate ? (
+            <RateNote
+              prefix={`Converted to ${fmt.currency} at`}
+              rate={transaction.fxRate}
+              from={accountCurrency}
+              to={fmt.currency}
+              effectiveDate={transaction.fxRateDate}
+              {...rateNoteProps}
+            />
+          ) : baseQuote.data ? (
+            <RateNote
+              prefix={`Saved in ${fmt.currency} at`}
+              rate={baseQuote.data.rate}
+              from={accountCurrency}
+              to={fmt.currency}
+              effectiveDate={baseQuote.data.effectiveDate}
+              {...rateNoteProps}
+            />
+          ) : baseQuote.isError ? (
+            `No exchange rate is available right now. It will be saved without a ${fmt.currency} value and converted later.`
+          ) : (
+            'Looking up the ECB reference rate…'
+          )}
+        </p>
+      )}
       <TextField
         name="description"
         label="Description"

@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, RotateCw } from 'lucide-react';
 import { Link } from 'react-router';
-import { ACCOUNT_KIND_LABELS, type AccountDto, type AccountsSummary } from '@monvora/shared';
+import {
+  ACCOUNT_KIND_LABELS,
+  RATE_SOURCE_LABEL,
+  type AccountDto,
+  type AccountsSummary,
+} from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
+import { ConvertedAmount } from '@/components/money/converted';
+import { formatDate } from '@/lib/dates';
 import { MoneyText } from '@/components/money/money-text';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
@@ -130,6 +137,24 @@ function Summary({ summary }: { summary: AccountsSummary }) {
           />
         </dd>
       </div>
+      {(summary.rateDate || summary.unconvertedCount > 0) && (
+        <p className="mt-2 text-xs text-ink-muted">
+          {summary.rateDate && (
+            <>
+              Other currencies converted at {RATE_SOURCE_LABEL}s of{' '}
+              {formatDate(summary.rateDate, fmt.dateLocale)}.
+            </>
+          )}
+          {summary.unconvertedCount > 0 && (
+            <>
+              {' '}
+              {summary.unconvertedCount}{' '}
+              {summary.unconvertedCount === 1 ? 'account is' : 'accounts are'} left out: no exchange
+              rate is available right now.
+            </>
+          )}
+        </p>
+      )}
     </dl>
   );
 }
@@ -159,12 +184,22 @@ function AccountGroup({ title, accounts }: { title: string; accounts: AccountDto
                 </p>
               </div>
               <span className="flex items-center gap-2 font-medium">
-                <AccountBalance
-                  balance={a.balance}
-                  accountClass={a.class}
-                  currency={a.currency}
-                  locale={fmt.locale}
-                />
+                <span className="flex flex-col items-end">
+                  <AccountBalance
+                    balance={a.balance}
+                    accountClass={a.class}
+                    currency={a.currency}
+                    locale={fmt.locale}
+                  />
+                  {a.currency !== fmt.currency && (
+                    <ConvertedAmount
+                      amount={a.baseBalance && a.baseBalance.replace(/^-/, '')}
+                      currency={fmt.currency}
+                      locale={fmt.locale}
+                      className="font-normal"
+                    />
+                  )}
+                </span>
                 <ChevronRight
                   aria-hidden
                   className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"

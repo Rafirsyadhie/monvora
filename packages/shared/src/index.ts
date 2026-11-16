@@ -10,3 +10,4 @@ export * from './profile.js';
 export * from './transaction.js';
 export * from './budget.js';
 export * from './overview.js';
+export * from './exchange-rate.js';

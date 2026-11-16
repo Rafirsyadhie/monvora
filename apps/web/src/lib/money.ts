@@ -21,6 +21,25 @@ export interface MoneyParts {
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
+/** Narrow symbols shared by several supported currencies ($: USD, SGD, AUD…; ¥: JPY, CNY). */
+const AMBIGUOUS_NARROW = new Set(['$', '¥']);
+
+/**
+ * "Rp", "€", "£" stay short; a symbol several currencies share gets the
+ * locale's full form instead ("US$", "SGD", "A$", "JP¥"), so amounts in
+ * different currencies can't be mistaken for each other.
+ */
+function currencyDisplay(locale: string, currency: CurrencyCode): 'narrowSymbol' | 'symbol' {
+  const narrow = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+  })
+    .formatToParts(0)
+    .find((p) => p.type === 'currency')?.value;
+  return narrow && AMBIGUOUS_NARROW.has(narrow) ? 'symbol' : 'narrowSymbol';
+}
+
 function formatter(locale: string, currency: CurrencyCode, compact: boolean, sign: string) {
   const key = `${locale}|${currency}|${compact}|${sign}`;
   let f = formatters.get(key);
@@ -29,7 +48,7 @@ function formatter(locale: string, currency: CurrencyCode, compact: boolean, sig
     f = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
-      currencyDisplay: 'narrowSymbol',
+      currencyDisplay: currencyDisplay(locale, currency),
       signDisplay: sign === 'always' ? 'exceptZero' : sign === 'never' ? 'never' : 'negative',
       ...(compact
         ? { notation: 'compact', maximumFractionDigits: 1 }
