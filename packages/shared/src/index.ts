@@ -21,3 +21,4 @@ export * from './report.js';
 export * from './csv.js';
 export * from './import.js';
 export * from './export.js';
+export * from './insights.js';

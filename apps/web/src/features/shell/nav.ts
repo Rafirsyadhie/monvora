@@ -6,6 +6,7 @@ import {
   FileText,
   FileUp,
   Gauge,
+  Lightbulb,
   ReceiptText,
   Repeat,
   Scale,
@@ -52,6 +53,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Insight',
     items: [
       { to: '/app/analytics', label: 'Analytics', icon: ChartLine },
+      { to: '/app/insights', label: 'Insights', icon: Lightbulb },
       { to: '/app/net-worth', label: 'Net worth', icon: Scale },
       { to: '/app/reports', label: 'Reports', icon: FileText },
     ],

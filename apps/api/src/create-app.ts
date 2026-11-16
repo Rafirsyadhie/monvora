@@ -26,6 +26,7 @@ import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import { reportRoutes } from './modules/reports/reports.routes.js';
 import { importRoutes } from './modules/imports/imports.routes.js';
 import { exportRoutes } from './modules/export/export.routes.js';
+import { insightRoutes } from './modules/insights/insights.routes.js';
 import { assetRoutes, netWorthRoutes } from './modules/networth/networth.routes.js';
 import { recurringRoutes } from './modules/recurring/recurring.routes.js';
 import { onboardingRoutes } from './modules/onboarding/onboarding.routes.js';
@@ -82,6 +83,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/reports', auth, reportRoutes(deps.db, rates));
   api.use('/imports', auth, importRoutes(deps.db, rates));
   api.use('/export', auth, exportRoutes(deps.db));
+  api.use('/insights', auth, insightRoutes(deps.db, rates));
   api.use('/overview', auth, overviewRoutes(deps.db, rates));
   api.use('/exchange-rates', auth, exchangeRateRoutes(deps.db, rates));
   app.use('/api', api);

@@ -25,6 +25,7 @@ import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { GoalRow } from '../goals/goals-page';
+import { InsightsSummary } from '../insights/insights-page';
 import { SignedAmount } from '../recurring/occurrence-actions';
 import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
 import { useOverview, type OverviewFilters } from './api';
@@ -211,6 +212,7 @@ function OverviewBody({ data }: { data: OverviewDto }) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
         <div className="flex min-w-0 flex-col gap-10">
           <StatementSection data={data} />
+          <InsightsSummary />
           <SpendingSection data={data} />
           <RecentSection data={data} />
         </div>

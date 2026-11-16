@@ -7,3 +7,4 @@ export * from './debt.js';
 export * from './goals.js';
 export * from './networth.js';
 export * from './analytics.js';
+export * from './insights.js';
