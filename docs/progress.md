@@ -27,11 +27,19 @@ Live at <https://monvora-web.vercel.app>.
 | First Vercel deployment: function in sin1 (`X-Vercel-Id: sin1::sin1`), 14/14 production checks, 0 CSP violations                                                                     | Done 2026-11-16                                            |
 | Production round trip: sign in on the live site → `/app` → profile from the API and database                                                                                         | Done 2026-11-16                                            |
 
-## Phase 2: Core money features — complete (2026-11-16), awaiting review
+## Phase 2: Core money features — complete and deployed (2026-11-16)
 
 Built on `main`, one commit per slice, each pushed to GitHub after tests, browser checks and a
-secret scan. **Not deployed:** Vercel Git deployments are paused for this phase (`b2bdb82`), so
-production still runs Phase 1.
+secret scan. Vercel Git deployments were paused while the phase was built (`b2bdb82`), approved
+by the owner, and resumed in `f0d1de8`, which deployed Phase 2 to production in about 90 seconds.
+
+**Production checks after the deploy (27/27):** the 14 Phase 1 checks (security headers, CSP,
+real Supabase Auth, routing, caching, no console errors) plus 13 for Phase 2: the function runs in
+`sin1`; `/api/transactions`, `/api/budgets`, `/api/overview`, `/api/accounts` and
+`/api/categories` are live and refuse requests without a valid token; the new pages are served
+with the CSP and send signed-out visitors to sign in; no CSP violations. The owner then signed in
+on the live site, completed onboarding, and the Overview loaded from the production API and
+database.
 
 | Slice                  | Commit    | What it adds                                                                                                                                 |
 | ---------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,8 +94,6 @@ balances, income/expense totals with transfers excluded, budget limits, spending
 
 ## Known follow-ups
 
-- Re-enable Vercel Git deployments (or deploy manually) once Phase 2 is approved; production then
-  picks up migration `0002`, which is already applied.
 - Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
 - Measure `/api/me` and `/api/overview` durations in production (Vercel logs) after the Phase 2 deploy.
 - Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime

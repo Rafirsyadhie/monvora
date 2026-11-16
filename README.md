@@ -4,9 +4,8 @@
 accounts, transactions, budgets, goals, debts, net worth and reports in one workspace.
 Default currency IDR; English UI.
 
-> Status: Phase 2 (core money features) complete on `main`, awaiting review. Production at
-> <https://monvora-web.vercel.app> still runs Phase 1 until Phase 2 is approved and deployed.
-> See [docs/progress.md](docs/progress.md).
+> Status: Phase 2 (core money features) complete and live at <https://monvora-web.vercel.app>.
+> Next: Phase 3. See [docs/progress.md](docs/progress.md).
 
 ## What works today
 
