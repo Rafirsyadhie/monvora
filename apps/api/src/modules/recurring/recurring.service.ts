@@ -31,14 +31,14 @@ function fieldError(path: string, message: string): never {
   throw new AppError('VALIDATION_ERROR', message, [{ path, message }]);
 }
 
-const scheduleOf = (r: repo.RuleRow): RecurrenceRule => ({
+export const scheduleOf = (r: repo.RuleRow): RecurrenceRule => ({
   frequency: r.frequency,
   interval: r.interval,
   startDate: r.startDate,
   endDate: r.endDate,
 });
 
-function labelOf(row: repo.JoinedRule) {
+export function labelOf(row: repo.JoinedRule) {
   return row.r.description || row.categoryName || 'Transfer';
 }
 

@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   ChartLine,
   ChartPie,
   CreditCard,
@@ -41,6 +42,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/budgets', label: 'Budgets', icon: ChartPie },
       { to: '/app/goals', label: 'Goals', icon: Target },
       { to: '/app/debts', label: 'Debts', icon: CreditCard },
+      { to: '/app/calendar', label: 'Calendar', icon: CalendarDays },
     ],
   },
   {

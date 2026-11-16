@@ -16,3 +16,4 @@ export * from './debt.js';
 export * from './goal.js';
 export * from './networth.js';
 export * from './analytics.js';
+export * from './calendar.js';
