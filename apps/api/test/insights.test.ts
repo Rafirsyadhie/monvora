@@ -93,7 +93,7 @@ describe('insights', () => {
 
     const spending = byRule(r, 'spending_change')[0] as Extract<
       InsightDto,
-      { rule: 'spending_change' }
+      { rule: 'spending_change' | 'income_drop' }
     >;
     // Oct 10.040.990 against (7.000.000 + 7.240.990 + 7.240.990) / 3.
     expect(spending).toMatchObject({
