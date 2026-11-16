@@ -1,4 +1,5 @@
 import {
+  ChartLine,
   ChartPie,
   CreditCard,
   Gauge,
@@ -44,6 +45,9 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: 'Insight',
-    items: [{ to: '/app/net-worth', label: 'Net worth', icon: Scale }],
+    items: [
+      { to: '/app/analytics', label: 'Analytics', icon: ChartLine },
+      { to: '/app/net-worth', label: 'Net worth', icon: Scale },
+    ],
   },
 ];

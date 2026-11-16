@@ -76,6 +76,13 @@ export const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: '/app/analytics',
+                    lazy: async () => ({
+                      Component: (await import('@/features/analytics/analytics-page'))
+                        .AnalyticsPage,
+                    }),
+                  },
+                  {
                     path: '/app/net-worth',
                     lazy: async () => ({
                       Component: (await import('@/features/networth/networth-page')).NetWorthPage,

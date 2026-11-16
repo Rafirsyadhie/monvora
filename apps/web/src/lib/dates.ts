@@ -38,3 +38,18 @@ export function formatRange(from: string, to: string, locale: string): string {
   const b = new Date(`${to}T00:00:00Z`);
   return formatter(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(a, b);
 }
+
+/** A 'YYYY-MM' month: "Nov", "Nov 2026" or "November 2026". */
+export function formatMonth(
+  month: string,
+  locale: string,
+  style: 'short' | 'shortYear' | 'long' = 'long',
+): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  const options: Record<typeof style, Intl.DateTimeFormatOptions> = {
+    short: { month: 'short' },
+    shortYear: { month: 'short', year: 'numeric' },
+    long: { month: 'long', year: 'numeric' },
+  };
+  return formatter(locale, options[style]).format(date);
+}

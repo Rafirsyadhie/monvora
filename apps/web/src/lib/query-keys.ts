@@ -24,6 +24,7 @@ export function invalidateFinance(queryClient: QueryClient) {
         'goals',
         'goal',
         'net-worth',
+        'analytics',
         'assets',
         'asset',
         'me',

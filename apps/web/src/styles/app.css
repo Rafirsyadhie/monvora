@@ -39,6 +39,10 @@
   --negative-ink: #ffffff;
   --scrim: rgb(26 25 22 / 0.4);
 
+  /* Chart series (two-series pairs validated for CVD, lightness, chroma and contrast). */
+  --chart-income: #0082a4;
+  --chart-expense: #ba6826;
+
   --elevation-overlay: 0 12px 32px -8px rgb(26 25 22 / 0.18), 0 2px 6px rgb(26 25 22 / 0.06);
 }
 
@@ -70,6 +74,9 @@
   --negative-ink: #1f0e09;
   --scrim: rgb(0 0 0 / 0.6);
 
+  --chart-income: #0b9db3;
+  --chart-expense: #cb7d34;
+
   --elevation-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 }
 
@@ -98,6 +105,8 @@
   --color-warning-mark: var(--warning-mark);
   --color-negative-ink: var(--negative-ink);
   --color-scrim: var(--scrim);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
 
   --radius-control: 6px;
   --radius-overlay: 10px;

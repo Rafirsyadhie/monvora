@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { niceTicks } from './networth-chart';
+import { niceTicks } from './scale';
 
-describe('net worth chart ticks', () => {
+describe('chart ticks', () => {
   it('rounds to clean steps that cover the data', () => {
     expect(niceTicks(10_000_000, 212_000_000)).toEqual([0, 50e6, 100e6, 150e6, 200e6, 250e6]);
     expect(niceTicks(1_514_000_000, 1_521_000_000)).toEqual([

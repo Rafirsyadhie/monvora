@@ -1,36 +1,13 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { CurrencyCode, NetWorthPointDto } from '@monvora/shared';
+import { clampLabelX, LABEL_CHAR_PX, niceTicks, visibleLabels } from '@/components/charts/scale';
+import { useWidth } from '@/components/charts/use-width';
 import { MoneyText } from '@/components/money/money-text';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
 const HEIGHT = 208;
 const MARGIN = { top: 12, right: 14, bottom: 26, left: 8 };
-const LABEL_CHAR_PX = 6.6; // 11px text, for collision checks
-
-/**
- * Clean round ticks (1, 2, 2.5, 5 × 10ⁿ) covering [min, max]: the smallest
- * such step that needs at most `target + 1` intervals.
- */
-export function niceTicks(min: number, max: number, target = 4): number[] {
-  if (min === max) {
-    const pad = Math.abs(min) * 0.1 || 1;
-    min -= pad;
-    max += pad;
-  }
-  const magnitude = 10 ** Math.floor(Math.log10((max - min) / target));
-  const eps = 1e-9;
-  for (const m of [1, 2, 2.5, 5, 10, 20, 25, 50]) {
-    const step = m * magnitude;
-    const from = Math.floor(min / step + eps);
-    const to = Math.ceil(max / step - eps);
-    if (to - from <= target + 1) {
-      return Array.from({ length: to - from + 1 }, (_, k) => (from + k) * step || 0);
-    }
-  }
-  return [min, max];
-}
-
 const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 /**
@@ -51,19 +28,8 @@ export function NetWorthChart({
   locale: string;
   dateLocale: string;
 }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [boxRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
-
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const measure = () => setWidth(box.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
 
   const values = points.map((p) => Number(p.net));
   const ticks = niceTicks(Math.min(...values), Math.max(...values));
@@ -84,17 +50,11 @@ export function NetWorthChart({
     points[i]!.date === today
       ? 'Today'
       : formatDate(points[i]!.date, dateLocale, 'month').split(' ')[0]!.slice(0, 3);
-  // Month labels from the right, skipping any that would touch the one after it.
-  const shown = new Set<number>();
-  let nextEdge = Infinity;
-  for (let i = points.length - 1; i >= 0; i -= 1) {
-    const w = label(i).length * LABEL_CHAR_PX;
-    const right = Math.min(x(i) + w / 2, width - 2);
-    if (right + 12 <= nextEdge) {
-      shown.add(i);
-      nextEdge = right - w;
-    }
-  }
+  const shown = visibleLabels(
+    points.map((_, i) => label(i)),
+    x,
+    width,
+  );
 
   const nearest = (clientX: number) => {
     const box = boxRef.current!.getBoundingClientRect();
@@ -178,7 +138,7 @@ export function NetWorthChart({
             shown.has(i) ? (
               <text
                 key={i}
-                x={Math.min(x(i), width - (label(i).length * LABEL_CHAR_PX) / 2 - 2)}
+                x={clampLabelX(x(i), label(i), width)}
                 y={HEIGHT - 6}
                 textAnchor="middle"
                 className="fill-ink-muted text-[11px]"
