@@ -20,6 +20,7 @@ describe('dashboard layout', () => {
         'accounts',
         'recent',
         'cash_flow',
+        'pace',
         'insights',
         'spending',
         'budgets',

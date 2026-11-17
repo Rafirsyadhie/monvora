@@ -63,14 +63,14 @@ test('dashboard: hide and reorder sections, saved per user, then reset', async (
   await page.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('dialog', { name: 'Customize your overview' });
   const sections = dialog.getByRole('list', { name: 'Sections' });
-  await expect(sections.getByRole('listitem')).toHaveCount(8);
-  await expect(dialog.getByRole('button', { name: 'Move Cash flow up' })).toBeDisabled();
+  await expect(sections.getByRole('listitem')).toHaveCount(9);
+  await expect(dialog.getByRole('button', { name: 'Move Key figures up' })).toBeDisabled();
   await sections.getByText('Where the money went', { exact: true }).click();
   await expect(sections.getByRole('checkbox', { name: /Where the money went/ })).not.toBeChecked();
   // Accounts to the top, by keyboard.
   const up = dialog.getByRole('button', { name: 'Move Accounts up' });
   await up.focus();
-  for (let i = 0; i < 7; i += 1) await page.keyboard.press('Enter');
+  for (let i = 0; i < 8; i += 1) await page.keyboard.press('Enter');
   await expect(up).toBeDisabled();
   await expect(sections.getByRole('listitem').first()).toContainText('Accounts');
   await dialog.getByRole('button', { name: 'Save layout' }).click();
@@ -95,11 +95,11 @@ test('dashboard: hide and reorder sections, saved per user, then reset', async (
   expect(me.preferences.dashboard.order[0]).toBe('accounts');
   expect(me.preferences.dashboard.hidden).toEqual(['spending']);
 
-  // Phones follow the order exactly: Accounts before Cash flow.
+  // Phones follow the order exactly: Accounts before the key figures.
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await headings(page);
   expect(mobile.findIndex((h) => h === 'Accounts')).toBeLessThan(
-    mobile.findIndex((h) => h.startsWith('Cash flow')),
+    mobile.findIndex((h) => h.startsWith('Key figures')),
   );
   await expectNoHorizontalOverflow(page);
 

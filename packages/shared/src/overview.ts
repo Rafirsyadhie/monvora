@@ -88,6 +88,33 @@ export interface UpcomingItem {
   kind: 'recurring' | 'debt';
 }
 
+/**
+ * Spending added up day by day, for this period and the one before (in full),
+ * so the two can be compared by day number. Base currency, transfers excluded.
+ */
+export interface SpendingPace {
+  /** Days in this period. */
+  days: number;
+  /** Total spent by the end of each day so far, day 1 first (empty before the period starts). */
+  current: string[];
+  /** The previous period, every day. */
+  previous: string[];
+  previousFrom: string;
+  previousTo: string;
+}
+
+/** Recurring expenses and debt payments due in the next 7 days, in the base currency. */
+export interface DueSoon {
+  total: string;
+  count: number;
+  /** Counted but not added: debts without a minimum payment, amounts without a rate. */
+  unpricedCount: number;
+  next: { date: string; label: string } | null;
+}
+
+/** Periods longer than this get no pace (a year is the longest preset). */
+export const MAX_PACE_DAYS = 400;
+
 export interface OverviewDto {
   period: OverviewPeriod;
   from: string;
@@ -127,6 +154,10 @@ export interface OverviewDto {
   hasTransactions: boolean;
   /** Recurring dates and debt payments due in the next 7 days, soonest first (at most 8). */
   upcoming: UpcomingItem[];
+  /** The total of what's due in those 7 days (all of it, not only the first 8). */
+  dueSoon: DueSoon;
+  /** Day-by-day spending against the previous period; null for very long custom ranges. */
+  pace: SpendingPace | null;
   /** Recurring dates waiting for "Confirm first". */
   pendingConfirmations: number;
   /** Active goals, soonest target first (at most 3). */

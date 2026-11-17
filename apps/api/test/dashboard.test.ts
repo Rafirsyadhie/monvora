@@ -37,11 +37,12 @@ describe('dashboard layout', () => {
       dashboard: { order, hidden: ['spending', 'goals'] },
     });
     expect(saved.status).toBe(200);
+    // Sections added later (the pace) follow the saved ones.
     expect((saved.body.data as MeResponse).preferences.dashboard).toEqual({
-      order,
+      order: [...order, 'pace'],
       hidden: ['spending', 'goals'],
     });
-    expect((await me(owner.api)).preferences.dashboard.order).toEqual(order);
+    expect((await me(owner.api)).preferences.dashboard.order).toEqual([...order, 'pace']);
     expect((await me(other.api)).preferences.dashboard.hidden).toEqual([]);
 
     // A partial order keeps the rest after it, in the default order.
@@ -52,6 +53,7 @@ describe('dashboard layout', () => {
       'goals',
       'accounts',
       'cash_flow',
+      'pace',
       'insights',
       'spending',
       'recent',
@@ -94,6 +96,7 @@ describe('dashboard layout', () => {
       order: [
         'recent',
         'cash_flow',
+        'pace',
         'insights',
         'spending',
         'budgets',

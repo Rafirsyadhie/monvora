@@ -166,4 +166,6 @@ export interface NetWorthSnapshot {
   rateDate: string | null;
   /** Since last month's end; null if nothing was recorded yet then. */
   change: NetWorthChange | null;
+  /** Month ends of the last year (from the first with records) and today, oldest first. */
+  trend: { date: string; net: string }[];
 }

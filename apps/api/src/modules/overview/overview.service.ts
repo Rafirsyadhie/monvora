@@ -1,14 +1,18 @@
-import { dec, nextDueDate, toScale } from '@monvora/finance';
+import { convertAmount, dec, nextDueDate, toScale } from '@monvora/finance';
 import {
   addDays,
   addMonths,
   daysBetween,
   endOfMonth,
   listTransactionsQuerySchema,
+  MAX_PACE_DAYS,
   presetRange,
   todayIn,
   type BudgetDto,
   type CategorySpending,
+  type CurrencyCode,
+  type DueSoon,
+  type SpendingPace,
   type OverviewDto,
   type OverviewPeriod,
   type OverviewQuery,
@@ -38,17 +42,12 @@ import * as repo from './overview.repository.js';
 const TOP_CATEGORIES = 6;
 const RECENT_COUNT = 6;
 
-/**
- * The comparison period: the one before, the same length. While the current
- * period is still running, only the same number of days is compared ("this
- * month so far" against "last month, same point").
- */
-export function previousRange(
+/** The period just before, in full: the previous week, month or year, or the same length. */
+export function previousPeriod(
   period: OverviewPeriod,
   from: string,
   to: string,
-  today: string,
-): { from: string; to: string; partial: boolean } {
+): { from: string; to: string } {
   let prev: { from: string; to: string };
   switch (period) {
     case 'week':
@@ -71,10 +70,89 @@ export function previousRange(
       break;
     }
   }
+  return prev;
+}
+
+/**
+ * The comparison period: the one before, the same length. While the current
+ * period is still running, only the same number of days is compared ("this
+ * month so far" against "last month, same point").
+ */
+export function previousRange(
+  period: OverviewPeriod,
+  from: string,
+  to: string,
+  today: string,
+): { from: string; to: string; partial: boolean } {
+  const prev = previousPeriod(period, from, to);
   const running = today >= from && today <= to;
   if (!running) return { ...prev, partial: false };
   const sameEnd = addDays(prev.from, daysBetween(from, today));
   return { from: prev.from, to: sameEnd < prev.to ? sameEnd : prev.to, partial: true };
+}
+
+/** Running totals from `from`, one per day for `days` days. */
+function cumulative(daily: Map<string, string>, from: string, days: number): string[] {
+  const out: string[] = [];
+  let sum = dec('0');
+  for (let i = 0; i < days; i += 1) {
+    const amount = daily.get(addDays(from, i));
+    if (amount) sum = sum.plus(amount);
+    out.push(toScale(sum));
+  }
+  return out;
+}
+
+/** Day-by-day spending for the period so far and the previous period in full. */
+export function spendingPace(
+  daily: Map<string, string>,
+  period: { from: string; to: string },
+  previous: { from: string; to: string },
+  today: string,
+): SpendingPace | null {
+  const days = daysBetween(period.from, period.to) + 1;
+  if (days > MAX_PACE_DAYS) return null;
+  const elapsed =
+    today < period.from ? 0 : today > period.to ? days : daysBetween(period.from, today) + 1;
+  return {
+    days,
+    current: cumulative(daily, period.from, elapsed),
+    previous: cumulative(daily, previous.from, daysBetween(previous.from, previous.to) + 1),
+    previousFrom: previous.from,
+    previousTo: previous.to,
+  };
+}
+
+/**
+ * What's due in the next 7 days: recurring expenses and debt payments (never
+ * income, never transfers between your own accounts), in the base currency.
+ */
+export async function dueSoonTotal(
+  rates: RateService,
+  items: UpcomingItem[],
+  currency: CurrencyCode,
+  today: string,
+): Promise<DueSoon> {
+  const due = items.filter((i) => i.kind === 'debt' || i.type === 'expense');
+  let total = dec('0');
+  let unpriced = 0;
+  for (const item of due) {
+    if (item.amount === null) {
+      unpriced += 1;
+    } else if (item.currency === currency) {
+      total = total.plus(item.amount);
+    } else {
+      const quote = await rates.quote(item.currency, currency, today);
+      if (quote) total = total.plus(convertAmount(item.amount, quote.rate));
+      else unpriced += 1;
+    }
+  }
+  return {
+    total: toScale(total),
+    count: due.length,
+    unpricedCount: unpriced,
+    next: due[0] ? { date: due[0].date, label: due[0].label } : null,
+  };
 }
 
 const SEVERITY: Record<BudgetDto['current']['status'], number> = {
@@ -99,7 +177,17 @@ export async function getOverview(
         ? { from: query.from!, to: query.to! }
         : presetRange(query.period, today, me.profile.weekStartsOn);
     const prev = previousRange(query.period, from, to, today);
+    const prevFull = previousPeriod(query.period, from, to);
     const base = listTransactionsQuerySchema.parse({});
+    const paceDays = daysBetween(from, to) + 1 <= MAX_PACE_DAYS;
+    const daily = paceDays
+      ? new Map(
+          (await repo.dailyExpenses(tx, auth.userId, prevFull.from, to)).map((d) => [
+            d.date,
+            d.amount,
+          ]),
+        )
+      : new Map<string, string>();
 
     const sums = await transactionsRepo.totals(tx, auth.userId, { ...base, from, to });
     const prevSums = await transactionsRepo.totals(tx, auth.userId, {
@@ -185,12 +273,15 @@ export async function getOverview(
       kind: 'recurring',
     }));
 
+    const upcomingAll = [...recurringItems, ...debtsDue].sort((a, b) =>
+      a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+    );
     return {
       netWorthInputs: await loadNetWorthInputs(tx, auth),
+      upcomingAll,
       goals,
-      upcoming: [...recurringItems, ...debtsDue]
-        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-        .slice(0, 8),
+      upcoming: upcomingAll.slice(0, 8),
+      pace: spendingPace(daily, { from, to }, prevFull, today),
       pendingConfirmations: open.filter((o) => o.status === 'pending').length,
       period: query.period,
       from,
@@ -237,7 +328,7 @@ export async function getOverview(
 
   // Balances in the base currency at today's ECB rate (may call Frankfurter, so
   // it runs after the database transaction).
-  const { netWorthInputs, ...overview } = loaded;
+  const { netWorthInputs, upcomingAll, ...overview } = loaded;
   const { accounts, rateDate } = await withBaseValues(
     rates,
     overview.currency,
@@ -247,6 +338,7 @@ export async function getOverview(
   return {
     ...overview,
     netWorth: await netWorthSnapshot(rates, netWorthInputs),
+    dueSoon: await dueSoonTotal(rates, upcomingAll, overview.currency, overview.today),
     goals: overview.goals.filter((g) => g.status === 'active').slice(0, 3),
     earmarks: await earmarkSummary(
       rates,

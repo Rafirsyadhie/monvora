@@ -5,6 +5,7 @@ import {
   DASHBOARD_WIDGET_INFO,
   OVERVIEW_PERIOD_LABELS,
   OVERVIEW_PERIODS,
+  addDays,
   daysBetween,
   isoDateSchema,
   type DashboardLayout,
@@ -14,17 +15,18 @@ import {
 } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
 import { BudgetMeter } from '@/components/money/budget-meter';
-import { CashFlowSummary } from '@/components/money/cash-flow';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, TextLink } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { DateField } from '@/components/ui/date-field';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { Select, SelectItem } from '@/components/ui/select';
-import { cardRowClass } from '@/components/ui/card-link';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
+import { PaceChart } from '@/components/charts/pace-chart';
+import { Sparkline } from '@/components/charts/sparkline';
 import { cn } from '@/lib/cn';
 import { formatDate, formatRange } from '@/lib/dates';
-import { signOf } from '@/lib/money';
+import { formatMoney, signOf } from '@/lib/money';
 import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
@@ -252,7 +254,8 @@ function OverviewBody({
 }
 
 const WIDGETS: Record<DashboardWidget, (data: OverviewDto) => React.ReactNode> = {
-  cash_flow: (data) => <StatementSection data={data} />,
+  cash_flow: (data) => <KeyFigures data={data} />,
+  pace: (data) => <PaceSection data={data} />,
   insights: () => <InsightsSummary />,
   spending: (data) => <SpendingSection data={data} />,
   recent: (data) => <RecentSection data={data} />,
@@ -263,9 +266,9 @@ const WIDGETS: Record<DashboardWidget, (data: OverviewDto) => React.ReactNode> =
 };
 
 /**
- * The sections in the person's order. Wide screens keep two columns (each
- * section in its own column, in that order); narrow screens follow the order
- * exactly. Budget alerts always come first: they're warnings, not a section.
+ * The sections in the person's order. Wide screens show the full-width
+ * sections first, then two columns (each section in its own column, in that
+ * order); narrow screens follow the order exactly. Budget alerts always come first: they're warnings, not a section.
  */
 function Dashboard({
   data,
@@ -278,7 +281,7 @@ function Dashboard({
 }) {
   const wide = useMediaQuery('(min-width: 1024px)');
   const visible = layout.order.filter((w) => !layout.hidden.includes(w));
-  const column = (c: 'main' | 'side') =>
+  const column = (c: 'top' | 'main' | 'side') =>
     visible.filter((w) => DASHBOARD_WIDGET_INFO[w].column === c);
   const render = (list: DashboardWidget[]) =>
     list.map((w) => <Fragment key={w}>{WIDGETS[w](data)}</Fragment>);
@@ -293,10 +296,15 @@ function Dashboard({
           </Button>
         </div>
       ) : wide ? (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
-          <div className="flex min-w-0 flex-col gap-10">{render(column('main'))}</div>
-          <div className="flex min-w-0 flex-col gap-10">{render(column('side'))}</div>
-        </div>
+        <>
+          {column('top').length > 0 && (
+            <div className="flex min-w-0 flex-col gap-10">{render(column('top'))}</div>
+          )}
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
+            <div className="flex min-w-0 flex-col gap-10">{render(column('main'))}</div>
+            <div className="flex min-w-0 flex-col gap-10">{render(column('side'))}</div>
+          </div>
+        </>
       ) : (
         <div className="flex min-w-0 flex-col gap-10">{render(visible)}</div>
       )}
@@ -320,16 +328,20 @@ function Dashboard({
 function SectionHeading({
   id,
   title,
+  detail,
   link,
 }: {
   id: string;
   title: string;
+  /** Muted text after the title, part of the heading (e.g. the date range). */
+  detail?: string;
   link?: { href: string; label: string };
 }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
+        {detail && <span className="font-normal text-ink-muted"> · {detail}</span>}
       </h2>
       {link && (
         <TextLink href={link.href} className="text-[13px]">
@@ -411,65 +423,224 @@ const PREVIOUS_NAME: Record<OverviewPeriod, string> = {
   custom: 'the period before',
 };
 
-function Comparison({ data }: { data: OverviewDto }) {
-  const fmt = useFormat();
+/** "Rp 634 rb less than at this point last month" (or level, or nothing to compare). */
+function spentComparison(data: OverviewDto, money: (amount: string) => string) {
   const { previous, statement } = data;
   if (signOf(previous.expenses) === 0 && signOf(statement.expenses) === 0) return null;
   const reference =
     data.period === 'custom'
       ? `the ${daysBetween(previous.from, previous.to) + 1} days before`
       : PREVIOUS_NAME[data.period];
-  const when = previous.partial ? `at the same point ${reference}` : reference;
+  const when = previous.partial ? `this point ${reference}` : reference;
   const change = previous.expensesChange;
-  if (signOf(change) === 0) {
-    return <p className="text-[13px] text-ink-muted">Spending is level with {when}.</p>;
-  }
+  if (signOf(change) === 0) return `Level with ${when}`;
+  return `${money(change.replace(/^-/, ''))} ${change.startsWith('-') ? 'less' : 'more'} than ${when}`;
+}
+
+/**
+ * One figure in the band: a label that opens the details, the amount, and a
+ * line of context. Hairlines between figures, no cards (Ledger Ink).
+ */
+function Figure({
+  index,
+  label,
+  href,
+  children,
+  note,
+}: {
+  index: number;
+  label: string;
+  href: string;
+  children: React.ReactNode;
+  note: React.ReactNode;
+}) {
   return (
-    <p className="text-[13px] text-ink-muted">
-      {previous.partial ? 'So far you’ve spent' : 'You spent'}{' '}
-      <MoneyText
-        amount={change.replace(/^-/, '')}
-        currency={data.currency}
-        locale={fmt.locale}
-        className="font-medium text-ink"
-      />{' '}
-      {change.startsWith('-') ? 'less' : 'more'} than {when}.
-    </p>
+    <div
+      className={cn(
+        cardRowClass,
+        'mx-0 flex min-w-0 flex-col gap-1 rounded-none px-3 py-4 sm:px-4',
+        index % 2 === 1 && 'border-l border-line',
+        index >= 2 && 'border-t border-line lg:border-t-0',
+        index === 2 && 'lg:border-l',
+      )}
+    >
+      <dt>
+        <CardLink to={href} className="text-[13px] text-ink-muted">
+          {label}
+        </CardLink>
+      </dt>
+      <dd className="text-xl font-semibold tracking-tight sm:text-2xl">{children}</dd>
+      <dd className="min-h-5 text-xs text-ink-muted">{note}</dd>
+    </div>
   );
 }
 
-function StatementSection({ data }: { data: OverviewDto }) {
+function KeyFigures({ data }: { data: OverviewDto }) {
   const fmt = useFormat();
   const s = data.statement;
+  const money = { currency: data.currency, locale: fmt.locale };
+  const compact = (amount: string) =>
+    formatMoney(amount, data.currency, { locale: fmt.locale, compact: true }).text;
+  const overspent = s.net.startsWith('-');
+  const nw = data.netWorth;
+  const due = data.dueSoon;
+  const extra = due.count - (due.next ? 1 : 0);
   return (
-    <section aria-labelledby="overview-cash-flow">
+    <section aria-labelledby="overview-key-figures">
       <SectionHeading
-        id="overview-cash-flow"
-        title={`Cash flow · ${formatRange(data.from, data.to, fmt.dateLocale)}`}
+        id="overview-key-figures"
+        title="Key figures"
+        detail={formatRange(data.from, data.to, fmt.dateLocale)}
         link={{ href: transactionsHref(data), label: 'See transactions' }}
       />
-      <CashFlowSummary
-        income={s.income}
-        expenses={s.expenses}
-        net={s.net}
-        currency={data.currency}
-        locale={fmt.locale}
-        className="border-t border-line-strong pt-2"
-      />
-      <div className="mt-3 flex flex-col gap-1">
-        <Comparison data={data} />
-        <p className="text-xs text-ink-muted">
-          {s.transactionCount} {s.transactionCount === 1 ? 'transaction' : 'transactions'}
-          {s.transferCount > 0 && (
+      <dl className="grid grid-cols-2 border-y border-line-strong lg:grid-cols-4">
+        <Figure
+          index={0}
+          label={overspent ? 'Overspent' : 'Left over'}
+          href={transactionsHref(data)}
+          note={
             <>
-              {' '}
-              · {s.transferCount} {s.transferCount === 1 ? 'transfer' : 'transfers'} between your
-              accounts, not counted
+              {signOf(s.income) > 0 ? `+${compact(s.income)}` : compact('0')} in ·{' '}
+              {compact(s.expenses)} out
             </>
+          }
+        >
+          <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
+        </Figure>
+        <Figure
+          index={1}
+          label="Spent"
+          href={transactionsHref(data, { type: 'expense' })}
+          note={spentComparison(data, compact)}
+        >
+          <MoneyText amount={s.expenses} {...money} />
+        </Figure>
+        <Figure
+          index={2}
+          label="Net worth"
+          href="/app/net-worth"
+          note={
+            <span className="flex flex-wrap items-center gap-x-2">
+              <Sparkline values={nw.trend.map((p) => Number(p.net))} width={64} height={18} />
+              {nw.change && (
+                <span>
+                  {nw.change.amount.startsWith('-') ? '' : '+'}
+                  {compact(nw.change.amount)} since{' '}
+                  {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+                </span>
+              )}
+            </span>
+          }
+        >
+          <MoneyText amount={nw.net} {...money} />
+        </Figure>
+        <Figure
+          index={3}
+          label="Due in 7 days"
+          href="/app/calendar"
+          note={
+            due.next ? (
+              <span className="line-clamp-2">
+                {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
+                {extra > 0 && ` · ${extra} more`}
+                {due.unpricedCount === due.count && ' · no amount set'}
+              </span>
+            ) : (
+              'Nothing due this week'
+            )
+          }
+        >
+          {/* Rp 0 would hide a payment whose amount isn't known. */}
+          {due.count > 0 && due.unpricedCount === due.count ? (
+            <span>{due.count} due</span>
+          ) : (
+            <MoneyText amount={due.total} {...money} />
           )}
-          {s.unconvertedCount > 0 && <> · {s.unconvertedCount} without a conversion, left out</>}
-        </p>
-      </div>
+        </Figure>
+      </dl>
+      <p className="mt-2 text-xs text-ink-muted">
+        {s.transactionCount} {s.transactionCount === 1 ? 'transaction' : 'transactions'}
+        {s.transferCount > 0 && (
+          <>
+            {' '}
+            · {s.transferCount} {s.transferCount === 1 ? 'transfer' : 'transfers'} between your
+            accounts, not counted
+          </>
+        )}
+        {s.unconvertedCount > 0 && <> · {s.unconvertedCount} without a conversion, left out</>}
+        {due.unpricedCount > 0 && (
+          <> · {due.unpricedCount} due without an amount, not in the total</>
+        )}
+      </p>
+    </section>
+  );
+}
+
+const PERIOD_NAME: Record<OverviewPeriod, string> = {
+  week: 'this week',
+  month: 'this month',
+  last_month: 'last month',
+  year: 'this year',
+  custom: 'this period',
+};
+
+/** Spending by day against the period before: the headline in words, then the chart. */
+function PaceSection({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const pace = data.pace;
+  const day = (from: string, i: number) => formatDate(addDays(from, i), fmt.dateLocale, 'day');
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  let body: React.ReactNode;
+  if (!pace) {
+    body = <p className="text-[13px] text-ink-muted">Not shown for ranges over 400 days.</p>;
+  } else if ([...pace.current, ...pace.previous].every((v) => signOf(v) === 0)) {
+    body = (
+      <p className="text-[13px] text-ink-muted">
+        No spending recorded {PERIOD_NAME[data.period]} or {PREVIOUS_NAME[data.period]} yet.
+      </p>
+    );
+  } else {
+    const last = pace.current.length - 1;
+    const then = pace.previous[Math.min(Math.max(last, 0), pace.previous.length - 1)]!;
+    const money = {
+      currency: data.currency,
+      locale: fmt.locale,
+      className: 'font-medium text-ink',
+    };
+    body = (
+      <>
+        {last >= 0 && (
+          <p className="mb-3 text-[13px] text-ink-muted">
+            By {day(data.from, last)}: <MoneyText amount={pace.current[last]!} {...money} /> spent.
+            By the same day {PREVIOUS_NAME[data.period]}: <MoneyText amount={then} {...money} />.
+          </p>
+        )}
+        <PaceChart
+          label={`Spending ${PERIOD_NAME[data.period]} against ${PREVIOUS_NAME[data.period]}, by day`}
+          days={pace.days}
+          current={{
+            values: pace.current,
+            label: capital(PERIOD_NAME[data.period]),
+            dateOf: (i) => day(data.from, i),
+          }}
+          previous={{
+            values: pace.previous,
+            label: capital(PREVIOUS_NAME[data.period]),
+            dateOf: (i) => day(pace.previousFrom, i),
+          }}
+          dayLabel={(i) =>
+            formatDate(addDays(data.from, i), fmt.dateLocale, 'short').replace(/ \d{4}$/, '')
+          }
+          currency={data.currency}
+          locale={fmt.locale}
+        />
+      </>
+    );
+  }
+  return (
+    <section aria-labelledby="overview-pace">
+      <SectionHeading id="overview-pace" title="Spending pace" />
+      <div className="border-t border-line-strong pt-3">{body}</div>
     </section>
   );
 }

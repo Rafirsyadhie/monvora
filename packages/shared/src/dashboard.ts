@@ -3,6 +3,7 @@ import { z } from 'zod';
 /** The Overview's sections, in their default order. */
 export const DASHBOARD_WIDGETS = [
   'cash_flow',
+  'pace',
   'insights',
   'spending',
   'recent',
@@ -15,12 +16,19 @@ export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
 
 export const DASHBOARD_WIDGET_INFO: Record<
   DashboardWidget,
-  { label: string; description: string; column: 'main' | 'side' }
+  /** `top` spans the page above the two columns; `main` is the wide column, `side` the narrow. */
+  { label: string; description: string; column: 'top' | 'main' | 'side' }
 > = {
+  // The id predates the key figures; kept so saved layouts and exports stay valid.
   cash_flow: {
-    label: 'Cash flow',
-    description: 'Money in, money out and what’s left',
-    column: 'main',
+    label: 'Key figures',
+    description: 'What’s left, spending, net worth and what’s due this week',
+    column: 'top',
+  },
+  pace: {
+    label: 'Spending pace',
+    description: 'Spending day by day against the period before',
+    column: 'top',
   },
   insights: { label: 'Insights', description: 'What stands out in your records', column: 'main' },
   spending: { label: 'Where the money went', description: 'Spending by category', column: 'main' },

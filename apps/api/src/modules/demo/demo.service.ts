@@ -162,7 +162,11 @@ async function seed(db: AppDatabase, rates: RateService, auth: AuthContext, plan
     );
   }
 
-  await saveTerms(db, auth, ids.card, { interestRate: '26.5', dueDay: 20 });
+  await saveTerms(db, auth, ids.card, {
+    interestRate: '26.5',
+    minimumPayment: '500000',
+    dueDay: 20,
+  });
   await saveTerms(db, auth, ids.loan, {
     interestRate: String(LOAN_RATE_PERCENT),
     minimumPayment: '1100000',

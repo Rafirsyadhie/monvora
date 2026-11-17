@@ -96,7 +96,9 @@ function CustomizeForm({
                   <span className="block truncate text-xs text-ink-muted">{info.description}</span>
                 </span>
               </Checkbox>
-              <Tag className="max-sm:hidden">{info.column === 'main' ? 'Wide' : 'Narrow'}</Tag>
+              <Tag className="max-sm:hidden">
+                {info.column === 'top' ? 'Full width' : info.column === 'main' ? 'Wide' : 'Narrow'}
+              </Tag>
               <Button
                 variant="ghost"
                 size="sm"

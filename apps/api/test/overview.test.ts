@@ -276,3 +276,136 @@ describe('overview', () => {
     expect((await ctx.as({ ...b.user, token: 'nope' }).get('/api/overview')).status).toBe(401);
   });
 });
+
+describe('spending pace, what is due soon and the net worth trend', () => {
+  const post = async (api: Api, body: Record<string, unknown>) => {
+    const res = await api.post('/api/transactions', body);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    return res.body.data as { id: string };
+  };
+
+  it('adds spending up day by day for this month so far and all of last month', async () => {
+    const { user, accountId, api } = await ctx.onboardedUser();
+    const food = await categoryId(user.userId, 'groceries');
+    const savings = (await api.post('/api/accounts', { name: 'Savings', kind: 'savings' })).body
+      .data.id as string;
+    const spend = (amount: string, occurredOn: string) =>
+      post(api, { type: 'expense', accountId, categoryId: food, amount, occurredOn });
+    await spend('100000', '2026-10-01');
+    await spend('50000', '2026-10-31');
+    await spend('20000', '2026-11-01');
+    await spend('30000', '2026-11-01');
+    await spend('15000.5', '2026-11-16');
+    await spend('99000', '2026-11-17'); // tomorrow: not part of "so far"
+    // Transfers are never spending.
+    await post(api, {
+      type: 'transfer',
+      accountId,
+      counterAccountId: savings,
+      amount: '400000',
+      occurredOn: '2026-11-02',
+    });
+
+    const o = await overview(api);
+    expect(o.pace).not.toBeNull();
+    const pace = o.pace!;
+    expect(pace.days).toBe(30);
+    expect(pace.current).toHaveLength(16); // 1–16 November
+    expect(pace.current[0]).toBe('50000.0000');
+    expect(pace.current[14]).toBe('50000.0000');
+    expect(pace.current[15]).toBe('65000.5000');
+    expect(pace.previous).toHaveLength(31); // all of October
+    expect(pace.previous[0]).toBe('100000.0000');
+    expect(pace.previous[30]).toBe('150000.0000');
+    expect([pace.previousFrom, pace.previousTo]).toEqual(['2026-10-01', '2026-10-31']);
+    // The headline comparison still uses the same point last month.
+    expect(o.previous.expenses).toBe('100000.0000');
+
+    const last = await overview(api, '?period=last_month');
+    expect(last.pace!.current).toHaveLength(31);
+    expect(last.pace!.previous).toHaveLength(30); // September
+    const long = await overview(api, '?period=custom&from=2025-01-01&to=2026-11-16');
+    expect(long.pace).toBeNull();
+  });
+
+  it('totals recurring expenses and debt payments due within a week, never income or transfers', async () => {
+    const { user, accountId, api } = await ctx.onboardedUser();
+    const rule = async (body: Record<string, unknown>) => {
+      const res = await api.post('/api/recurring', {
+        frequency: 'monthly',
+        interval: 1,
+        confirmFirst: false,
+        ...body,
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+    };
+    const savings = (await api.post('/api/accounts', { name: 'Savings', kind: 'savings' })).body
+      .data.id as string;
+    await rule({
+      type: 'expense',
+      accountId,
+      categoryId: await categoryId(user.userId, 'housing'),
+      amount: '3200000',
+      startDate: '2026-11-18',
+      description: 'Rent',
+    });
+    await rule({
+      type: 'income',
+      accountId,
+      categoryId: await categoryId(user.userId, 'salary'),
+      amount: '15000000',
+      startDate: '2026-11-20',
+    });
+    await rule({
+      type: 'transfer',
+      accountId,
+      counterAccountId: savings,
+      amount: '2000000',
+      startDate: '2026-11-19',
+    });
+    await rule({
+      type: 'expense',
+      accountId,
+      categoryId: await categoryId(user.userId, 'utilities'),
+      amount: '400000',
+      startDate: '2026-11-30', // later than a week: not due soon
+    });
+    const card = (
+      await api.post('/api/accounts', {
+        name: 'Card',
+        kind: 'credit_card',
+        openingBalance: '-1000000',
+      })
+    ).body.data.id as string;
+    expect(
+      (await api.put(`/api/debts/${card}/terms`, { minimumPayment: '150000', dueDay: 20 })).status,
+    ).toBe(200);
+
+    const o = await overview(api);
+    expect(o.dueSoon).toEqual({
+      total: '3350000.0000',
+      count: 2,
+      unpricedCount: 0,
+      next: { date: '2026-11-18', label: 'Rent' },
+    });
+  });
+
+  it('draws a year of month-end net worth, from the first month with records', async () => {
+    const { api } = await ctx.onboardedUser({
+      firstAccount: {
+        name: 'BCA Payroll',
+        kind: 'bank',
+        openingBalance: '1000000',
+        openingDate: '2026-08-10',
+      },
+    });
+    const o = await overview(api);
+    expect(o.netWorth.trend.map((p) => p.date)).toEqual([
+      '2026-08-31',
+      '2026-09-30',
+      '2026-10-31',
+      '2026-11-16',
+    ]);
+    expect(o.netWorth.trend.every((p) => p.net === '1000000.0000')).toBe(true);
+  });
+});

@@ -148,7 +148,13 @@ describe('net worth: estimated assets', () => {
       rateDate: null,
       // Only the scooter (18M) was recorded at the end of October.
       change: { amount: '1496000000.0000', from: '2026-10-31' },
+      trend: expect.any(Array),
     });
+    // The trend ends with last month's end and today, matching the change above.
+    expect(overview.netWorth.trend.slice(-2)).toEqual([
+      { date: '2026-10-31', net: '18000000.0000' },
+      { date: overview.today, net: '1514000000.0000' },
+    ]);
   });
 
   it('builds a monthly history from the ledger and each date’s estimate', async () => {

@@ -278,6 +278,25 @@ stored session first, with a browser test, and every check was rerun on that bui
 | `apps/web` (+ landing figures)                               | 100                                   |
 | Playwright (`e2e/`) (+ landing, demo, axe, keyboard, reflow) | 96, desktop and phone, light and dark |
 
+## Overview redesign — built, awaiting review (2026-11-17)
+
+Requested after the Phase 5 release (option A of three proposals): built on the branch
+`feat/overview-statement`, so production is unchanged until the owner approves and it is merged.
+
+- **Key figures** across the top: left over (or overspent) with money in and out, spent against
+  the same point of the previous period, net worth with a sparkline of the last year's month ends
+  and the change since last month's end, and the total due in the next 7 days (recurring
+  expenses and minimum debt payments; a payment without an amount is counted, never shown as
+  Rp 0). Each figure opens its details.
+- **Spending pace:** spending added up day by day for the period so far against the period
+  before, with the headline in words, a crosshair readout on hover and the arrow keys, and the
+  previous period dashed in a neutral validated against the spending color (light and dark).
+- **Insights** on one line each; the working stays on the Insights page.
+- The API adds `pace`, `dueSoon` and `netWorth.trend` to `GET /overview` (decimal maths on the
+  server, transfers excluded). The `cash_flow` section id is kept for the key figures, so saved
+  layouts and exports stay valid; the new `pace` section joins saved layouts after the others.
+- The demo's credit card has a minimum payment, so its due date shows an amount.
+
 ## Later phases
 
 None planned yet; see the follow-ups below.

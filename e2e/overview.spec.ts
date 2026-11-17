@@ -5,6 +5,7 @@ import {
   defaultOnboarding,
   expect,
   expectNoHorizontalOverflow,
+  sessionFor,
   shot,
   signInDirect,
   test,
@@ -121,8 +122,8 @@ test('overview: first run guides to the first transaction, then shows the statem
   await expect(page.getByText('Expense added.')).toBeVisible();
 
   await expect(start).toHaveCount(0);
-  const flow = page.getByRole('region', { name: /^Cash flow/ });
-  await expect(flow).toContainText('−Rp 85.000');
+  const figures = page.getByRole('region', { name: /^Key figures/ });
+  await expect(figures).toContainText('SpentRp 85.000');
   await expect(page.getByRole('region', { name: 'Where the money went' })).toContainText(
     'Eating out',
   );
@@ -140,13 +141,15 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   await signInDirect(page, s.account);
   await page.goto('/app');
 
-  // Statement: transfers excluded; income green with +, spending ink with −.
-  const flow = page.getByRole('region', { name: /^Cash flow/ });
-  await expect(flow.getByText('+Rp 12.450.000')).toHaveClass(/text-positive/);
-  await expect(flow).toContainText('−Rp 6.260.500');
-  await expect(flow).toContainText('Left over');
-  await expect(flow).toContainText('Rp 6.189.500');
-  await expect(flow).toContainText('1 transfer between your accounts, not counted');
+  // Key figures: what's left and what's spent, transfers excluded.
+  const figures = page.getByRole('region', { name: /^Key figures/ });
+  await expect(figures).toContainText('Left overRp 6.189.500');
+  await expect(figures).toContainText('SpentRp 6.260.500');
+  await expect(figures).toContainText('1 transfer between your accounts, not counted');
+  await expect(figures.getByRole('link', { name: 'Net worth' })).toHaveAttribute(
+    'href',
+    '/app/net-worth',
+  );
 
   // Categories, largest first, linking to the filtered ledger.
   const spending = page.getByRole('region', { name: 'Where the money went' });
@@ -179,8 +182,8 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   // Last month: a different statement.
   await page.getByRole('radio', { name: 'Last month' }).click();
   await expect(page).toHaveURL(/period=last_month/);
-  await expect(flow).toContainText('−Rp 2.750.000');
-  await expect(flow).toContainText('Overspent');
+  await expect(figures).toContainText('SpentRp 2.750.000');
+  await expect(figures.getByRole('link', { name: 'Overspent' })).toBeVisible();
 
   // Custom range: dates appear and drive the URL.
   await page.getByRole('radio', { name: 'Custom' }).click();
@@ -188,7 +191,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   await expect(page.getByText('From', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'This month' }).click();
   await expect(page).not.toHaveURL(/period=/);
-  await expect(flow).toContainText('−Rp 6.260.500');
+  await expect(figures).toContainText('SpentRp 6.260.500');
 });
 
 test('overview: loading and error states recover', async ({ page, supabase }) => {
@@ -242,3 +245,53 @@ for (const [name, viewport, scheme] of [
     await context.close();
   });
 }
+
+test('overview: key figures and the spending pace, readable by keyboard', async ({
+  page,
+  supabase,
+  browser,
+}) => {
+  const demo = await supabase.createDemoAccount();
+  await signInDirect(page, demo);
+  await page.goto('/app');
+
+  const figures = page.getByRole('region', { name: /^Key figures/ });
+  for (const label of ['Left over', 'Spent', 'Net worth', 'Due in 7 days']) {
+    await expect(figures.getByRole('link', { name: label, exact: true })).toBeVisible();
+  }
+  await expect(figures).toContainText(/than this point last month/);
+
+  const pace = page.getByRole('region', { name: 'Spending pace' });
+  await expect(pace).toContainText('By the same day last month');
+  const chart = pace.getByRole('group', {
+    name: /Spending this month against last month, by day/,
+  });
+  await chart.focus();
+  const readout = pace.getByRole('status');
+  await expect(readout).toContainText(/Day \d+/);
+  await expect(readout).toContainText('This month');
+  await page.keyboard.press('Home');
+  await expect(readout).toContainText('Day 1');
+  await page.keyboard.press('End');
+  await expect(readout).toContainText('Day 30');
+  await shot(page, 'overview-statement-desktop-light');
+
+  const context = await browser.newContext({
+    baseURL: E2E.webOrigin,
+    viewport: { width: 375, height: 812 },
+    colorScheme: 'dark',
+    isMobile: true,
+    hasTouch: true,
+  });
+  const phone = await context.newPage();
+  await phone.addInitScript(
+    (value) => localStorage.setItem('monvora.auth', value),
+    JSON.stringify(await sessionFor(demo)),
+  );
+  await phone.goto('/app');
+  await expect(phone.getByRole('region', { name: 'Spending pace' })).toBeVisible();
+  await expectNoHorizontalOverflow(phone);
+  await shot(phone, 'overview-statement-phone-dark');
+  await phone.screenshot({ path: 'e2e/.output/screens/overview-statement-phone-dark-top.png' });
+  await context.close();
+});

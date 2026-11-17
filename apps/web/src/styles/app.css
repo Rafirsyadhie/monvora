@@ -42,6 +42,8 @@
   /* Chart series (two-series pairs validated for CVD, lightness, chroma and contrast). */
   --chart-income: #0082a4;
   --chart-expense: #ba6826;
+  /* The period before, as a neutral reference beside a series (validated with --chart-expense). */
+  --chart-previous: #5a564f;
 
   --elevation-overlay: 0 12px 32px -8px rgb(26 25 22 / 0.18), 0 2px 6px rgb(26 25 22 / 0.06);
 }
@@ -76,6 +78,7 @@
 
   --chart-income: #0b9db3;
   --chart-expense: #cb7d34;
+  --chart-previous: #716d65;
 
   --elevation-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
 }
@@ -156,6 +159,7 @@
   --color-scrim: var(--scrim);
   --color-chart-income: var(--chart-income);
   --color-chart-expense: var(--chart-expense);
+  --color-chart-previous: var(--chart-previous);
 
   --radius-control: 6px;
   --radius-overlay: 10px;

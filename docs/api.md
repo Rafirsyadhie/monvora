@@ -258,8 +258,16 @@ Entries dated after today count from today, so today's figure matches the accoun
 - `accounts`: `summary` (account assets, liabilities and net, in the base currency) and the
   active accounts.
 - `netWorth`: accounts plus estimated assets minus what's owed (`inAccounts`, `estimated`,
-  `estimateCount`, `liabilities`, `net`) and the change since last month's end.
-- `upcoming`: recurring dates and debt payments due in the next 7 days; `pendingConfirmations`.
+  `estimateCount`, `liabilities`, `net`), the change since last month's end, and `trend`: net
+  worth at the last 12 month ends (from the first month with records) and today.
+- `upcoming`: recurring dates and debt payments due in the next 7 days (at most 8);
+  `pendingConfirmations`.
+- `dueSoon`: the total of recurring expenses and debt payments (minimum payments) due in those
+  7 days in the base currency, with `count`, `unpricedCount` (no amount or no rate: counted, not
+  added) and the `next` one. Income and transfers between your own accounts are left out.
+- `pace`: spending added up day by day, `current` for this period so far and `previous` for the
+  period before in full (`previousFrom`, `previousTo`), compared by day number; transfers
+  excluded. `null` for ranges over 400 days.
 - `goals` (up to three active) and `earmarks`.
 - `recent`: the latest six transactions up to today.
 - `hasTransactions`: whether anything was ever recorded (drives first-run guidance).

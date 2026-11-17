@@ -416,13 +416,15 @@ function changeSince(now: NetWorthPoint, then: NetWorthPoint | undefined, since:
   return { amount: toScale(dec(now.net).minus(then.net)), from: then.date };
 }
 
-/** Today's totals and the change since last month's end, for the Overview. */
+/** Today's totals, the change since last month's end and a year's trend, for the Overview. */
 export async function netWorthSnapshot(
   rates: RateService,
   inputs: NetWorthInputs,
 ): Promise<NetWorthSnapshot> {
-  const lastMonthEnd = endOfMonth(addMonths(startOfMonth(inputs.today), -1));
-  const [then, now] = await seriesFor(rates, inputs, [lastMonthEnd, inputs.today]);
+  // The last 12 month ends and today; the 12th is last month's end.
+  const points = await seriesFor(rates, inputs, historyDates(inputs.today));
+  const then = points.at(-2);
+  const now = points.at(-1);
   const { estimated, rateDate } = await estimatesToday(rates, inputs);
   return {
     currency: inputs.base,
@@ -435,6 +437,12 @@ export async function netWorthSnapshot(
     unconvertedCount: now!.missingRates,
     rateDate,
     change: changeSince(now!, then, inputs.since),
+    // Month ends before anything was recorded would only draw a flat line at zero.
+    trend: points
+      .filter(
+        (p, i) => i === points.length - 1 || (inputs.since !== null && p.date >= inputs.since),
+      )
+      .map((p) => ({ date: p.date, net: p.net })),
   };
 }
 

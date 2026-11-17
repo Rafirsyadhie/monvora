@@ -80,9 +80,13 @@ test('insights: explainable findings, on the Overview and their own page', async
   await signInDirect(page, account);
   await page.goto('/app');
   const summary = page.getByRole('region', { name: 'Insights' });
-  await expect(summary.getByRole('article').first()).toContainText(
+  // One line per insight on the Overview; the title opens the full working.
+  await expect(summary.getByRole('listitem').first()).toContainText(
     `You spent 40% more in ${monthName(1)}`,
   );
+  await expect(
+    summary.getByRole('link', { name: `You spent 40% more in ${monthName(1)}` }),
+  ).toHaveAttribute('href', '/app/insights');
   await summary.getByRole('link', { name: 'All insights' }).click();
   await expect(page).toHaveURL(/\/app\/insights$/);
 

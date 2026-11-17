@@ -56,3 +56,22 @@ export async function hasTransactions(tx: AppTransaction, userId: string): Promi
     .limit(1);
   return Boolean(row);
 }
+
+/** Converted expense totals per day between two dates (days without spending are absent). */
+export async function dailyExpenses(tx: AppTransaction, userId: string, from: string, to: string) {
+  return tx
+    .select({
+      date: transactions.occurredOn,
+      amount: sql<string>`sum(${transactions.baseAmount})::numeric(19,4)::text`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.type, 'expense'),
+        isNotNull(transactions.baseAmount),
+        sql`${transactions.occurredOn} between ${from} and ${to}`,
+      ),
+    )
+    .groupBy(transactions.occurredOn);
+}

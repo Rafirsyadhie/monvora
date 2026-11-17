@@ -1,7 +1,15 @@
-import { CircleCheck, Lightbulb, RotateCw, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+  ChevronRight,
+  CircleCheck,
+  Lightbulb,
+  RotateCw,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link } from 'react-router';
 import type { InsightDto, InsightsDto, InsightTone } from '@monvora/shared';
 import { Button, TextLink } from '@/components/ui/button';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
 import { useFormat } from '../me/api';
@@ -166,6 +174,30 @@ export function InsightCard({
   );
 }
 
+/** One insight on one line; the full working is on the Insights page. */
+function InsightLine({ insight, data }: { insight: InsightDto; data: InsightsDto }) {
+  const fmt = useFormat();
+  const text = describeInsight(insight, data.currency, fmt.locale, fmt.dateLocale);
+  const tone = TONES[insight.tone];
+  return (
+    <li className="border-b border-line">
+      <div className={cn(cardRowClass, 'flex items-center gap-3 py-2.5')}>
+        <tone.icon aria-hidden className={cn('size-4 shrink-0', tone.color)} strokeWidth={2} />
+        <span className="min-w-0 flex-1">
+          <CardLink to="/app/insights" className="block truncate font-medium text-ink">
+            {text.title}
+          </CardLink>
+          <span className="block truncate text-xs text-ink-muted">{text.detail}</span>
+        </span>
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5"
+        />
+      </div>
+    </li>
+  );
+}
+
 /** The top few insights, for the Overview. */
 export function InsightsSummary({ limit = 3 }: { limit?: number }) {
   const insights = useInsights();
@@ -184,11 +216,9 @@ export function InsightsSummary({ limit = 3 }: { limit?: number }) {
           All insights
         </Link>
       </div>
-      <ul className="flex flex-col gap-2" aria-label="Top insights">
+      <ul className="border-t border-line-strong" aria-label="Top insights">
         {data.insights.slice(0, limit).map((i) => (
-          <li key={i.id}>
-            <InsightCard insight={i} data={data} compact />
-          </li>
+          <InsightLine key={i.id} insight={i} data={data} />
         ))}
       </ul>
     </section>

@@ -43,8 +43,9 @@ Default currency IDR; English UI.
 - **Import and export:** bank CSV import with column mapping, saved profiles per bank, a preview
   with duplicate detection and all-or-nothing confirmation (and undo); transactions as CSV and
   everything as a versioned JSON backup.
-- **Overview:** money in, money out and left over for any period, a comparison with the period
-  before, insights, where the money went, budget alerts, what's coming up, goals, net worth and
+- **Overview:** key figures for any period (left over, spent against the same point before, net
+  worth with a year's trend, what's due in 7 days), spending pace day by day against the period
+  before, insights, where the money went, budget alerts, what's coming up, goals, accounts and
   recent transactions; sections can be hidden and reordered.
 - **Accessible and light:** every page passes automated WCAG 2.2 AA checks (axe) in light and
   dark, on desktop and phones, works with the keyboard alone and reflows at 320 px. The landing
