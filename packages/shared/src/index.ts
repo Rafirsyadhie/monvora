@@ -3,6 +3,7 @@ export * from './api.js';
 export * from './category.js';
 export * from './currency.js';
 export * from './dates.js';
+export * from './date-schema.js';
 export * from './enums.js';
 export * from './money.js';
 export * from './onboarding.js';

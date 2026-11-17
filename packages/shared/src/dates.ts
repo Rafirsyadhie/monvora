@@ -1,10 +1,7 @@
-import { z } from 'zod';
-
 /**
  * Calendar dates travel as 'YYYY-MM-DD' strings and are compared as such.
  * "Today" always means today in the user's time zone, never the server's.
  */
-export const isoDateSchema = z.iso.date({ message: 'Use a valid date (YYYY-MM-DD).' });
 export type IsoDate = string;
 
 export function isValidTimeZone(timeZone: string): boolean {

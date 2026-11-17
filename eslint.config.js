@@ -7,6 +7,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/dist-perf/**',
       '**/coverage/**',
       '**/node_modules/**',
       'apps/api/src/db/migrations/**',
@@ -31,7 +32,7 @@ export default tseslint.config(
       'apps/api/**/*.ts',
       'packages/**/*.ts',
       'scripts/**/*.mjs',
-      'e2e/**/*.ts',
+      'e2e/**/*.{ts,mjs}',
       '*.js',
       '*.ts',
     ],

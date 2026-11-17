@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CurrencyCode } from './currency.js';
-import { isoDateSchema } from './dates.js';
+import { isoDateSchema } from './date-schema.js';
 import { ACCOUNT_KINDS, type AccountClass, type AccountKind } from './enums.js';
 import { currencyCode, signedAmount } from './money.js';
 

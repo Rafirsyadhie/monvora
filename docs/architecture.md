@@ -4,7 +4,7 @@
 
 ```
 Browser (React SPA)
-  ├─ supabase-js → Supabase Auth (sign-up, sign-in, sessions, token refresh)
+  ├─ @supabase/auth-js → Supabase Auth (sign-up, sign-in, sessions, token refresh)
   └─ fetch /api/... + Authorization: Bearer <access token> → Express API (one Vercel Function, same domain, sin1)
         ├─ verify the token locally against the project's JWKS (jose, cached keys)
         ├─ routes → controllers → services → repositories
@@ -106,7 +106,8 @@ lacks row-level security.
 - **Routing:** nothing renders until the stored session is read, so a signed-in visitor never sees
   the sign-in page flash. Protected pages send signed-out visitors to `/sign-in?next=…`; `next` is
   sanitized to same-site paths only (open-redirect protection, unit-tested).
-- **Session storage:** supabase-js keeps the session in localStorage (`monvora.auth`). The main
+- **Session storage:** the auth client (`@supabase/auth-js`) keeps the session in localStorage
+  (`monvora.auth`). The main
   risk is XSS, so the app never injects HTML and a strict Content-Security-Policy ships with the
   deploy. Server data cached for one user is discarded when the signed-in user changes.
 

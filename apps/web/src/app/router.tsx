@@ -1,13 +1,9 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards';
-import { ConfirmPage } from '@/features/auth/pages/confirm';
-import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password';
-import { ResetPasswordPage } from '@/features/auth/pages/reset-password';
-import { SignInPage } from '@/features/auth/pages/sign-in';
-import { SignUpPage } from '@/features/auth/pages/sign-up';
 import { LandingPage } from '@/features/landing/landing-page';
-import { AppShell } from '@/features/shell/app-shell';
+import { meQuery } from '@/features/me/api';
 import { RequireOnboarding } from '@/features/shell/require-onboarding';
+import { queryClient } from '@/lib/query-client';
 import { NotFoundPage } from './not-found';
 import { RootLayout } from './root-layout';
 
@@ -28,13 +24,38 @@ export const router = createBrowserRouter([
       {
         Component: RedirectIfSignedIn,
         children: [
-          { path: '/sign-in', Component: SignInPage },
-          { path: '/sign-up', Component: SignUpPage },
-          { path: '/forgot-password', Component: ForgotPasswordPage },
+          {
+            path: '/sign-in',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/pages/sign-in')).SignInPage,
+            }),
+          },
+          {
+            path: '/sign-up',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/pages/sign-up')).SignUpPage,
+            }),
+          },
+          {
+            path: '/forgot-password',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/pages/forgot-password')).ForgotPasswordPage,
+            }),
+          },
         ],
       },
-      { path: '/reset-password', Component: ResetPasswordPage },
-      { path: '/auth/confirm', Component: ConfirmPage },
+      {
+        path: '/reset-password',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/pages/reset-password')).ResetPasswordPage,
+        }),
+      },
+      {
+        path: '/auth/confirm',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/pages/confirm')).ConfirmPage,
+        }),
+      },
       {
         Component: RequireAuth,
         children: [
@@ -46,15 +67,25 @@ export const router = createBrowserRouter([
           },
           {
             Component: RequireOnboarding,
+            // Ask for the profile while the app's code downloads, not after.
+            loader: () => {
+              void queryClient.prefetchQuery(meQuery);
+              return null;
+            },
             children: [
               {
-                Component: AppShell,
+                // The signed-in frame (and the transaction form it hosts) loads
+                // only when someone opens the app, not on the landing page.
+                lazy: async () => ({
+                  Component: (await import('@/features/shell/app-shell')).AppShell,
+                }),
                 children: [
                   {
                     path: '/app',
-                    lazy: async () => ({
-                      Component: (await import('@/features/overview/overview-page')).OverviewPage,
-                    }),
+                    lazy: async () => {
+                      const page = await import('@/features/overview/overview-page');
+                      return { Component: page.OverviewPage, loader: page.loader };
+                    },
                   },
                   {
                     path: '/app/transactions',

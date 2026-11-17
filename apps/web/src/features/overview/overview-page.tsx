@@ -29,13 +29,15 @@ import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
 import { Page } from '../shell/app-shell';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
-import { GoalRow } from '../goals/goals-page';
+import { GoalRow } from '../goals/goal-row';
 import { InsightsSummary } from '../insights/insights-page';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { CustomizeDialog } from './customize-dialog';
-import { SignedAmount } from '../recurring/occurrence-actions';
+import { SignedAmount } from '@/components/money/signed-amount';
 import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
-import { useOverview, type OverviewFilters } from './api';
+import { queryClient } from '@/lib/query-client';
+import { insightsQuery } from '../insights/api';
+import { overviewQuery, useOverview, type OverviewFilters } from './api';
 
 const NOTICES: Record<string, string> = {
   'onboarding-complete': 'You’re all set. Your first account and default categories are ready.',
@@ -55,6 +57,17 @@ function readFilters(params: URLSearchParams): OverviewFilters & { valid: boolea
   const from = validDate(params.get('from'));
   const to = validDate(params.get('to'));
   return { period, from, to, valid: Boolean(from && to && from <= to) };
+}
+
+/**
+ * Starts the statement and insights requests as soon as this page's code
+ * arrives, instead of after the app frame has rendered. Never blocks.
+ */
+export function loader({ request }: { request: Request }) {
+  const { valid, ...filters } = readFilters(new URL(request.url).searchParams);
+  if (valid) void queryClient.prefetchQuery(overviewQuery(filters));
+  void queryClient.prefetchQuery(insightsQuery);
+  return null;
 }
 
 /** The same view on the Transactions page. */

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -6,7 +7,14 @@ import { defineConfig } from 'vite';
 const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // The interface is English: keep React Aria's own strings (screen reader
+    // announcements, date segment names) for en-US only. Other locales fall
+    // back to en-US. About 40 kB less on every page with a date or select.
+    optimizeLocales.vite({ locales: ['en-US'] }),
+  ],
   resolve: {
     alias: {
       '@': fromHere('./src'),

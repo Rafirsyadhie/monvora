@@ -36,3 +36,6 @@ export const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 export function isCurrencyCode(value: string): value is CurrencyCode {
   return Object.hasOwn(CURRENCIES, value);
 }
+
+/** Where every non-identity rate comes from. Shown next to converted amounts. */
+export const RATE_SOURCE_LABEL = 'ECB reference rate';

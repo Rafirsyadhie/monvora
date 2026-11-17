@@ -1,10 +1,7 @@
 import { z } from 'zod';
 import type { CurrencyCode } from './currency.js';
-import { isoDateSchema } from './dates.js';
+import { isoDateSchema } from './date-schema.js';
 import { currencyCode } from './money.js';
-
-/** Where every non-identity rate comes from. Shown next to converted amounts. */
-export const RATE_SOURCE_LABEL = 'ECB reference rate';
 
 export const exchangeRateQuerySchema = z
   .object({

@@ -26,7 +26,9 @@
     "db:generate": "npm run db:generate -w @monvora/api",
     "db:migrate": "npm run db:migrate -w @monvora/api",
     "vercel-build": "npm run typecheck -w @monvora/api && npm run build -w @monvora/web && node scripts/build-vercel.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "perf": "node e2e/perf/build.mjs && tsx e2e/perf/measure.ts",
+    "perf:api": "tsx e2e/perf/api.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

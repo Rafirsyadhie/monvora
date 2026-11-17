@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import type { OccurrenceDto, OccurrenceStatus, TransactionType } from '@monvora/shared';
+import type { OccurrenceDto, OccurrenceStatus } from '@monvora/shared';
 import { AmountInput } from '@/components/money/amount-input';
-import { MoneyText } from '@/components/money/money-text';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, Tag } from '@/components/ui/feedback';
 import { DialogActions, FormDialog } from '@/components/ui/form-dialog';
@@ -23,55 +22,11 @@ const STATUS_VIEW: Record<
   failed: { label: 'Couldn’t record', tone: 'negative' },
 };
 
+export { SignedAmount } from '@/components/money/signed-amount';
+
 export function OccurrenceStatusTag({ status }: { status: OccurrenceStatus }) {
   const view = STATUS_VIEW[status];
   return <Tag tone={view.tone}>{view.label}</Tag>;
-}
-
-/** An amount signed by type: income +green, expense −ink, transfer muted. */
-export function SignedAmount({
-  amount,
-  currency,
-  type,
-  className,
-}: {
-  amount: string;
-  currency: OccurrenceDto['currency'];
-  type: TransactionType;
-  className?: string;
-}) {
-  const fmt = useFormat();
-  if (type === 'income') {
-    return (
-      <MoneyText
-        amount={amount}
-        currency={currency}
-        locale={fmt.locale}
-        sign="always"
-        tone="positive"
-        className={className}
-      />
-    );
-  }
-  if (type === 'expense') {
-    return (
-      <MoneyText
-        amount={`-${amount}`}
-        currency={currency}
-        locale={fmt.locale}
-        className={className}
-      />
-    );
-  }
-  return (
-    <MoneyText
-      amount={amount}
-      currency={currency}
-      locale={fmt.locale}
-      tone="muted"
-      className={className}
-    />
-  );
 }
 
 /** Confirm (with the real amount) or skip a held date; retry or skip a failed one. */

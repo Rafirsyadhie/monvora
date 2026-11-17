@@ -4,6 +4,7 @@
   "private": true,
   "description": "API contracts (zod schemas), enums and types shared by the Monvora web app and API.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./src/index.ts",

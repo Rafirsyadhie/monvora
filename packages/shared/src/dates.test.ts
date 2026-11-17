@@ -4,12 +4,12 @@ import {
   addMonths,
   daysBetween,
   endOfMonth,
-  isoDateSchema,
   isValidTimeZone,
   presetRange,
   startOfWeek,
   todayIn,
 } from './dates.js';
+import { isoDateSchema } from './date-schema.js';
 
 describe('calendar arithmetic', () => {
   it('adds days across month and leap-year boundaries', () => {

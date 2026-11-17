@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { AccountKind } from './enums.js';
 import type { CurrencyCode } from './currency.js';
-import { isoDateSchema } from './dates.js';
+import { isoDateSchema } from './date-schema.js';
 import { decimalString, positiveAmount } from './money.js';
 
 /** Annual interest rate in percent (e.g. "21" or "2.95"), up to 4 decimals. */

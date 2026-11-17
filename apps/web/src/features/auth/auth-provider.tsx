@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Session } from '@supabase/supabase-js';
+import type { Session } from '@supabase/auth-js';
 import { getSupabase } from '@/lib/supabase';
 
 export type AuthState =
@@ -37,7 +37,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>(() =>
     getSupabase() ? { status: 'loading' } : { status: 'unconfigured' },
   );
-  const userIdRef = useRef<string | null>(null);
+  // undefined until the stored session has been read.
+  const userIdRef = useRef<string | null | undefined>(undefined);
   const [exitTo, setExitTo] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,11 +46,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null;
-      if (userIdRef.current !== nextUserId) {
+      // Requests started before this first event (route loaders) used the same
+      // stored session, so they belong to this user and stay cached.
+      const restoringSameUser = userIdRef.current === undefined && nextUserId !== null;
+      if (userIdRef.current !== nextUserId && !restoringSameUser) {
         // Never show one user's cached data to another (or to nobody).
         queryClient.clear();
-        userIdRef.current = nextUserId;
       }
+      userIdRef.current = nextUserId;
       if (session) setExitTo(null);
       setState(session ? { status: 'signed_in', session } : { status: 'signed_out' });
     });

@@ -15,7 +15,10 @@ import { DemoBanner } from '../demo/demo-banner';
 import { useEndDemo } from '../demo/api';
 import { useProfile } from '../me/api';
 import { runRecurring } from '../recurring/api';
-import { TransactionDialogProvider } from '../transactions/transaction-dialog';
+import {
+  preloadTransactionForm,
+  TransactionDialogProvider,
+} from '../transactions/transaction-dialog';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { NAV_SECTIONS, type NavItem } from './nav';
 import { useDocumentTitle } from '@/lib/document-title';
@@ -90,12 +93,25 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
 
 function NewTransactionButton({ compact }: { compact?: boolean }) {
   const dialog = useTransactionDialog();
+  const warm = { onHoverStart: preloadTransactionForm, onFocus: preloadTransactionForm };
   return compact ? (
-    <Button variant="ghost" size="sm" aria-label="New transaction" onPress={() => dialog.openNew()}>
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label="New transaction"
+      onPress={() => dialog.openNew()}
+      {...warm}
+    >
       <Plus aria-hidden className="size-5" strokeWidth={1.75} />
     </Button>
   ) : (
-    <Button variant="primary" size="sm" className="w-full" onPress={() => dialog.openNew()}>
+    <Button
+      variant="primary"
+      size="sm"
+      className="w-full"
+      onPress={() => dialog.openNew()}
+      {...warm}
+    >
       <Plus aria-hidden className="size-4" strokeWidth={2} />
       New transaction
     </Button>

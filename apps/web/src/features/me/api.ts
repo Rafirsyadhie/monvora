@@ -12,12 +12,14 @@ import { dateLocaleFor } from '@/lib/dates';
 
 export const meQueryKey = ['me'] as const;
 
+export const meQuery = {
+  queryKey: meQueryKey,
+  queryFn: () => api.get<MeResponse>('/api/me'),
+  staleTime: 60_000,
+};
+
 export function useMe() {
-  return useQuery({
-    queryKey: meQueryKey,
-    queryFn: () => api.get<MeResponse>('/api/me'),
-    staleTime: 60_000,
-  });
+  return useQuery(meQuery);
 }
 
 export function useUpdateMe() {

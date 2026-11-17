@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CurrencyCode } from './currency.js';
-import { isoDateSchema } from './dates.js';
+import { isoDateSchema } from './date-schema.js';
 import { positiveAmount } from './money.js';
 
 const name = z
