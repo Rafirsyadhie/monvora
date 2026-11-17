@@ -195,10 +195,88 @@ charts use numbers only for pixel positions.
 | `apps/web` (+ chart scales, mapping guesses, insight wording) | 96                                                     |
 | Playwright (`e2e/`)                                           | 81, desktop and mobile, light and dark, 63 screenshots |
 
+## Phase 5: Launch readiness — built, awaiting review (2026-11-17)
+
+Built on `main`, one commit per slice, each pushed after its tests, a full regression run,
+browser checks and a secret scan. Production deploys are paused (`7374fad`), so production runs
+Phase 4 until the owner approves the release. The one migration, `0010_rate_limits`, is additive.
+
+| Slice                | Commit    | What it adds                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Deployment freeze | `7374fad` | `git.deploymentEnabled.main: false` in `vercel.json`, documented in deployment.md.                                                                                                                                                                                                              |
+| 1. Landing page      | `1ec1e0e` | A public page at `/`: what Monvora keeps track of (the app's own Money, Plan and Insight groups), the rules behind its numbers, how records stay private and exportable. Product views drawn with the app's components and labelled "Example figures"; a unit test keeps the figures adding up. |
+| 2. Demo mode         | `4acadc8` | "Try the demo": an anonymous session filled with about six months of example data through the app's own services in one transaction; a banner with "Create your account" and "Leave demo" (both delete the demo at once); daily deletion after 24 hours; at most 200 demos at a time.           |
+| 3. Accessibility     | `9e13781` | axe (WCAG 2.2 A and AA) on every page in both themes, on desktop and a phone, plus the dialogs; rows that open as a whole became stretched links (Label in Name); page titles; a skip link; a 320 px reflow test.                                                                               |
+| 4. Performance       | `ee2c2ef` | Code loads with its route; the auth client is `@supabase/auth-js`; zod is out of the first download; React Aria keeps en-US strings only; route loaders start the profile and Overview requests early; the transaction form loads on demand. `npm run perf` and `npm run perf:api`.             |
+| 5. Security          | `53b9df2` | Dependency audit, CSP and header check on the Vercel build, a per-network demo limit kept in Postgres (`0010_rate_limits`), a per-user request ceiling, an access-control audit (`npm run db:audit`, also run by the tests), a secret scan of the whole history.                                |
+
+**Load times** (`npm run perf`: the production build, gzip, Lighthouse's mobile profile of
+150 ms round trips, 1.6 Mbps and a CPU 4× slower, against the e2e API with the demo's data;
+medians of five runs; lab numbers, not field data):
+
+| Page         | Before                        | After                         |
+| ------------ | ----------------------------- | ----------------------------- |
+| Landing      | first paint 2.78 s, JS 352 KB | first paint 1.83 s, JS 176 KB |
+| Sign in      | ready 2.76 s, JS 352 KB       | ready 2.43 s, JS 209 KB       |
+| Overview     | ready 4.44 s, JS 375 KB       | ready 3.58 s, JS 309 KB       |
+| Transactions | ready 4.55 s, JS 365 KB       | ready 3.72 s, JS 300 KB       |
+
+**API speed** (`npm run perf:api`, demo data on PGlite, so a ranking rather than production
+latency): insights about 80 ms, overview and reports about 45 ms, the JSON export 42 ms for 440 KB,
+everything else about 15 ms. Production from Jakarta: about 0.1 s per request when warm and 0.9 s
+for the first request after the function has been idle (Vercel cold start).
+
+**Security pass.**
+
+- `npm audit`: no known vulnerabilities in runtime dependencies. Twelve moderate findings in
+  development tools trace to two advisories: the esbuild bundled by drizzle-kit (its dev server,
+  which drizzle-kit never starts) and minimatch in ESLint (patterns come from our own config).
+  The fixed versions are days old; upgrade after 2026-11-30.
+- The Vercel build served with its real headers: CSP, HSTS and `X-Frame-Options` on every page,
+  no CSP violations or console errors on desktop and phone, and the auth client sends the
+  publishable key exactly as supabase-js did.
+- Demo abuse: one demo per anonymous session, at most 200 at a time, 5 new ones per network an
+  hour (counted in Postgres under an HMAC of the network, never the address), on top of Supabase's
+  own limit on anonymous sign-ins. Every signed-in user also has a ceiling of 600 requests a minute
+  per server instance.
+- Access control: the tests now run an audit (RLS on every table, an owner-only policy on every
+  user table, no policies on server-only tables, read-only reference data, nothing for `anon`, no
+  `SECURITY DEFINER` functions) against a database built from the migrations, and it fails on a
+  table without an owner policy. **Not yet run against Supabase:** this network blocked Postgres
+  on both pooler ports during the pass; `npm run db:audit -w @monvora/api` runs the same checks
+  plus Supabase's (Data API schemas, `public` tables, public buckets) read-only.
+- Git history: all 42 commits scanned for keys, tokens, JWTs, database URLs with passwords,
+  private keys and `.env` files. Nothing found; the only match is the placeholder in
+  `apps/api/.env.example`.
+
+**Tests at the end of the phase.**
+
+| Suite                                                        | Tests                                 |
+| ------------------------------------------------------------ | ------------------------------------- |
+| `packages/shared`                                            | 48                                    |
+| `packages/finance`                                           | 58                                    |
+| `apps/api` on PGlite (+ demo, rate limits, access audit)     | 228                                   |
+| `apps/web` (+ landing figures)                               | 100                                   |
+| Playwright (`e2e/`) (+ landing, demo, axe, keyboard, reflow) | 95, desktop and phone, light and dark |
+
 ## Later phases
 
-- **Phase 5:** landing page, demo mode, accessibility/performance/security passes, production
-  deploy.
+None planned yet; see the follow-ups below.
+
+## Known limitations (Phase 5)
+
+- **The demo is shared capacity:** 200 at a time. The daily job deletes demos older than 24 hours,
+  so one that isn't left can last up to about two days. There is no CAPTCHA on anonymous sign-ins
+  yet (Supabase supports Turnstile; it needs a widget on the page). Demo data is in rupiah only.
+- **The per-user request ceiling is per server instance**; limits that must hold everywhere (the
+  demo) are in Postgres. Vercel's firewall rules aren't configured.
+- **No privacy policy or terms page yet.** Their content is for the owner to decide; worth adding
+  before promoting the site.
+- **Accessibility is checked by axe and keyboard tests**, which find about a third of real-world
+  issues; no screen reader session has been recorded. One axe rule (experimental Label in Name)
+  is excused for calendar day cells, with the reason in the test.
+- **Performance figures are lab measurements** on a throttled connection with a local API;
+  production adds a cold start after idle time.
 
 ## Known limitations (Phase 4)
 
@@ -243,6 +321,12 @@ charts use numbers only for pixel positions.
 
 ## Known follow-ups
 
+- **Phase 5 deploy (after review):** back up, apply `0010_rate_limits` (additive), allow anonymous
+  sign-ins in Supabase, remove the deploy pause and push, then run the production checks, the demo
+  on the live site and `npm run db:audit -w @monvora/api` (from a network that allows Postgres).
+- Upgrade ESLint and typescript-eslint once their fixed releases are two weeks old (after
+  2026-11-30).
+- Add a privacy policy and terms page (content from the owner).
 - **Signed-in check on the live site** for the Phase 4 pages (analytics, insights, calendar,
   reports, import & export, customizing the overview), done by the owner.
 
@@ -253,8 +337,3 @@ charts use numbers only for pixel positions.
   a network that allows it.
 - Add the Vercel preview URL pattern to Supabase Redirect URLs when preview deployments are used for review.
 - Measure `/api/me` and `/api/overview` durations in production (Vercel logs) after the Phase 2 deploy.
-- Dev-tool audit warnings (drizzle-kit's bundled esbuild, minimatch in ESLint) are not in runtime
-  dependencies; revisit when upstream releases fixes.
-- Bundle size: the main entry is 332 KB (101 KB gzipped) and the shared vendor chunk (React Aria,
-  Supabase client) is about 800 KB raw, above Vite's 500 KB warning. Split vendor chunks in the
-  Phase 5 performance pass.

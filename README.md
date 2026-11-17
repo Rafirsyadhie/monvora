@@ -5,11 +5,15 @@ accounts, transactions, budgets, goals, debts, net worth and reports in one work
 Default currency IDR; English UI.
 
 > Status: Phase 4 (analytics, calendar, reports, CSV import and export, insights, a customizable
-> overview) is live at <https://monvora-web.vercel.app>. Next: Phase 5. See
-> [docs/progress.md](docs/progress.md).
+> overview) is live at <https://monvora-web.vercel.app>. Phase 5 (a landing page with a demo,
+> accessibility, performance and security work) is built on `main` and awaiting review before it
+> is deployed. See [docs/progress.md](docs/progress.md).
 
 ## What works today
 
+- **Landing page and demo:** a public page that shows what Monvora does with the app's own views
+  and labelled example figures. "Try the demo" opens a private sandbox with six months of example
+  data, no sign-up; it is deleted when you leave or after 24 hours.
 - **Onboarding and settings:** profile, base currency (IDR by default), number format, time zone,
   week start, light/dark theme.
 - **Accounts:** cash, bank, savings, e-wallets, cards, paylater and loans in 17 currencies, with
@@ -43,6 +47,9 @@ Default currency IDR; English UI.
 - **Overview:** money in, money out and left over for any period, a comparison with the period
   before, insights, where the money went, budget alerts, what's coming up, goals, net worth and
   recent transactions; sections can be hidden and reordered.
+- **Accessible and light:** every page passes automated WCAG 2.2 AA checks (axe) in light and
+  dark, on desktop and phones, works with the keyboard alone and reflows at 320 px. The landing
+  page downloads about 176 KB of JavaScript (gzipped).
 
 ## Stack
 
@@ -98,11 +105,14 @@ npm run db:migrate    # apply migrations (uses DATABASE_MIGRATION_URL)
 
 ## Scripts
 
-| Command             | What it does                                  |
-| ------------------- | --------------------------------------------- |
-| `npm test`          | Unit and integration tests in every workspace |
-| `npm run e2e`       | Browser tests (Playwright, Microsoft Edge)    |
-| `npm run typecheck` | TypeScript across the monorepo                |
-| `npm run lint`      | ESLint                                        |
-| `npm run format`    | Prettier                                      |
-| `npm run build`     | Build shared packages, API and web            |
+| Command                            | What it does                                  |
+| ---------------------------------- | --------------------------------------------- |
+| `npm test`                         | Unit and integration tests in every workspace |
+| `npm run e2e`                      | Browser tests (Playwright, Microsoft Edge)    |
+| `npm run typecheck`                | TypeScript across the monorepo                |
+| `npm run lint`                     | ESLint                                        |
+| `npm run format`                   | Prettier                                      |
+| `npm run build`                    | Build shared packages, API and web            |
+| `npm run perf`                     | Load times of the production build, throttled |
+| `npm run perf:api`                 | Server time of the main API endpoints         |
+| `npm run db:audit -w @monvora/api` | Read-only access audit of the database        |

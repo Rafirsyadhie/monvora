@@ -15,7 +15,13 @@ the same definitions.
 - **Status codes.** `400 VALIDATION_ERROR` (bad input, unknown fields, a reference that isn't
   yours), `401 UNAUTHORIZED`, `404 NOT_FOUND` (also for malformed ids and other users' rows),
   `409 CONFLICT` (duplicate name, stale `version`, something still in use),
-  `503 SERVICE_UNAVAILABLE` (exchange rates can't be obtained right now), `500 INTERNAL`.
+  `403 FORBIDDEN` (a demo endpoint called from the wrong kind of session),
+  `429 RATE_LIMITED` (with `Retry-After` in seconds),
+  `503 SERVICE_UNAVAILABLE` (exchange rates can't be obtained right now, or the demo is full),
+  `500 INTERNAL`.
+- **Rate limits.** Each signed-in user may make 600 requests a minute per server instance (a
+  guard against runaway clients). New demos are limited per network (see Demo). Sign-in and
+  sign-up go to Supabase Auth, which applies its own limits.
 - **Money** is a decimal string (`"125000.5000"`), never a number. Amounts in requests accept up
   to 4 decimal places.
 - **Dates** are calendar dates, `YYYY-MM-DD`. "Today" means today in the user's time zone.
@@ -31,7 +37,17 @@ the same definitions.
 | GET    | `/health`     | No auth. `{ data: { status: "ok" } }`.                                                                                                         |
 | GET    | `/me`         | Profile, preferences, capabilities (`canChangeBaseCurrency`). Creates defaults on first call.                                                  |
 | PATCH  | `/me`         | Display name, base currency (only before any account exists), number format, time zone, week start, theme, `dashboard` layout (`null` resets). |
-| POST   | `/onboarding` | One atomic step: profile + preferences + 23 default categories + first account. `409` if already done.                                         |
+| POST   | `/onboarding` | One atomic step: profile + preferences + 23 default categories + first account. `409` if already done. Demo sessions get `403`.                |
+
+## Demo
+
+For anonymous Supabase sessions ("Try the demo") only; a session signed in with an email gets
+`403`.
+
+| Method | Path    | Notes                                                                                                                                                                                                                                                                                                  |
+| ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/demo` | Sets up the demo in one transaction: profile, six accounts, about six months of transactions, recurring rules, budgets, goals, debt terms and payments, an asset. `201` with the profile; `200` if it already exists. `503` when 200 demos exist; `429` after 5 new demos from one network in an hour. |
+| DELETE | `/demo` | Deletes the demo now: the anonymous auth user and, through the cascade, every record. `204`.                                                                                                                                                                                                           |
 
 ## Accounts
 
@@ -348,7 +364,7 @@ tokens are never included.
 ## Scheduled job
 
 `GET /cron/daily` is called by Vercel Cron once a day with `Authorization: Bearer
-<CRON_SECRET>` (compared in constant time; `503` when no secret is configured). It warms the rate
-cache, posts or holds due recurring occurrences for each user in their own time zone, and retries
-missing conversions. Every step is idempotent, and the app catches up on load, so a missed or
+<CRON_SECRET>` (compared in constant time; `503` when no secret is configured). It deletes demos
+older than 24 hours and rate-limit counters older than a day, warms the rate cache, posts or holds
+due recurring occurrences for each user in their own time zone, and retries missing conversions. Every step is idempotent, and the app catches up on load, so a missed or
 repeated run is harmless.

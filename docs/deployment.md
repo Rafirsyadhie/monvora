@@ -47,6 +47,7 @@ Add these for **Production** and **Preview**:
 | `SUPABASE_URL`                  | same as `VITE_SUPABASE_URL`                        | Used by the API           |
 | `DATABASE_URL`                  | Supabase **Transaction pooler** string (port 6543) | Mark as **Sensitive**     |
 | `CRON_SECRET`                   | A random string of 32+ letters and digits          | Production; **Sensitive** |
+| `RATE_LIMIT_SECRET`             | Optional; a random string like `CRON_SECRET`       | **Sensitive**             |
 
 `CRON_SECRET` turns on the daily job (Phase 3). Vercel Cron calls `GET /api/cron/daily` once a
 day (17:00 UTC, just after midnight in Jakarta; Hobby runs it anywhere within that hour) and sends
@@ -54,6 +55,9 @@ the secret as `Authorization: Bearer …`. The job records due recurring transac
 exchange-rate cache and fills in conversions that were missing. Without the variable the endpoint
 answers 503 and nothing runs; the app still catches up whenever someone opens it. Generate one
 with `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
+
+`RATE_LIMIT_SECRET` keys the hashes that rate limits store instead of client addresses (Phase 5).
+Without it, `CRON_SECRET` is used.
 
 Do **not** set `VITE_API_URL` (the API is on the same domain; the build refuses to run if it is
 set). Do **not** add `DATABASE_MIGRATION_URL`: migrations run from your machine, never from Vercel.
@@ -73,6 +77,12 @@ Supabase → Authentication → URL Configuration:
 - **Redirect URLs:** add `https://<your-project>.vercel.app/auth/confirm`, and for previews
   `https://*-<your-vercel-account>.vercel.app/auth/confirm`. Keep the `localhost` entry for
   development.
+
+### 6. Allow the demo (Phase 5)
+
+Supabase → Authentication → Sign In / Providers → **Allow anonymous sign-ins**. Without it, "Try
+the demo" explains that the demo isn't available. Supabase limits anonymous sign-ins per IP
+(Authentication → Rate Limits); the API adds its own limit of 5 new demos per network an hour.
 
 ## Check the deployment
 
