@@ -278,10 +278,15 @@ stored session first, with a browser test, and every check was rerun on that bui
 | `apps/web` (+ landing figures)                               | 100                                   |
 | Playwright (`e2e/`) (+ landing, demo, axe, keyboard, reflow) | 96, desktop and phone, light and dark |
 
-## Overview redesign — built, awaiting review (2026-11-17)
+## Overview redesign — complete and deployed (2026-11-17)
 
-Requested after the Phase 5 release (option A of three proposals): built on the branch
-`feat/overview-statement`, so production is unchanged until the owner approves and it is merged.
+Requested after the Phase 5 release (option A of three proposals). Built on the branch
+`feat/overview-statement` and reviewed by the owner on its Vercel preview, then merged into
+`main` (fast-forward to `1a84447`) and live about two minutes later; no database migration.
+Production checks afterwards: Phases 1–4 (14 + 13 + 32 + 35) all passed, and in a real demo
+session the four key figures (each a link, with an amount due), the pace chart's headline and
+keyboard readout, one-line insights, the phone layout in dark mode and the console were all
+clean.
 
 - **Key figures** across the top: left over (or overspent) with money in and out, spent against
   the same point of the previous period, net worth with a sparkline of the last year's month ends
