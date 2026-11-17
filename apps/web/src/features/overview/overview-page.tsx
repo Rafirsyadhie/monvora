@@ -35,7 +35,7 @@ import { useMediaQuery } from '@/lib/use-media-query';
 import { CustomizeDialog } from './customize-dialog';
 import { SignedAmount } from '@/components/money/signed-amount';
 import { dayLabel, TransactionLedger } from '../transactions/transaction-ledger';
-import { queryClient } from '@/lib/query-client';
+import { prefetchWhenSignedIn } from '@/lib/query-client';
 import { insightsQuery } from '../insights/api';
 import { overviewQuery, useOverview, type OverviewFilters } from './api';
 
@@ -65,8 +65,8 @@ function readFilters(params: URLSearchParams): OverviewFilters & { valid: boolea
  */
 export function loader({ request }: { request: Request }) {
   const { valid, ...filters } = readFilters(new URL(request.url).searchParams);
-  if (valid) void queryClient.prefetchQuery(overviewQuery(filters));
-  void queryClient.prefetchQuery(insightsQuery);
+  if (valid) prefetchWhenSignedIn(overviewQuery(filters));
+  prefetchWhenSignedIn(insightsQuery);
   return null;
 }
 

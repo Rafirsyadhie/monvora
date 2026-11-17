@@ -193,3 +193,18 @@ test.describe('auth screens render well', () => {
     });
   }
 });
+
+test('a signed-out visit to the app asks the API for nothing', async ({ page }) => {
+  // Route loaders start requests early for signed-in people only.
+  const calls: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().startsWith(`${E2E.apiUrl}/api/`)) calls.push(r.url().replace(E2E.apiUrl, ''));
+  });
+  await page.goto('/app/analytics');
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await page.goto('/app');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByLabel('Email')).toBeVisible();
+  expect(calls).toEqual([]);
+});

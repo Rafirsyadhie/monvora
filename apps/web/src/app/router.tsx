@@ -3,7 +3,7 @@ import { RedirectIfSignedIn, RequireAuth } from '@/features/auth/guards';
 import { LandingPage } from '@/features/landing/landing-page';
 import { meQuery } from '@/features/me/api';
 import { RequireOnboarding } from '@/features/shell/require-onboarding';
-import { queryClient } from '@/lib/query-client';
+import { prefetchWhenSignedIn } from '@/lib/query-client';
 import { NotFoundPage } from './not-found';
 import { RootLayout } from './root-layout';
 
@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
             Component: RequireOnboarding,
             // Ask for the profile while the app's code downloads, not after.
             loader: () => {
-              void queryClient.prefetchQuery(meQuery);
+              prefetchWhenSignedIn(meQuery);
               return null;
             },
             children: [
