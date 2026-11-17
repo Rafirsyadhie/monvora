@@ -21,6 +21,7 @@ import { SegmentedControl } from '@/components/ui/choice';
 import { DateField } from '@/components/ui/date-field';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { Select, SelectItem } from '@/components/ui/select';
+import { cardRowClass } from '@/components/ui/card-link';
 import { cn } from '@/lib/cn';
 import { formatDate, formatRange } from '@/lib/dates';
 import { signOf } from '@/lib/money';
@@ -642,12 +643,9 @@ function BudgetsSection({ data }: { data: OverviewDto }) {
         <ul className="border-t border-line-strong">
           {shown.map((b) => (
             <li key={b.id} className="border-b border-line">
-              <Link
-                to={`/app/budgets/${b.id}`}
-                aria-label={`${b.name} budget`}
-                className="-mx-2 block rounded-control px-2 py-3 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-              >
+              <div className={cn(cardRowClass, 'py-3')}>
                 <BudgetMeter
+                  href={`/app/budgets/${b.id}`}
                   name={b.name}
                   subtitle={categoryNames(b.categories)}
                   spent={b.current.spent}
@@ -660,7 +658,7 @@ function BudgetsSection({ data }: { data: OverviewDto }) {
                   status={b.current.status}
                   state={b.current.state}
                 />
-              </Link>
+              </div>
             </li>
           ))}
         </ul>

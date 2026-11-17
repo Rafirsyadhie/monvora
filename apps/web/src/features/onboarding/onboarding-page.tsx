@@ -39,6 +39,7 @@ import {
   weekStartOptions,
 } from '../me/profile-options';
 import { ProfileLoadError } from '../shell/require-onboarding';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function OnboardingPage() {
   const me = useMe();
@@ -89,6 +90,7 @@ function OnboardingWizard({
   complete: ReturnType<typeof useCompleteOnboarding>;
 }) {
   const [step, setStep] = useState(0);
+  useDocumentTitle(`Set up: ${STEP_TITLES[step]}`);
   const { formRef, errors, setErrors, onFieldInput } = useFormErrors();
   const [failure, setFailure] = useState<string | null>(null);
 

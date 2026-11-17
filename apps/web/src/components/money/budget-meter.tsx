@@ -1,6 +1,7 @@
 import { Meter } from 'react-aria-components';
 import type { BudgetPeriodState, CurrencyCode } from '@monvora/shared';
 import { cn } from '@/lib/cn';
+import { CardLink } from '@/components/ui/card-link';
 import { Tag } from '@/components/ui/feedback';
 import { MoneyText } from './money-text';
 
@@ -51,9 +52,12 @@ export function BudgetMeter({
   daysLeft,
   status,
   state = 'current',
+  href,
   className,
 }: {
   name: string;
+  /** Makes the name the link that opens this budget (see CardLink). */
+  href?: string;
   /** Under the name, e.g. the period or categories. */
   subtitle?: React.ReactNode;
   spent: string;
@@ -77,19 +81,16 @@ export function BudgetMeter({
   const money = { currency, locale };
 
   return (
-    <Meter
-      value={Math.min(used * 100, 100)}
-      aria-label={`${name} budget`}
-      valueLabel={
-        state === 'current'
-          ? `${Math.round(used * 100)}% used, ${Math.round(elapsed * 100)}% of the period passed`
-          : `${Math.round(used * 100)}% used`
-      }
-      className={cn('block', className)}
-    >
+    <div className={cn('block', className)}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0">
-          <span className="block truncate font-medium text-ink">{name}</span>
+          {href ? (
+            <CardLink to={href} className="block truncate font-medium text-ink">
+              {name}
+            </CardLink>
+          ) : (
+            <span className="block truncate font-medium text-ink">{name}</span>
+          )}
           {subtitle && <span className="block truncate text-xs text-ink-muted">{subtitle}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2 text-[13px] text-ink-muted">
@@ -100,7 +101,17 @@ export function BudgetMeter({
         </span>
       </div>
 
-      <div className="relative mt-2 h-1.5 bg-sunken">
+      {/* Only the bar is the meter: a meter's contents are presentational. */}
+      <Meter
+        value={Math.min(used * 100, 100)}
+        aria-label={`${name} budget`}
+        valueLabel={
+          state === 'current'
+            ? `${Math.round(used * 100)}% used, ${Math.round(elapsed * 100)}% of the period passed`
+            : `${Math.round(used * 100)}% used`
+        }
+        className="relative mt-2 block h-1.5 bg-sunken"
+      >
         <div
           className={cn('h-full transition-[width] duration-300', view.fill)}
           style={{ width: `${fill}%` }}
@@ -112,7 +123,7 @@ export function BudgetMeter({
             style={{ left: `${elapsed * 100}%` }}
           />
         )}
-      </div>
+      </Meter>
 
       <div className="mt-2 flex items-center justify-between gap-3 text-xs text-ink-muted">
         <span>
@@ -139,6 +150,6 @@ export function BudgetMeter({
         </span>
         <Tag tone={view.tone}>{view.label}</Tag>
       </div>
-    </Meter>
+    </div>
   );
 }

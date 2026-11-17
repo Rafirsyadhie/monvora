@@ -24,10 +24,12 @@ import { signOf } from '@/lib/money';
 import { useFormat } from '../me/api';
 import { useDeleteContribution, useDeleteGoal, useGoal, useGoalArchived } from './api';
 import { ContributionDialog, GoalFormDialog } from './goal-forms';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function GoalDetailPage() {
   const { id = '' } = useParams();
   const goal = useGoal(id);
+  useDocumentTitle(goal.data?.name ?? 'Goal');
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
       <TextLink href="/app/goals" className="inline-flex items-center gap-1.5 text-[13px]">

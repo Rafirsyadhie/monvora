@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, RotateCw } from 'lucide-react';
-import { Link } from 'react-router';
 import type { OccurrenceDto, RecurringRuleDto, RecurringStatus } from '@monvora/shared';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
+import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { formatDate } from '@/lib/dates';
@@ -172,14 +173,12 @@ function RuleRow({ rule }: { rule: RecurringRuleDto }) {
   const label = ruleLabel(rule);
   return (
     <li className="border-b border-line">
-      <Link
-        to={`/app/recurring/${rule.id}`}
-        aria-label={`${label}, ${scheduleText(rule, fmt.dateLocale).toLowerCase()}`}
-        className="group -mx-2 flex items-center justify-between gap-4 rounded-control px-2 py-3 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-      >
+      <div className={cn(cardRowClass, 'flex items-center justify-between gap-4 py-3')}>
         <span className="min-w-0">
           <span className="flex items-center gap-2 truncate font-medium text-ink">
-            {label}
+            <CardLink to={`/app/recurring/${rule.id}`} className="truncate">
+              {label}
+            </CardLink>
             {rule.confirmFirst && <Tag>Confirm first</Tag>}
             {rule.pendingCount > 0 && <Tag tone="brand">{rule.pendingCount} waiting</Tag>}
             {rule.failedCount > 0 && <Tag tone="negative">{rule.failedCount} failed</Tag>}
@@ -210,7 +209,7 @@ function RuleRow({ rule }: { rule: RecurringRuleDto }) {
             className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
           />
         </span>
-      </Link>
+      </div>
     </li>
   );
 }

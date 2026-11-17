@@ -318,6 +318,7 @@ function DayCell({
       type="button"
       tabIndex={selected ? 0 : -1}
       aria-label={label}
+      data-calendar-day=""
       aria-pressed={selected}
       onClick={onPress}
       className={cn(
@@ -334,7 +335,8 @@ function DayCell({
       >
         {Number(cell.date.slice(8))}
       </span>
-      <span className="hidden flex-col text-[11px] leading-tight sm:flex">
+      {/* The label already says all of this; only the day number is the visible label. */}
+      <span className="hidden flex-col text-[11px] leading-tight sm:flex" aria-hidden>
         {signOf(cell.income) > 0 && (
           <span className="figures truncate text-positive">+{compact(cell.income)}</span>
         )}

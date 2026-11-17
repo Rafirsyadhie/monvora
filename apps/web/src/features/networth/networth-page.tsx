@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, RotateCw } from 'lucide-react';
-import { Link } from 'react-router';
 import {
   ACCOUNT_KIND_LABELS,
   ASSET_CATEGORY_LABELS,
@@ -17,6 +16,7 @@ import { MoneyText } from '@/components/money/money-text';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/choice';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/dates';
 import { signOf } from '@/lib/money';
@@ -371,7 +371,6 @@ function AssetRow({ asset }: { asset: AssetDto }) {
     <li className="border-b border-line">
       <RowLink
         to={`/app/net-worth/assets/${asset.id}`}
-        label={`${asset.name}, estimated asset`}
         name={asset.name}
         tag={!asset.includeInNetWorth && !asset.archivedAt ? 'Not counted' : undefined}
         detail={`${ASSET_CATEGORY_LABELS[asset.category as AssetCategory]} · valued ${formatDate(asset.valuedOn, fmt.dateLocale)}`}
@@ -387,7 +386,6 @@ function AssetRow({ asset }: { asset: AssetDto }) {
 
 function RowLink({
   to,
-  label,
   name,
   tag,
   detail,
@@ -398,7 +396,6 @@ function RowLink({
   muted,
 }: {
   to: string;
-  label?: string;
   name: string;
   tag?: string;
   detail: string;
@@ -410,14 +407,12 @@ function RowLink({
 }) {
   const fmt = useFormat();
   return (
-    <Link
-      to={to}
-      aria-label={label}
-      className="group -mx-2 flex items-center justify-between gap-4 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-    >
+    <div className={cn(cardRowClass, 'flex items-center justify-between gap-4 py-2.5')}>
       <span className="min-w-0">
         <span className="flex items-center gap-2">
-          <span className="truncate text-ink">{name}</span>
+          <CardLink to={to} className="truncate text-ink">
+            {name}
+          </CardLink>
           {tag && <Tag>{tag}</Tag>}
         </span>
         <span className="block truncate text-xs text-ink-muted">{detail}</span>
@@ -440,6 +435,6 @@ function RowLink({
           className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
         />
       </span>
-    </Link>
+    </div>
   );
 }

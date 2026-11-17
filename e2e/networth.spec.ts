@@ -53,9 +53,7 @@ test('net worth: add an estimate, update it and archive it; balances never chang
   await expect(page.getByText('House in Depok added to your net worth.')).toBeVisible();
   await expect(headline).toContainText('Rp 1.501.000.000');
   const estimates = page.getByRole('list', { name: 'Estimated assets' });
-  await expect(
-    estimates.getByRole('link', { name: 'House in Depok, estimated asset' }),
-  ).toBeVisible();
+  await expect(estimates.getByRole('link', { name: 'House in Depok', exact: true })).toBeVisible();
 
   // Something already tracked as an account can't be added again.
   await page.getByRole('button', { name: 'Add an asset' }).click();
@@ -66,7 +64,7 @@ test('net worth: add an estimate, update it and archive it; balances never chang
   await form.getByRole('button', { name: 'Cancel' }).click();
 
   // A new value on the same day replaces the first.
-  await estimates.getByRole('link', { name: 'House in Depok, estimated asset' }).click();
+  await estimates.getByRole('link', { name: 'House in Depok', exact: true }).click();
   await page.getByRole('button', { name: 'Update value' }).click();
   const value = page.getByRole('dialog', { name: 'Update House in Depok' });
   await expect(value.getByText('Replaces the value of Rp 1.500.000.000')).toBeVisible();
@@ -91,7 +89,7 @@ test('net worth: add an estimate, update it and archive it; balances never chang
 
   // Sold: archive it. It stops counting from today.
   await page.goto('/app/net-worth');
-  await estimates.getByRole('link', { name: 'House in Depok, estimated asset' }).click();
+  await estimates.getByRole('link', { name: 'House in Depok', exact: true }).click();
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.getByText('House in Depok archived.')).toBeVisible();
   await page.getByRole('link', { name: 'Net worth', exact: true }).first().click();

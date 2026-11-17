@@ -14,10 +14,12 @@ import { OccurrenceActions, OccurrenceStatusTag, SignedAmount } from './occurren
 import { RecurringFormDialog } from './recurring-form';
 import { ruleLabel } from './recurring-page';
 import { scheduleText } from './schedule-text';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function RecurringDetailPage() {
   const { id = '' } = useParams();
   const rule = useRecurring(id);
+  useDocumentTitle(rule.data ? ruleLabel(rule.data) : 'Recurring');
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
       <TextLink href="/app/recurring" className="inline-flex items-center gap-1.5 text-[13px]">

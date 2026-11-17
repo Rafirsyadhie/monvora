@@ -16,12 +16,14 @@ import { useFormat } from '../me/api';
 import { useDebt, useDeletePayment } from './api';
 import { PaymentFormDialog, TermsFormDialog } from './debt-forms';
 import { PayoffText } from './payoff-text';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function DebtDetailPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const payment = params.get('payment') ?? undefined;
   const debt = useDebt(id, payment);
+  useDocumentTitle(debt.data?.name ?? 'Debt');
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
       <TextLink href="/app/debts" className="inline-flex items-center gap-1.5 text-[13px]">

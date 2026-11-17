@@ -1,6 +1,7 @@
 import { ChevronRight, RotateCw } from 'lucide-react';
-import { Link } from 'react-router';
 import { ACCOUNT_KIND_LABELS, type DebtList, type DebtSummaryDto } from '@monvora/shared';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
+import { cn } from '@/lib/cn';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { InlineAlert, Skeleton } from '@/components/ui/feedback';
@@ -109,14 +110,15 @@ function DebtRow({ debt }: { debt: DebtSummaryDto }) {
   const repaid = signOf(debt.outstanding) <= 0;
   return (
     <li className="border-b border-line">
-      <Link
-        to={`/app/debts/${debt.accountId}`}
-        aria-label={`${debt.name} debt`}
-        className="group -mx-2 block rounded-control px-2 py-3.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-      >
+      <div className={cn(cardRowClass, 'block py-3.5')}>
         <span className="flex items-baseline justify-between gap-4">
           <span className="min-w-0">
-            <span className="block truncate font-medium text-ink">{debt.name}</span>
+            <CardLink
+              to={`/app/debts/${debt.accountId}`}
+              className="block truncate font-medium text-ink"
+            >
+              {debt.name}
+            </CardLink>
             <span className="block truncate text-xs text-ink-muted">
               {ACCOUNT_KIND_LABELS[debt.kind]}
               {debt.terms?.lender && <> · {debt.terms.lender}</>}
@@ -171,7 +173,7 @@ function DebtRow({ debt }: { debt: DebtSummaryDto }) {
             </span>
           )}
         </span>
-      </Link>
+      </div>
     </li>
   );
 }

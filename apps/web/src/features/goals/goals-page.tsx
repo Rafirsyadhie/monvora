@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, RotateCw } from 'lucide-react';
-import { Link } from 'react-router';
 import type { EarmarkSummary, GoalDto, GoalList } from '@monvora/shared';
 import { MoneyText } from '@/components/money/money-text';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
+import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/dates';
 import { useFormat } from '../me/api';
@@ -174,17 +174,12 @@ export function GoalRow({ goal, compact }: { goal: GoalDto; compact?: boolean })
   const money = { currency: goal.currency, locale: fmt.locale };
   return (
     <li className="border-b border-line">
-      <Link
-        to={`/app/goals/${goal.id}`}
-        aria-label={`${goal.name} goal`}
-        className={cn(
-          'group -mx-2 block rounded-control px-2 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
-          compact ? 'py-3' : 'py-3.5',
-        )}
-      >
+      <div className={cn(cardRowClass, 'block', compact ? 'py-3' : 'py-3.5')}>
         <span className="flex items-baseline justify-between gap-4">
           <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-            <span className="truncate">{goal.name}</span>
+            <CardLink to={`/app/goals/${goal.id}`} className="truncate">
+              {goal.name}
+            </CardLink>
             {goal.status === 'achieved' && <Tag tone="positive">Reached</Tag>}
             {goal.overdue && <Tag tone="warning">Date passed</Tag>}
           </span>
@@ -222,7 +217,7 @@ export function GoalRow({ goal, compact }: { goal: GoalDto; compact?: boolean })
             </span>
           )}
         </span>
-      </Link>
+      </div>
     </li>
   );
 }

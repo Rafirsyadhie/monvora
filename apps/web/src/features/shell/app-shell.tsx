@@ -18,6 +18,7 @@ import { runRecurring } from '../recurring/api';
 import { TransactionDialogProvider } from '../transactions/transaction-dialog';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
 import { NAV_SECTIONS, type NavItem } from './nav';
+import { useDocumentTitle } from '@/lib/document-title';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -164,6 +165,17 @@ export function AppShell() {
     <I18nProvider locale={dateLocaleFor(me.profile.numberLocale)}>
       <TransactionDialogProvider>
         <RecurringCatchUp />
+        {/* First stop for keyboard users: past the sidebar to the page itself. */}
+        <a
+          href="#main"
+          onClick={(e) => {
+            e.preventDefault();
+            document.querySelector<HTMLElement>('main h1')?.focus();
+          }}
+          className="fixed left-3 top-3 z-[60] -translate-y-16 rounded-control bg-brand px-3 py-2 text-sm font-medium text-brand-ink outline-none transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          Skip to content
+        </a>
         <div className="flex min-h-dvh bg-canvas">
           <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex print:hidden">
             <div className="px-2.5 pb-5">
@@ -249,6 +261,7 @@ export function Page({
   /** Designed for printing: only the content prints, edge to edge within the page margins. */
   printable?: boolean;
 }) {
+  useDocumentTitle(title);
   return (
     <main
       className={cn(

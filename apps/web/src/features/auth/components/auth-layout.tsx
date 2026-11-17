@@ -3,6 +3,7 @@ import { Link } from 'react-aria-components';
 import { Wordmark } from '@/components/brand/wordmark';
 import { InlineAlert } from '@/components/ui/feedback';
 import { useAuth } from '../auth-provider';
+import { useDocumentTitle } from '@/lib/document-title';
 
 const LEDGER = [
   ['Accounts', 'Cash, bank and e-wallets side by side'],
@@ -91,6 +92,7 @@ function UnconfiguredNotice() {
 
 /** Page heading used at the top of every auth form. */
 export function AuthHeading({ title, children }: { title: string; children?: React.ReactNode }) {
+  useDocumentTitle(title);
   return (
     <div className="mb-8">
       <h1 className="text-balance text-2xl font-semibold tracking-tight text-ink">{title}</h1>

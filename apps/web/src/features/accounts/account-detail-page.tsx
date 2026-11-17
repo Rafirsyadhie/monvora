@@ -17,10 +17,12 @@ import { useTransactionDialog } from '../transactions/transaction-dialog-context
 import { TransactionLedger } from '../transactions/transaction-ledger';
 import { AccountFormDialog } from './account-form';
 import { useAccount, useDeleteAccount, useSetAccountArchived } from './api';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function AccountDetailPage() {
   const { id = '' } = useParams();
   const account = useAccount(id);
+  useDocumentTitle(account.data?.name ?? 'Account');
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
       <TextLink href="/app/accounts" className="inline-flex items-center gap-1.5 text-[13px]">

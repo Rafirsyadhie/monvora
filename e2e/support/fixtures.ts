@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { SignJWT, importJWK, type JWK } from 'jose';
 import type { CompleteOnboardingInput } from '@monvora/shared';
 import { E2E } from './constants.js';
@@ -99,6 +99,20 @@ export class SupabaseMock {
     const { id } = (await res.json()) as { id: string };
     const account = { id, email: address, password: E2E.password, confirmed };
     this.accounts.set(address, account);
+    return account;
+  }
+
+  /** An anonymous ("Try the demo") session, set up with the demo's example data. */
+  async createDemoAccount(): Promise<Account> {
+    const res = await fetch(`${E2E.apiUrl}/__test/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ anonymous: true }),
+    });
+    const { id } = (await res.json()) as { id: string };
+    const account: Account = { id, email: '', password: '', confirmed: true, anonymous: true };
+    this.accounts.set(`anonymous:${id}`, account);
+    await apiAs(account, 'POST', '/api/demo');
     return account;
   }
 
@@ -246,6 +260,17 @@ export async function signInWithForm(page: Page, account: Pick<Account, 'email' 
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/**
+ * A list row that opens as a whole, found by its title link (the app's
+ * CardLink: the link's name is just the title; the row holds the details).
+ */
+export function rowOf(scope: Page | Locator, title: string | RegExp) {
+  const page = 'page' in scope && typeof scope.page === 'function' ? scope.page() : (scope as Page);
+  return scope
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: title, exact: typeof title === 'string' }) });
 }
 
 export async function expectNoHorizontalOverflow(page: Page) {

@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Plus, RotateCw } from 'lucide-react';
 import { Link } from 'react-router';
-import {
-  BUDGET_PERIOD_LABELS,
-  type BudgetDto,
-  type BudgetPeriod,
-  type MonthlyBudgetSummary,
-} from '@monvora/shared';
+import { type BudgetDto, type BudgetPeriod, type MonthlyBudgetSummary } from '@monvora/shared';
+import { cardRowClass } from '@/components/ui/card-link';
+import { cn } from '@/lib/cn';
 import { BudgetMeter } from '@/components/money/budget-meter';
 import { MoneyText } from '@/components/money/money-text';
 import { Button } from '@/components/ui/button';
@@ -211,12 +208,9 @@ function BudgetRow({ budget }: { budget: BudgetDto }) {
   const c = budget.current;
   return (
     <li className="border-b border-line">
-      <Link
-        to={`/app/budgets/${budget.id}`}
-        aria-label={`${budget.name}, ${BUDGET_PERIOD_LABELS[budget.period].toLowerCase()} budget`}
-        className="-mx-2 block rounded-control px-2 py-3.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-      >
+      <div className={cn(cardRowClass, 'py-3.5')}>
         <BudgetMeter
+          href={`/app/budgets/${budget.id}`}
           name={budget.name}
           subtitle={
             budget.period === 'custom' || c.state !== 'current'
@@ -233,7 +227,7 @@ function BudgetRow({ budget }: { budget: BudgetDto }) {
           status={c.status}
           state={c.state}
         />
-      </Link>
+      </div>
     </li>
   );
 }

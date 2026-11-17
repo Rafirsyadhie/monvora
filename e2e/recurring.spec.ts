@@ -1,14 +1,15 @@
 import type { CategoryDto, RecurringDetail } from '@monvora/shared';
 import { E2E } from './support/constants';
 import {
+  type Account,
   apiAs,
   defaultOnboarding,
   expect,
   expectNoHorizontalOverflow,
+  rowOf,
   shot,
   signInDirect,
   test,
-  type Account,
 } from './support/fixtures';
 
 const today = () =>
@@ -68,7 +69,7 @@ test('recurring: set up a monthly salary, recorded today and scheduled next mont
   await dialog.getByRole('button', { name: 'Save schedule' }).click();
   await expect(page.getByText('Saved. 1 date up to today recorded.')).toBeVisible();
 
-  const row = page.getByRole('link', { name: /^Salary, every month on the/ });
+  const row = rowOf(page, 'Salary');
   await expect(row).toContainText('+Rp 8.500.000');
   await expect(row).toContainText('Next');
 

@@ -1,14 +1,15 @@
 import type { AccountsSummary, GoalDetail } from '@monvora/shared';
 import { E2E } from './support/constants';
 import {
+  type Account,
   apiAs,
   defaultOnboarding,
   expect,
   expectNoHorizontalOverflow,
+  rowOf,
   shot,
   signInDirect,
   test,
-  type Account,
 } from './support/fixtures';
 
 async function setup(supabase: { createAccount: () => Promise<Account> }) {
@@ -43,7 +44,7 @@ test('goals: create, set aside, reach, take out and undo; balances never change'
   await form.getByRole('button', { name: 'Create goal' }).click();
   await expect(page.getByText('Laptop created.')).toBeVisible();
 
-  const row = page.getByRole('link', { name: 'Laptop goal' });
+  const row = rowOf(page, 'Laptop');
   await expect(row).toContainText('Rp 2.000.000');
   await expect(row).toContainText('17%');
   const earmarks = page.getByRole('region', { name: 'Set aside' });
@@ -51,7 +52,7 @@ test('goals: create, set aside, reach, take out and undo; balances never change'
   await expect(earmarks).toContainText('Rp 8.000.000'); // not set aside of Rp 10.000.000
   await expect(earmarks).toContainText('doesn’t move it or change your net worth');
 
-  await row.click();
+  await row.getByRole('link').click();
   await page.getByRole('button', { name: 'Set aside' }).click();
   const move = page.getByRole('dialog', { name: 'Laptop' });
   await move.getByLabel('Amount').fill('10.000.000');
@@ -135,7 +136,7 @@ for (const [name, viewport, scheme] of [
     await page.route(`${E2E.supabaseUrl}/auth/v1/**`, (route) => supabase.handle(route));
     await signInDirect(page, account);
     await page.goto('/app/goals');
-    await expect(page.getByRole('link', { name: 'Emergency fund goal' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Emergency fund', exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
     await page.goto(`/app/goals/${fund.id}`);

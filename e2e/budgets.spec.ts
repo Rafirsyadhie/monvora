@@ -1,14 +1,15 @@
 import type { BudgetDetail, BudgetDto, CategoryDto } from '@monvora/shared';
 import { E2E } from './support/constants';
 import {
+  type Account,
   apiAs,
   defaultOnboarding,
   expect,
   expectNoHorizontalOverflow,
+  rowOf,
   shot,
   signInDirect,
   test,
-  type Account,
 } from './support/fixtures';
 
 const today = () =>
@@ -76,13 +77,13 @@ test('budgets: create, track spending, go over, archive with undo, delete', asyn
   await expect(page.getByText('Food budget created.')).toBeVisible();
   await expect(dialog).toBeHidden();
 
-  const row = page.getByRole('link', { name: 'Food, monthly budget' });
+  const row = rowOf(page, 'Food');
   await expect(row).toContainText('Rp 600.000');
   await expect(row).toContainText('Rp 400.000 left');
   await expect(page.getByRole('region', { name: 'This month' })).toContainText('Rp 1.000.000');
 
   // Detail: figures and the period's transactions (transport excluded).
-  await row.click();
+  await row.getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Food' })).toBeVisible();
   await expect(page.getByText('Monthly · Eating out, Groceries')).toBeVisible();
   const ledger = page.getByRole('list', { name: 'Budget transactions' });
@@ -108,7 +109,7 @@ test('budgets: create, track spending, go over, archive with undo, delete', asyn
   await expect(page.getByText('Over budget', { exact: true }).first()).toBeVisible();
 
   // Archive with undo, then delete.
-  await page.getByRole('link', { name: 'Food, monthly budget' }).click();
+  await rowOf(page, 'Food').getByRole('link').click();
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.getByText('Food archived.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -217,7 +218,7 @@ for (const [name, viewport, scheme] of [
     await page.route(`${E2E.supabaseUrl}/auth/v1/**`, (route) => supabase.handle(route));
     await signInDirect(page, account);
     await page.goto('/app/budgets');
-    await expect(page.getByRole('link', { name: 'Food, monthly budget' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Food', exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
 

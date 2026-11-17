@@ -1,14 +1,15 @@
 import type { AccountDto } from '@monvora/shared';
 import { E2E } from './support/constants';
 import {
+  type Account,
   apiAs,
   defaultOnboarding,
   expect,
   expectNoHorizontalOverflow,
+  rowOf,
   shot,
   signInDirect,
   test,
-  type Account,
 } from './support/fixtures';
 
 async function setup(supabase: { createAccount: () => Promise<Account> }) {
@@ -30,11 +31,11 @@ test('debts: add details, record a payment with interest, try another payment, d
   await signInDirect(page, account);
   await page.goto('/app');
   await page.getByRole('link', { name: 'Debts' }).click();
-  const row = page.getByRole('link', { name: 'KTA loan debt' });
+  const row = rowOf(page, 'KTA loan');
   await expect(row).toContainText('Rp 20.000.000');
   await expect(row).toContainText('Add the details from your statement');
 
-  await row.click();
+  await row.getByRole('link').click();
   await expect(page.getByText('Add the details from your statement')).toBeVisible();
   await page.getByRole('button', { name: 'Add details' }).click();
   const terms = page.getByRole('dialog', { name: 'Add debt details' });
@@ -145,7 +146,7 @@ for (const [name, viewport, scheme] of [
     await page.route(`${E2E.supabaseUrl}/auth/v1/**`, (route) => supabase.handle(route));
     await signInDirect(page, account);
     await page.goto('/app/debts');
-    await expect(page.getByRole('link', { name: 'KTA loan debt' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'KTA loan', exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
     await page.goto(`/app/debts/${loan.id}`);

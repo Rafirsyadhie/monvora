@@ -164,9 +164,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   await expect(page.getByText('A budget is over its limit')).toBeVisible();
   await expect(page.getByText('A budget is near its limit')).toBeVisible();
   const budgets = page.getByRole('region', { name: 'Budgets' });
-  await expect(budgets.getByRole('listitem').first().getByRole('link')).toHaveAccessibleName(
-    'Fun budget',
-  );
+  await expect(budgets.getByRole('listitem').first().getByRole('link')).toHaveAccessibleName('Fun');
 
   // Net worth: assets minus what's owed on the card.
   const worth = page.getByRole('region', { name: 'Accounts' });

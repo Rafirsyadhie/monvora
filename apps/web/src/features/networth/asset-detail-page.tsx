@@ -22,10 +22,12 @@ import { formatDate } from '@/lib/dates';
 import { useFormat } from '../me/api';
 import { useAsset, useAssetArchived, useDeleteAsset, useDeleteValuation } from './api';
 import { AssetFormDialog, ValuationDialog } from './asset-forms';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function AssetDetailPage() {
   const { id = '' } = useParams();
   const asset = useAsset(id);
+  useDocumentTitle(asset.data?.name ?? 'Asset');
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
       <TextLink href="/app/net-worth" className="inline-flex items-center gap-1.5 text-[13px]">

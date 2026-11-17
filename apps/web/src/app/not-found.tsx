@@ -1,7 +1,9 @@
 import { Wordmark } from '@/components/brand/wordmark';
 import { ButtonLink } from '@/components/ui/button';
+import { useDocumentTitle } from '@/lib/document-title';
 
 export function NotFoundPage() {
+  useDocumentTitle('Page not found');
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4">
       <Wordmark />

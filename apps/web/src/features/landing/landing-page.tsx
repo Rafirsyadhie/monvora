@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { useStartDemo } from '@/features/demo/api';
 import { cn } from '@/lib/cn';
 import { InsightExample, LedgerExample, MonthExample } from './examples';
+import { useDocumentTitle } from '@/lib/document-title';
 
 const CURRENCY_COUNT = Object.keys(CURRENCIES).length;
 
@@ -164,6 +165,7 @@ function Section({
  * example figures, and the way in. Signed-in visitors get a link back to the app.
  */
 export function LandingPage() {
+  useDocumentTitle('Monvora: clarity for every financial decision');
   const { state } = useAuth();
   const demo = useStartDemo();
   const [pressed, setPressed] = useState<'intro' | 'end' | null>(null);
