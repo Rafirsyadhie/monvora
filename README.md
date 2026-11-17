@@ -4,10 +4,9 @@
 accounts, transactions, budgets, goals, debts, net worth and reports in one workspace.
 Default currency IDR; English UI.
 
-> Status: Phase 4 (analytics, calendar, reports, CSV import and export, insights, a customizable
-> overview) is live at <https://monvora-web.vercel.app>. Phase 5 (a landing page with a demo,
-> accessibility, performance and security work) is built on `main` and awaiting review before it
-> is deployed. See [docs/progress.md](docs/progress.md).
+> Status: Phase 5 (a landing page with a demo, accessibility, performance and security work) is
+> live at <https://monvora-web.vercel.app>, on top of Phases 1–4. See
+> [docs/progress.md](docs/progress.md).
 
 ## What works today
 

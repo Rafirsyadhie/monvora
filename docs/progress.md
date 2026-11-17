@@ -195,11 +195,12 @@ charts use numbers only for pixel positions.
 | `apps/web` (+ chart scales, mapping guesses, insight wording) | 96                                                     |
 | Playwright (`e2e/`)                                           | 81, desktop and mobile, light and dark, 63 screenshots |
 
-## Phase 5: Launch readiness — built, awaiting review (2026-11-17)
+## Phase 5: Launch readiness — complete and deployed (2026-11-17)
 
 Built on `main`, one commit per slice, each pushed after its tests, a full regression run,
-browser checks and a secret scan. Production deploys are paused (`7374fad`), so production runs
-Phase 4 until the owner approves the release. The one migration, `0010_rate_limits`, is additive.
+browser checks and a secret scan. Production deploys were paused while the phase was built
+(`7374fad`), approved by the owner, and resumed in `9dbc9f2`, which deployed Phase 5 about two
+minutes after the database migration. The one migration, `0010_rate_limits`, is additive.
 
 | Slice                | Commit    | What it adds                                                                                                                                                                                                                                                                                    |
 | -------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -242,12 +243,30 @@ for the first request after the function has been idle (Vercel cold start).
 - Access control: the tests now run an audit (RLS on every table, an owner-only policy on every
   user table, no policies on server-only tables, read-only reference data, nothing for `anon`, no
   `SECURITY DEFINER` functions) against a database built from the migrations, and it fails on a
-  table without an owner policy. **Not yet run against Supabase:** this network blocked Postgres
-  on both pooler ports during the pass; `npm run db:audit -w @monvora/api` runs the same checks
-  plus Supabase's (Data API schemas, `public` tables, public buckets) read-only.
+  table without an owner policy. `npm run db:audit -w @monvora/api` runs the same checks plus
+  Supabase's (Data API schemas, `public` tables, public buckets) read-only; against production at
+  the release, all passed (see below).
 - Git history: all 42 commits scanned for keys, tokens, JWTs, database URLs with passwords,
   private keys and `.env` files. Nothing found; the only match is the placeholder in
   `apps/api/.env.example`.
+
+**Release (2026-11-17).** Same order as Phase 4: a backup of all 20 `app` tables, the migration
+history and the schema catalogue (outside the repo, with checksums); a restore test into a local
+Postgres built from 0000–0009, which also proved production matched those files, plus a
+rehearsal of 0010 with the access audit (96/96); a dry run on production in a rolled-back
+transaction, including a counter written by the server and a read refused for a signed-in user
+(31/31); `npm run db:migrate`, then verification (every backed-up row unchanged, `rate_limits`
+server-only, the full access audit on Supabase: 35/35), repeated after the deploy; then `9dbc9f2`
+pushed 15 s after the migration. The owner turned on anonymous sign-ins in Supabase first.
+
+**Production checks after the deploy (117/117):** the 14 Phase 1, 13 Phase 2, 32 Phase 3 and 35
+Phase 4 checks, plus 23 for Phase 5: the landing page with its CSP, headers and title on desktop
+and phone in under 200 KB of JavaScript; the demo endpoints refusing missing and forged tokens;
+no database or realtime client in the first download; one real demo round trip (5.5 s from the
+click to the app with example data, insights found, Leave demo back to the landing page) that left
+no auth user, profile or record behind. The first run found that a signed-out visit to the app
+made one `/api/me` request (refused with 401) from the new route loaders; `ce3e9d3` checks for a
+stored session first, with a browser test, and every check was rerun on that build.
 
 **Tests at the end of the phase.**
 
@@ -257,7 +276,7 @@ for the first request after the function has been idle (Vercel cold start).
 | `packages/finance`                                           | 58                                    |
 | `apps/api` on PGlite (+ demo, rate limits, access audit)     | 228                                   |
 | `apps/web` (+ landing figures)                               | 100                                   |
-| Playwright (`e2e/`) (+ landing, demo, axe, keyboard, reflow) | 95, desktop and phone, light and dark |
+| Playwright (`e2e/`) (+ landing, demo, axe, keyboard, reflow) | 96, desktop and phone, light and dark |
 
 ## Later phases
 
@@ -321,9 +340,8 @@ None planned yet; see the follow-ups below.
 
 ## Known follow-ups
 
-- **Phase 5 deploy (after review):** back up, apply `0010_rate_limits` (additive), allow anonymous
-  sign-ins in Supabase, remove the deploy pause and push, then run the production checks, the demo
-  on the live site and `npm run db:audit -w @monvora/api` (from a network that allows Postgres).
+- **Signed-in check on the live site** after the Phase 5 deploy (the demo was checked
+  automatically; signing in with the owner's account can't be), done by the owner.
 - Upgrade ESLint and typescript-eslint once their fixed releases are two weeks old (after
   2026-11-30).
 - Add a privacy policy and terms page (content from the owner).
