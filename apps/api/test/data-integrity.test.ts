@@ -16,6 +16,7 @@ import {
   userProfiles,
 } from '../src/db/schema/index.js';
 import { createTestDb, type TestDb } from './helpers.js';
+import { auditAccess } from '../src/db/audit.js';
 
 let t: TestDb;
 let alice: AuthContext;
@@ -550,5 +551,37 @@ describe('schema guard', () => {
     );
     expect(rows.length).toBeGreaterThanOrEqual(8);
     expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual([]);
+  });
+
+  it('passes the access-control audit (the same checks npm run db:audit runs on Supabase)', async () => {
+    const checks = await auditAccess(
+      async (text) => (await t.client.query<Record<string, unknown>>(text)).rows,
+    );
+    expect(checks.map((c) => c.name)).toEqual([
+      'Row-level security on every app table',
+      'Owner-only policy on every user table',
+      'Server-only tables have no user policies',
+      'Reference tables are read-only for users',
+      'The anon role has no access to app',
+      'No SECURITY DEFINER functions in app',
+    ]);
+    expect(checks.filter((c) => !c.ok)).toEqual([]);
+  });
+
+  it('the audit notices a missing owner policy', async () => {
+    await t.client.exec(
+      'create table app.audit_probe (id int); alter table app.audit_probe enable row level security;',
+    );
+    try {
+      const checks = await auditAccess(
+        async (text) => (await t.client.query<Record<string, unknown>>(text)).rows,
+      );
+      expect(checks.find((c) => c.name === 'Owner-only policy on every user table')).toMatchObject({
+        ok: false,
+        detail: 'audit_probe: no owner policy',
+      });
+    } finally {
+      await t.client.exec('drop table app.audit_probe;');
+    }
   });
 });

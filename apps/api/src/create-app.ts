@@ -9,6 +9,7 @@ import {
   requestId,
   requireAuth,
   securityHeaders,
+  userRequestLimit,
 } from './http/middleware.js';
 import { accountRoutes } from './modules/accounts/accounts.routes.js';
 import { categoryRoutes } from './modules/categories/categories.routes.js';
@@ -42,6 +43,8 @@ export interface AppDeps {
   rateProvider: RateProvider;
   /** Shared secret Vercel Cron sends; without it the daily job is disabled. */
   cronSecret?: string;
+  /** New demos per network per hour (default 5); end-to-end tests raise it. */
+  demoPerHour?: number;
   logger?: Logger;
 }
 
@@ -61,7 +64,9 @@ export function createApp(deps: AppDeps): Express {
     (req.path.startsWith('/api/imports') ? importJson : json)(req, res, next),
   );
 
-  const auth = requireAuth(deps.verifyToken);
+  const verified = requireAuth(deps.verifyToken);
+  const perUser = userRequestLimit();
+  const auth = [verified, perUser];
   const rates = createRateService(deps.db, deps.rateProvider, {
     log: (message) => logger.info(message),
   });
@@ -70,7 +75,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/cron', cronRoutes(deps.db, rates, deps.cronSecret, logger));
   api.use('/me', auth, meRoutes(deps.db));
   api.use('/onboarding', auth, onboardingRoutes(deps.db));
-  api.use('/demo', auth, demoRoutes(deps.db, rates, logger));
+  api.use('/demo', auth, demoRoutes(deps.db, rates, logger, deps.demoPerHour));
   api.use('/accounts', auth, accountRoutes(deps.db, rates));
   api.use('/categories', auth, categoryRoutes(deps.db));
   api.use('/transactions', auth, transactionRoutes(deps.db, rates));

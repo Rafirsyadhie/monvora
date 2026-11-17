@@ -118,6 +118,41 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
         requestId: req.requestId,
       },
     };
+    const retryAfter = (appError.details as { retryAfter?: unknown } | undefined)?.retryAfter;
+    if (appError.code === 'RATE_LIMITED' && typeof retryAfter === 'number') {
+      res.set('Retry-After', String(retryAfter));
+    }
     res.status(appError.status).json(body);
+  };
+}
+
+/**
+ * A generous per-user ceiling on API requests, kept in memory per server
+ * instance: it stops a runaway client loop, not a determined attacker
+ * (Supabase limits sign-ins; limits that must hold everywhere live in the
+ * database, see modules/rate-limits). Normal use is a few requests a page.
+ */
+export function userRequestLimit(limit = 600, windowMs = 60_000): RequestHandler {
+  const windows = new Map<string, { start: number; hits: number }>();
+  return (req, _res, next) => {
+    const now = Date.now();
+    const user = getAuth(req).userId;
+    let entry = windows.get(user);
+    if (!entry || now - entry.start >= windowMs) {
+      entry = { start: now, hits: 0 };
+      windows.set(user, entry);
+      // Forget idle users so the map can't grow without bound.
+      if (windows.size > 10_000) {
+        for (const [key, value] of windows) if (now - value.start >= windowMs) windows.delete(key);
+      }
+    }
+    entry.hits += 1;
+    if (entry.hits > limit) {
+      const retryAfter = Math.ceil((entry.start + windowMs - now) / 1000);
+      throw new AppError('RATE_LIMITED', 'Too many requests. Wait a moment and try again.', {
+        retryAfter,
+      });
+    }
+    next();
   };
 }

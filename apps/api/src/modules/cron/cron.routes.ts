@@ -7,6 +7,7 @@ import { AppError } from '../../http/errors.js';
 import type { Logger } from '../../http/logger.js';
 import type { RateService } from '../exchange-rates/rates.service.js';
 import { deleteExpiredDemos } from '../demo/demo.service.js';
+import { deleteOldWindows } from '../rate-limits/rate-limits.js';
 import { usersWithDueRules } from '../recurring/recurring.repository.js';
 import { runDue } from '../recurring/recurring.service.js';
 import { usersWithUnconverted } from '../transactions/transactions.repository.js';
@@ -60,6 +61,7 @@ export function cronRoutes(
     // Expired demos go first, so nothing below spends time on them.
     try {
       totals.demosDeleted = await deleteExpiredDemos(db, logger, now);
+      await deleteOldWindows(db, now);
     } catch (error) {
       logger.error('Demo cleanup failed', { error: (error as Error).message });
     }

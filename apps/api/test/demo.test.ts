@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, INSIGHT_RULES, type AccountDto, type InsightsDto } from '@monvora/shared';
 import { buildDemoPlan, DEMO_ACCOUNTS, type DemoPlan } from '../src/modules/demo/demo-plan.js';
 import { DEMO_CAPACITY, deleteExpiredDemos } from '../src/modules/demo/demo.service.js';
@@ -15,6 +15,8 @@ afterAll(async () => {
   await ctx.close();
   vi.useRealTimers();
 });
+// Every demo here starts from the same address; the per-network limit has its own tests.
+beforeEach(() => ctx.testDb.client.exec('delete from app.rate_limits'));
 
 async function count(table: string, userId: string) {
   const { rows } = await ctx.testDb.client.query<{ n: number }>(

@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:generate": "node --conditions=development ../../node_modules/drizzle-kit/bin.cjs generate",
-    "db:migrate": "tsx --conditions=development src/db/migrate.ts"
+    "db:migrate": "tsx --conditions=development src/db/migrate.ts",
+    "db:audit": "tsx --conditions=development src/db/audit-cli.ts"
   },
   "dependencies": {
     "@monvora/finance": "*",

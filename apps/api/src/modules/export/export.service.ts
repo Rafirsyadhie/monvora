@@ -41,7 +41,7 @@ const counterAccounts = alias(financialAccounts, 'counter_account');
  * The database schema exports come from (the newest migration's tag). A test
  * keeps it equal to the migration journal.
  */
-export const EXPORT_SCHEMA = '0009_dashboard_layout';
+export const EXPORT_SCHEMA = '0010_rate_limits';
 
 /**
  * Transactions as spreadsheet-friendly CSV: one row each, ISO dates, plain

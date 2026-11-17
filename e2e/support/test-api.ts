@@ -31,6 +31,8 @@ const api = createApp({
   corsOrigins: [E2E.webOrigin],
   rateProvider: rates,
   logger: consoleLogger,
+  // Every test starts its demos from localhost.
+  demoPerHour: 10_000,
 });
 
 const server = express();

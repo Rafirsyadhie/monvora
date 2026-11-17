@@ -23,11 +23,14 @@ import {
   type DemoPlan,
 } from './demo-plan.js';
 import * as repo from './demo.repository.js';
+import { hitWindow } from '../rate-limits/rate-limits.js';
 
 /** Demos are deleted by the daily job once they're this old. */
 export const DEMO_LIFETIME_HOURS = 24;
 /** At most this many demos exist at once; beyond that, new ones wait. */
 export const DEMO_CAPACITY = 200;
+/** New demos per network per hour, so one visitor can't use up the capacity. */
+export const DEMO_PER_NETWORK_PER_HOUR = 5;
 const DEMO_TIMEZONE = 'Asia/Jakarta';
 const CLEANUP_BATCH = 500;
 
@@ -50,12 +53,26 @@ export async function startDemo(
   db: AppDatabase,
   rates: RateService,
   auth: AuthContext,
+  client: { network: string; perHour?: number },
 ): Promise<{ me: MeResponse; created: boolean }> {
   requireAnonymous(auth);
   const current = await getMe(db, auth);
   if (current.profile.onboardingCompletedAt) return { me: current, created: false };
   if ((await repo.countDemoProfiles(db)) > DEMO_CAPACITY) {
     throw new AppError('SERVICE_UNAVAILABLE', 'The demo is busy right now. Try again in a while.');
+  }
+  const window = await hitWindow(db, {
+    bucket: 'demo',
+    subject: client.network,
+    limit: client.perHour ?? DEMO_PER_NETWORK_PER_HOUR,
+    windowMs: 3_600_000,
+  });
+  if (!window.allowed) {
+    throw new AppError(
+      'RATE_LIMITED',
+      'Several demos were started from your network in the last hour. Try again later.',
+      { retryAfter: window.retryAfter },
+    );
   }
 
   const created = await db.transaction(async (outer) => {
