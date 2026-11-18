@@ -43,7 +43,7 @@ function Section({
   return (
     <section className="grid gap-4 border-t border-line py-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-10">
       <div>
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        <h2 className="display text-[20px] leading-tight text-ink">{title}</h2>
         <p className="mt-1 text-[13px] text-ink-muted">{description}</p>
       </div>
       <div className="min-w-0">{children}</div>

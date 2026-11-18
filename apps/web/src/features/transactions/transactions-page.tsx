@@ -401,7 +401,7 @@ function Totals({ totals }: { totals: TransactionTotals }) {
             className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0 sm:flex-col sm:gap-1 sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0"
           >
             <dt className="text-ink-muted">{item.label}</dt>
-            <dd className="text-base font-semibold tracking-tight sm:text-lg">{item.value}</dd>
+            <dd className="display text-[22px] leading-tight sm:text-2xl">{item.value}</dd>
           </div>
         ))}
       </dl>

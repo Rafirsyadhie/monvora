@@ -150,7 +150,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className={cn('mt-10 first:mt-0', keep && 'print-keep')}>
-      <h2 id={id} className="mb-2 text-base font-semibold text-ink">
+      <h2 id={id} className="mb-2 display text-[20px] leading-tight text-ink">
         {title}
       </h2>
       {children}
@@ -203,7 +203,7 @@ function Report({ data }: { data: ReportDto }) {
     <article aria-label={title} className="text-[13px]">
       <header className="print-keep border-b-2 border-ink pb-4">
         <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">Monvora</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{title}</h2>
+        <h2 className="display mt-1 text-[30px] leading-tight text-ink">{title}</h2>
         <p className="mt-1 text-ink-muted">
           {data.owner} · {formatRange(data.from, data.to, fmt.dateLocale)}
           {data.partial && ` · to ${formatDate(data.today, fmt.dateLocale)}, still running`}

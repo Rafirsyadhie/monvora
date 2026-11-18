@@ -35,7 +35,7 @@ export function BudgetDetailPage() {
   const budget = useBudget(id, date);
   useDocumentTitle(budget.data?.name ?? 'Budget');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/budgets" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Budgets
@@ -50,7 +50,7 @@ export function BudgetDetailPage() {
       {budget.isError &&
         (budget.error instanceof ApiError && budget.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Budget not found
             </h1>
             <p className="mt-1 text-ink-muted">It may have been deleted.</p>
@@ -126,7 +126,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+            className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
           >
             {budget.name}
             {archived && <Tag>Archived</Tag>}
@@ -217,7 +217,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
 
       {budget.period !== 'custom' && budget.history.length > 1 && (
         <section aria-labelledby="budget-history" className="mt-10">
-          <h2 id="budget-history" className="mb-2 text-base font-semibold text-ink">
+          <h2 id="budget-history" className="mb-2 display text-[20px] leading-tight text-ink">
             History
           </h2>
           <ul className="border-t border-line-strong">
@@ -236,7 +236,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
 
       {budget.limits.length > 1 && (
         <section aria-labelledby="budget-limits" className="mt-10 max-w-md">
-          <h2 id="budget-limits" className="mb-2 text-base font-semibold text-ink">
+          <h2 id="budget-limits" className="mb-2 display text-[20px] leading-tight text-ink">
             Limit changes
           </h2>
           <dl className="border-t border-line-strong">
@@ -361,7 +361,7 @@ function PeriodTransactions({
   const transactions = query.data?.pages.flatMap((p) => p.transactions) ?? [];
   return (
     <section aria-labelledby="budget-transactions" className="mt-10">
-      <h2 id="budget-transactions" className="mb-3 text-base font-semibold text-ink">
+      <h2 id="budget-transactions" className="mb-3 display text-[20px] leading-tight text-ink">
         Spending in this period
       </h2>
       {query.isPending && (
@@ -461,7 +461,7 @@ function HistoryRow({
         >
           <div className="h-1 bg-sunken">
             <div
-              className={cn('h-full', over ? 'bg-negative' : 'bg-ink-subtle')}
+              className={cn('mark-grow h-full', over ? 'bg-negative' : 'bg-ink-subtle')}
               style={{ width: `${Math.min(used, 1) * 100}%` }}
             />
           </div>

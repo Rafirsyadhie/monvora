@@ -33,13 +33,13 @@ export function FormDialog({
     >
       <Modal
         className={cn(
-          'max-h-[92dvh] w-full overflow-y-auto rounded-t-overlay border border-line bg-surface shadow-overlay outline-none data-entering:animate-pop-in data-exiting:animate-pop-out sm:rounded-overlay',
+          'max-h-[92dvh] w-full overflow-y-auto rounded-t-overlay border border-line bg-surface shadow-overlay outline-none data-exiting:animate-pop-out max-sm:data-entering:animate-slide-in-up sm:rounded-overlay sm:data-entering:animate-pop-in',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         )}
       >
         <Dialog className="relative p-5 outline-none sm:p-6">
           <div className="mb-5 pr-8">
-            <Heading slot="title" className="text-base font-semibold text-ink">
+            <Heading slot="title" className="display text-[21px] leading-tight text-ink">
               {title}
             </Heading>
             {description && <p className="mt-1 text-[13px] text-ink-muted">{description}</p>}

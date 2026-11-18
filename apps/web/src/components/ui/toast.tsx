@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="region"
         aria-label="Notifications"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:items-end"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-center gap-2 max-lg:bottom-[5.25rem] sm:inset-x-auto sm:right-6 sm:items-end"
       >
         {toasts.map((t) => {
           const Icon = t.tone === 'danger' ? CircleAlert : CircleCheck;
@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role={t.tone === 'danger' ? 'alert' : 'status'}
-              className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-overlay border border-line bg-surface px-3.5 py-3 text-sm text-ink shadow-overlay animate-pop-in sm:w-auto sm:min-w-72"
+              className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-overlay border border-line bg-surface px-3.5 py-3 text-sm text-ink shadow-overlay animate-slide-in-up sm:w-auto sm:min-w-72"
             >
               <Icon
                 aria-hidden

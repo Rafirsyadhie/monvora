@@ -29,7 +29,7 @@ export function AssetDetailPage() {
   const asset = useAsset(id);
   useDocumentTitle(asset.data?.name ?? 'Asset');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/net-worth" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Net worth
@@ -43,7 +43,7 @@ export function AssetDetailPage() {
       {asset.isError &&
         (asset.error instanceof ApiError && asset.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Asset not found
             </h1>
             <ButtonLink href="/app/net-worth" variant="secondary" className="mt-4">
@@ -98,7 +98,7 @@ function Detail({ asset }: { asset: AssetDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
           >
             {asset.name}
             {archived && <Tag>Archived</Tag>}
@@ -144,7 +144,7 @@ function Detail({ asset }: { asset: AssetDetail }) {
           <span className="flex items-center gap-2 font-medium text-ink">
             Worth about <Tag>Estimate</Tag>
           </span>
-          <span className="text-3xl font-semibold tracking-tight">
+          <span className="display text-[clamp(28px,9vw,40px)] leading-none">
             <MoneyText amount={asset.value} {...money} />
           </span>
         </div>
@@ -167,7 +167,7 @@ function Detail({ asset }: { asset: AssetDetail }) {
       </section>
 
       <section aria-labelledby="asset-history" className="mt-10">
-        <h2 id="asset-history" className="mb-2 text-base font-semibold text-ink">
+        <h2 id="asset-history" className="mb-2 display text-[20px] leading-tight text-ink">
           Value history
         </h2>
         <ul className="border-t border-line-strong" aria-label="Values">

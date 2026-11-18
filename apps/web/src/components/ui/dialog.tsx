@@ -32,7 +32,7 @@ export function ConfirmDialog({
     >
       <Modal className="w-full max-w-md rounded-overlay border border-line bg-surface shadow-overlay outline-none data-entering:animate-pop-in data-exiting:animate-pop-out">
         <Dialog role="alertdialog" className="p-5 outline-none sm:p-6">
-          <Heading slot="title" className="text-base font-semibold text-ink">
+          <Heading slot="title" className="display text-[21px] leading-tight text-ink">
             {title}
           </Heading>
           <div className="mt-2 text-sm text-ink-muted">{children}</div>

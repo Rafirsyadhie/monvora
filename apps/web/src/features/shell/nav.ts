@@ -59,3 +59,14 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+/** The nav section a path belongs to ("Money", "Plan", …), for the page eyebrow. */
+export function sectionTitleFor(pathname: string): string | null {
+  if (pathname.startsWith('/app/settings')) return 'Account';
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.end ? pathname === item.to : pathname.startsWith(item.to)) return section.title;
+    }
+  }
+  return null;
+}

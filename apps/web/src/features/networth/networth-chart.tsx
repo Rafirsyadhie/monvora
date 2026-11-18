@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { CurrencyCode, NetWorthPointDto } from '@monvora/shared';
 import { clampLabelX, LABEL_CHAR_PX, niceTicks, visibleLabels } from '@/components/charts/scale';
 import { useWidth } from '@/components/charts/use-width';
@@ -30,6 +30,7 @@ export function NetWorthChart({
 }) {
   const [boxRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
+  const fillId = useId();
 
   const values = points.map((p) => Number(p.net));
   const ticks = niceTicks(Math.min(...values), Math.max(...values));
@@ -85,6 +86,9 @@ export function NetWorthChart({
   };
 
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(Number(p.net))}`).join('');
+  // The area under the line, down to the plot's floor (or zero when it's inside).
+  const floor = y(lo < 0 && hi > 0 ? 0 : lo);
+  const area = `${path}L${x(points.length - 1)},${floor}L${x(0)},${floor}Z`;
   const point = active === null ? null : points[active]!;
   const zeroInside = lo < 0 && hi > 0;
   const money = { currency, locale };
@@ -158,10 +162,18 @@ export function NetWorthChart({
               shapeRendering="crispEdges"
             />
           )}
+          <defs>
+            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" className="[stop-color:var(--brand)]" stopOpacity={0.16} />
+              <stop offset="100%" className="[stop-color:var(--brand)]" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${CSS.escape(fillId)})`} className="animate-fade-in" />
           <path
             d={path}
+            pathLength={1}
             fill="none"
-            className="stroke-brand"
+            className="line-draw stroke-brand"
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"

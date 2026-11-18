@@ -217,7 +217,7 @@ export function LandingPage() {
           <div>
             <h1
               id="intro-title"
-              className="max-w-[13ch] text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[3.25rem] lg:text-[3.75rem]"
+              className="display max-w-[13ch] text-balance text-[2.75rem] leading-[1.02] tracking-[-0.02em] text-ink sm:text-[3.5rem] lg:text-[4.25rem]"
             >
               Clarity for every financial decision.
             </h1>
@@ -242,7 +242,7 @@ export function LandingPage() {
           <div className="grid gap-3 lg:grid-cols-12 lg:gap-8">
             <h2
               id="contents-title"
-              className="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem] lg:col-span-5"
+              className="display text-balance text-[28px] leading-[1.15] text-ink sm:text-[34px] lg:col-span-5"
             >
               What Monvora keeps track of
             </h2>
@@ -275,7 +275,7 @@ export function LandingPage() {
             <div className="lg:order-2 lg:col-span-5 lg:col-start-8">
               <h2
                 id="rules-title"
-                className="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]"
+                className="display text-balance text-[28px] leading-[1.15] text-ink sm:text-[34px]"
               >
                 Numbers you can check
               </h2>
@@ -302,7 +302,7 @@ export function LandingPage() {
           <div className="grid gap-8 lg:grid-cols-12">
             <h2
               id="data-title"
-              className="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem] lg:col-span-4"
+              className="display text-balance text-[28px] leading-[1.15] text-ink sm:text-[34px] lg:col-span-4"
             >
               Your records stay yours
             </h2>
@@ -325,7 +325,7 @@ export function LandingPage() {
             <div className="max-w-xl">
               <h2
                 id="start-title"
-                className="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]"
+                className="display text-balance text-[28px] leading-[1.15] text-ink sm:text-[34px]"
               >
                 Start with one account
               </h2>

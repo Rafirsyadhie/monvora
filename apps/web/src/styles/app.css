@@ -1,9 +1,12 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/newsreader/wght.css';
 
 /*
  * Monvora "Ledger Ink" tokens.
  * One warm grey family, one accent (petrol), semantic colors only for meaning.
+ * Type: Newsreader (serif) for page titles and headline figures only;
+ * Hanken Grotesk for everything else. The navigation rail is deep petrol ink.
  * Shape rule: controls 6px · overlays 10px · pills only for status tags and
  * switch tracks · data marks (bars, meters, skeletons) are square. Nothing else.
  */
@@ -46,6 +49,21 @@
   --chart-previous: #5a564f;
 
   --elevation-overlay: 0 12px 32px -8px rgb(26 25 22 / 0.18), 0 2px 6px rgb(26 25 22 / 0.06);
+  /* A resting surface lifted just off the canvas (hover, raised panels). */
+  --elevation-raised: 0 1px 2px rgb(26 25 22 / 0.05), 0 4px 12px -6px rgb(26 25 22 / 0.08);
+
+  /* The navigation rail: deep petrol ink in both themes (text pairs checked at 4.5:1+). */
+  --rail: #0e2a31;
+  --rail-raised: #163842;
+  --rail-line: #24474f;
+  --rail-ink: #eef4f4;
+  --rail-muted: #a3bcc0;
+  --rail-subtle: #86a3a8;
+  --rail-accent: #7fd3df;
+  --rail-accent-ink: #082127;
+
+  /* Ledger rules in the page header texture. */
+  --ledger-rule: rgb(11 92 110 / 0.07);
 }
 
 [data-theme='dark'] {
@@ -81,6 +99,18 @@
   --chart-previous: #716d65;
 
   --elevation-overlay: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+  --elevation-raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -6px rgb(0 0 0 / 0.4);
+
+  --rail: #0d1719;
+  --rail-raised: #152427;
+  --rail-line: #1f3236;
+  --rail-ink: #e8efef;
+  --rail-muted: #9db3b6;
+  --rail-subtle: #7f989c;
+  --rail-accent: #5dbfcf;
+  --rail-accent-ink: #0b1f24;
+
+  --ledger-rule: rgb(93 191 207 / 0.06);
 }
 
 /*
@@ -135,6 +165,7 @@
 @theme inline {
   --font-sans:
     var(--font-family-ui), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-family-display), ui-serif, Georgia, 'Times New Roman', serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -160,11 +191,20 @@
   --color-chart-income: var(--chart-income);
   --color-chart-expense: var(--chart-expense);
   --color-chart-previous: var(--chart-previous);
+  --color-rail: var(--rail);
+  --color-rail-raised: var(--rail-raised);
+  --color-rail-line: var(--rail-line);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-subtle: var(--rail-subtle);
+  --color-rail-accent: var(--rail-accent);
+  --color-rail-accent-ink: var(--rail-accent-ink);
 
   --radius-control: 6px;
   --radius-overlay: 10px;
 
   --shadow-overlay: var(--elevation-overlay);
+  --shadow-raised: var(--elevation-raised);
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -172,6 +212,15 @@
   --animate-pop-out: pop-out 100ms ease-in forwards;
   --animate-fade-in: fade-in 160ms var(--ease-out-strong);
   --animate-fade-out: fade-out 100ms ease-in forwards;
+  /* Page content arriving after navigation: header first, then the body. */
+  --animate-page-in: rise-in 280ms var(--ease-out-strong) backwards;
+  --animate-page-in-late: rise-in 320ms var(--ease-out-strong) 60ms backwards;
+  /* Data marks fill to their value once, on first paint. */
+  --animate-grow-x: grow-x 640ms var(--ease-out-strong) 120ms backwards;
+  --animate-draw: draw 900ms var(--ease-out-strong) 120ms backwards;
+  --animate-slide-in-left: slide-in-left 240ms var(--ease-out-strong);
+  --animate-slide-out-left: slide-out-left 160ms ease-in forwards;
+  --animate-slide-in-up: slide-in-up 260ms var(--ease-out-strong);
 
   @keyframes pop-in {
     from {
@@ -195,10 +244,43 @@
       opacity: 0;
     }
   }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-out-left {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
 }
 
 :root {
   --font-family-ui: 'Hanken Grotesk Variable';
+  --font-family-display: 'Newsreader Variable';
 }
 
 @layer base {
@@ -249,4 +331,80 @@
   font-feature-settings:
     'tnum' 1,
     'lnum' 1;
+}
+
+/*
+ * Display type: page titles and headline figures. Lining tabular figures so
+ * amounts in a row line up; slightly tightened, never bold.
+ */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 460;
+  letter-spacing: -0.012em;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings:
+    'lnum' 1,
+    'tnum' 1;
+}
+
+/* A data mark that fills from its start once (bars, meters). Needs a fixed width. */
+@utility mark-grow {
+  transform-origin: left center;
+  animation: var(--animate-grow-x);
+}
+
+/* SVG columns that grow from the baseline once: up for positive values, down for negative. */
+@utility mark-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 560ms var(--ease-out-strong) 80ms backwards;
+}
+
+@utility mark-drop {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: grow-y 560ms var(--ease-out-strong) 80ms backwards;
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* A chart line that draws itself once; the path needs pathLength="1". */
+@utility line-draw {
+  stroke-dasharray: 1;
+  animation: var(--animate-draw);
+}
+
+/* A progress ring that sweeps to its value once; set --ring-value (0–1). */
+@utility ring-draw {
+  animation: ring-draw 800ms var(--ease-out-strong) 120ms backwards;
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-value);
+  }
+}
+
+/* On the petrol rail the rules are light, not petrol. */
+@utility rail-ledger {
+  --ledger-rule: rgb(255 255 255 / 0.04);
+}
+
+/* Faint ledger rules behind the page header, fading out to the left and bottom. */
+@utility ledger-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 11px,
+    var(--ledger-rule) 11px,
+    var(--ledger-rule) 12px
+  );
+  mask-image:
+    linear-gradient(to left, black 0%, transparent 70%),
+    linear-gradient(to bottom, black 40%, transparent 100%);
+  mask-composite: intersect;
 }

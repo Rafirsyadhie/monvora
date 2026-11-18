@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu, Plus, Settings, X } from 'lucide-react';
+import {
+  ChartPie,
+  Gauge,
+  LogOut,
+  Menu,
+  Plus,
+  ReceiptText,
+  Settings,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { Dialog, I18nProvider, Modal, ModalOverlay } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -20,29 +30,53 @@ import {
   TransactionDialogProvider,
 } from '../transactions/transaction-dialog';
 import { useTransactionDialog } from '../transactions/transaction-dialog-context';
-import { NAV_SECTIONS, type NavItem } from './nav';
+import { NAV_SECTIONS, sectionTitleFor, type NavItem } from './nav';
 import { useDocumentTitle } from '@/lib/document-title';
 
+/** A rail link; the active page carries an accent bar on the rail's edge. */
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex h-9 items-center gap-2.5 rounded-control px-2.5 text-[13px] transition-colors duration-150 pointer-coarse:h-11',
+    'group relative flex h-9 items-center gap-2.5 rounded-control px-2.5 text-[13px] outline-none transition-colors duration-150 pointer-coarse:h-11',
+    'focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-rail-accent',
+    "before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-rail-accent before:transition-transform before:duration-200 before:ease-out-strong before:content-['']",
     isActive
-      ? 'bg-brand-soft font-medium text-brand'
-      : 'text-ink-muted hover:bg-sunken hover:text-ink',
+      ? 'bg-rail-raised font-medium text-rail-ink before:scale-y-100'
+      : 'text-rail-muted before:scale-y-0 hover:bg-rail-raised/60 hover:text-rail-ink',
   );
+
+function RailIcon({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) {
+  return (
+    <Icon
+      aria-hidden
+      className={cn(
+        'size-4 transition-colors duration-150',
+        active ? 'text-rail-accent' : 'text-rail-subtle group-hover:text-rail-ink',
+      )}
+      strokeWidth={1.75}
+    />
+  );
+}
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {NAV_SECTIONS.map((section) => (
         <div key={section.title ?? 'main'}>
-          {section.title && <p className="px-2.5 pb-1 text-xs text-ink-subtle">{section.title}</p>}
+          {section.title && (
+            <p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-rail-subtle">
+              {section.title}
+            </p>
+          )}
           <ul className="flex flex-col gap-px">
             {section.items.map((item: NavItem) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={navLinkClass} onClick={onNavigate}>
-                  <item.icon aria-hidden className="size-4" strokeWidth={1.75} />
-                  {item.label}
+                  {({ isActive }) => (
+                    <>
+                      <RailIcon icon={item.icon} active={isActive} />
+                      {item.label}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
@@ -59,21 +93,34 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
   const { signOut } = useAuth();
   const endDemo = useEndDemo();
   const [signingOut, setSigningOut] = useState(false);
+  const name = profile.displayName ?? '';
   return (
-    <div className="flex flex-col gap-px border-t border-line pt-3">
+    <div className="flex flex-col gap-px border-t border-rail-line pt-3">
       <NavLink to="/app/settings" className={navLinkClass} onClick={onNavigate}>
-        <Settings aria-hidden className="size-4" strokeWidth={1.75} />
-        Settings
+        {({ isActive }) => (
+          <>
+            <RailIcon icon={Settings} active={isActive} />
+            Settings
+          </>
+        )}
       </NavLink>
-      <div className="flex items-center justify-between gap-2 px-2.5 pt-2">
-        <div className="min-w-0">
-          <p className="truncate text-[13px] font-medium text-ink">{profile.displayName}</p>
-          <p className="truncate text-xs text-ink-muted">
-            {profile.isDemo ? 'Demo session' : session.user.email}
-          </p>
+      <div className="flex items-center justify-between gap-2 px-1.5 pt-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-rail-raised font-display text-[15px] text-rail-accent"
+          >
+            {name.trim().charAt(0).toUpperCase() || '·'}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-rail-ink">{name}</p>
+            <p className="truncate text-xs text-rail-muted">
+              {profile.isDemo ? 'Demo session' : session.user.email}
+            </p>
+          </div>
         </div>
         <Button
-          variant="ghost"
+          variant="rail-ghost"
           size="sm"
           aria-label={profile.isDemo ? 'Leave demo' : 'Sign out'}
           isPending={signingOut || endDemo.isPending}
@@ -91,30 +138,76 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function NewTransactionButton({ compact }: { compact?: boolean }) {
+const warmForm = { onHoverStart: preloadTransactionForm, onFocus: preloadTransactionForm };
+
+function NewTransactionButton() {
   const dialog = useTransactionDialog();
-  const warm = { onHoverStart: preloadTransactionForm, onFocus: preloadTransactionForm };
-  return compact ? (
+  return (
     <Button
-      variant="ghost"
+      variant="rail"
       size="sm"
-      aria-label="New transaction"
+      className="h-9 w-full"
       onPress={() => dialog.openNew()}
-      {...warm}
+      {...warmForm}
     >
-      <Plus aria-hidden className="size-5" strokeWidth={1.75} />
-    </Button>
-  ) : (
-    <Button
-      variant="primary"
-      size="sm"
-      className="w-full"
-      onPress={() => dialog.openNew()}
-      {...warm}
-    >
-      <Plus aria-hidden className="size-4" strokeWidth={2} />
+      <Plus aria-hidden className="size-4" strokeWidth={2.25} />
       New transaction
     </Button>
+  );
+}
+
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'relative flex h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium outline-none transition-colors duration-150',
+    'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand',
+    "before:absolute before:inset-x-5 before:top-0 before:h-0.5 before:rounded-b-full before:bg-brand before:transition-transform before:duration-200 before:ease-out-strong before:content-['']",
+    isActive ? 'text-brand before:scale-x-100' : 'text-ink-muted before:scale-x-0',
+  );
+
+/** Phones: the places people go most, with a new transaction in the thumb's reach. */
+function BottomBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const dialog = useTransactionDialog();
+  const tab = (to: string, label: string, Icon: LucideIcon, end?: boolean) => (
+    <li>
+      <NavLink to={to} end={end} className={tabClass}>
+        <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+        {label}
+      </NavLink>
+    </li>
+  );
+  return (
+    <nav
+      aria-label="Quick"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
+    >
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {tab('/app', 'Overview', Gauge, true)}
+        {tab('/app/transactions', 'Transactions', ReceiptText)}
+        <li className="flex items-center justify-center">
+          <Button
+            variant="primary"
+            aria-label="New transaction"
+            className="size-12! rounded-full! p-0! shadow-raised"
+            onPress={() => dialog.openNew()}
+            {...warmForm}
+          >
+            <Plus aria-hidden className="size-6" strokeWidth={2} />
+          </Button>
+        </li>
+        {tab('/app/budgets', 'Budgets', ChartPie)}
+        <li>
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={onOpenMenu}
+            className={tabClass({ isActive: false })}
+          >
+            <Menu aria-hidden className="size-5" strokeWidth={1.75} />
+            Menu
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 }
 
@@ -157,7 +250,7 @@ function RecurringCatchUp() {
   return null;
 }
 
-/** The signed-in frame: sidebar on wide screens, top bar and drawer on phones. */
+/** The signed-in frame: the petrol rail on wide screens; a bottom bar and drawer on phones. */
 export function AppShell() {
   const me = useProfile();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -193,38 +286,34 @@ export function AppShell() {
           Skip to content
         </a>
         <div className="flex min-h-dvh bg-canvas">
-          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 lg:flex print:hidden">
-            <div className="px-2.5 pb-5">
-              <Wordmark />
-            </div>
-            <div className="pb-5">
-              <NewTransactionButton />
-            </div>
-            <nav aria-label="Main" className="flex flex-1 flex-col justify-between overflow-y-auto">
-              <NavItems />
-              <AccountBlock />
-            </nav>
-          </aside>
+          {/* The column is painted full height; the rail itself stays in view. */}
+          <div className="hidden w-60 shrink-0 bg-rail lg:block print:hidden">
+            <aside className="sticky top-0 flex h-dvh flex-col px-3 py-5">
+              <div className="px-2 pb-6">
+                <Wordmark tone="rail" />
+              </div>
+              <div className="pb-6">
+                <NewTransactionButton />
+              </div>
+              <nav
+                aria-label="Main"
+                className="flex flex-1 flex-col justify-between overflow-y-auto"
+              >
+                <NavItems />
+                <AccountBlock />
+              </nav>
+            </aside>
+          </div>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 lg:hidden print:hidden">
-              <Wordmark />
-              <div className="flex items-center gap-1">
-                <NewTransactionButton compact />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Open menu"
-                  onPress={() => setDrawerOpen(true)}
-                >
-                  <Menu aria-hidden className="size-5" strokeWidth={1.75} />
-                </Button>
-              </div>
+            <div className="flex h-12 shrink-0 items-center bg-rail px-4 lg:hidden print:hidden">
+              <Wordmark tone="rail" />
             </div>
             {me.profile.isDemo && <DemoBanner />}
             <Outlet />
           </div>
         </div>
+        <BottomBar onOpenMenu={() => setDrawerOpen(true)} />
 
         <ModalOverlay
           isOpen={drawerOpen}
@@ -232,12 +321,12 @@ export function AppShell() {
           isDismissable
           className="fixed inset-0 z-50 bg-scrim data-entering:animate-fade-in data-exiting:animate-fade-out lg:hidden"
         >
-          <Modal className="fixed inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-canvas outline-none data-entering:animate-fade-in">
+          <Modal className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-rail outline-none data-entering:animate-slide-in-left data-exiting:animate-slide-out-left">
             <Dialog aria-label="Menu" className="flex h-full flex-col px-3 py-3 outline-none">
-              <div className="flex items-center justify-between px-2.5 pb-4">
-                <Wordmark />
+              <div className="flex items-center justify-between px-2 pb-4">
+                <Wordmark tone="rail" />
                 <Button
-                  variant="ghost"
+                  variant="rail-ghost"
                   size="sm"
                   aria-label="Close menu"
                   onPress={() => setDrawerOpen(false)}
@@ -260,7 +349,14 @@ export function AppShell() {
   );
 }
 
-/** Standard page frame: heading row with optional actions, then content. */
+/** The main element's frame, shared with detail pages that draw their own heading. */
+export const pageMainClass = 'mx-auto w-full px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10';
+
+/** A page title in the display serif. */
+export const pageTitleClass =
+  'display text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]';
+
+/** Standard page frame: eyebrow, title, description and actions over ledger rules, then content. */
 export function Page({
   title,
   description,
@@ -278,29 +374,36 @@ export function Page({
   printable?: boolean;
 }) {
   useDocumentTitle(title);
+  const eyebrow = sectionTitleFor(useLocation().pathname);
   return (
     <main
       className={cn(
-        'mx-auto w-full px-4 pb-16 pt-6 sm:px-6 lg:pt-8',
+        pageMainClass,
         wide ? 'max-w-6xl' : 'max-w-4xl',
         printable && 'print:max-w-none print:p-0',
       )}
     >
-      <div
-        className={cn(
-          'mb-6 flex flex-wrap items-start justify-between gap-3',
-          printable && 'print:hidden',
-        )}
-      >
-        <div className="min-w-0">
-          <h1 tabIndex={-1} className="text-xl font-semibold tracking-tight text-ink outline-none">
-            {title}
-          </h1>
-          {description && <p className="mt-1 text-ink-muted">{description}</p>}
+      <div className={cn('relative mb-8', printable && 'print:hidden')}>
+        <div
+          aria-hidden
+          className="ledger-lines pointer-events-none absolute -inset-x-4 -top-6 bottom-0 sm:-inset-x-6 lg:-top-10"
+        />
+        <div className="relative flex animate-page-in flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            {eyebrow && (
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.09em] text-ink-subtle">
+                {eyebrow}
+              </p>
+            )}
+            <h1 tabIndex={-1} className={pageTitleClass}>
+              {title}
+            </h1>
+            {description && <p className="mt-2 max-w-2xl text-ink-muted">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {children}
+      <div className="animate-page-in-late">{children}</div>
     </main>
   );
 }

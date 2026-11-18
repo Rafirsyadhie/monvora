@@ -113,7 +113,7 @@ export function BudgetMeter({
         className="relative mt-2 block h-1.5 bg-sunken"
       >
         <div
-          className={cn('h-full transition-[width] duration-300', view.fill)}
+          className={cn('mark-grow h-full transition-[width] duration-300', view.fill)}
           style={{ width: `${fill}%` }}
         />
         {state === 'current' && (

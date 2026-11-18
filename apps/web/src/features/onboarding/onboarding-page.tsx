@@ -186,7 +186,7 @@ function OnboardingWizard({
             <span key={i} className={cn('h-1', i <= step ? 'bg-brand' : 'bg-sunken')} />
           ))}
         </div>
-        <h1 className="text-balance text-2xl font-semibold tracking-tight text-ink">
+        <h1 className="display text-balance text-[30px] leading-[1.15] text-ink">
           {STEP_TITLES[step]}
         </h1>
         <p className="mt-1.5 text-pretty text-[15px] leading-6 text-ink-muted">

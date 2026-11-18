@@ -107,7 +107,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="display text-[20px] leading-tight text-ink">
         {title}
       </h2>
       {children}
@@ -277,7 +277,7 @@ function Figure({
   return (
     <div className="flex flex-col gap-0.5 border-b border-line py-3">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="text-lg font-semibold tracking-tight">{children}</dd>
+      <dd className="display text-[22px] leading-tight">{children}</dd>
       {note && <dd className="text-xs text-ink-muted">{note}</dd>}
     </div>
   );
@@ -497,7 +497,7 @@ function Comparison({
                     </Link>
                     <span aria-hidden className="mt-1.5 block h-1 max-w-56 bg-sunken">
                       <span
-                        className="block h-full bg-ink-subtle"
+                        className="mark-grow block h-full bg-chart-expense"
                         style={{ width: `${c.share * 100}%` }}
                       />
                     </span>

@@ -129,7 +129,7 @@ function Headline({ data }: { data: NetWorthDto }) {
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
         <div>
           <p className="text-ink-muted">Today</p>
-          <p className="text-4xl font-semibold tracking-tight">
+          <p className="display text-[clamp(32px,11vw,56px)] leading-none">
             <MoneyText
               amount={data.net}
               {...money}
@@ -190,7 +190,7 @@ function Figure({ label, children }: { label: React.ReactNode; children: React.R
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0 sm:flex-col sm:gap-1 sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="text-base font-semibold tracking-tight sm:text-lg">{children}</dd>
+      <dd className="display text-[22px] leading-tight sm:text-2xl">{children}</dd>
     </div>
   );
 }
@@ -214,7 +214,7 @@ function History({ data }: { data: NetWorthDto }) {
   return (
     <section aria-labelledby="networth-history">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="networth-history" className="text-base font-semibold text-ink">
+        <h2 id="networth-history" className="display text-[20px] leading-tight text-ink">
           Over the last year
         </h2>
         {enough && (
@@ -273,7 +273,7 @@ function Breakdown({
   }
   return (
     <section aria-labelledby="networth-breakdown">
-      <h2 id="networth-breakdown" className="mb-3 text-base font-semibold text-ink">
+      <h2 id="networth-breakdown" className="mb-3 display text-[20px] leading-tight text-ink">
         What it’s made of
       </h2>
       <div className="flex flex-col gap-6">

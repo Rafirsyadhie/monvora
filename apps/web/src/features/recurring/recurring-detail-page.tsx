@@ -21,7 +21,7 @@ export function RecurringDetailPage() {
   const rule = useRecurring(id);
   useDocumentTitle(rule.data ? ruleLabel(rule.data) : 'Recurring');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/recurring" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Recurring
@@ -39,7 +39,7 @@ export function RecurringDetailPage() {
       {rule.isError &&
         (rule.error instanceof ApiError && rule.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Recurring transaction not found
             </h1>
             <p className="mt-1 text-ink-muted">It may have been deleted.</p>
@@ -92,7 +92,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
           >
             {label}
             {rule.status !== 'active' && <Tag>{rule.status === 'paused' ? 'Paused' : 'Ended'}</Tag>}
@@ -151,7 +151,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
       <dl className="mt-8 max-w-md">
         <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-3">
           <dt className="font-medium text-ink">Each time</dt>
-          <dd className="text-2xl font-semibold tracking-tight">
+          <dd className="display text-[clamp(24px,8vw,30px)] leading-tight">
             <SignedAmount amount={rule.amount} currency={rule.currency} type={rule.type} />
           </dd>
         </div>
@@ -175,7 +175,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
 
       {rule.upcoming.length > 0 && (
         <section aria-labelledby="recurring-upcoming" className="mt-10 max-w-md">
-          <h2 id="recurring-upcoming" className="mb-2 text-base font-semibold text-ink">
+          <h2 id="recurring-upcoming" className="mb-2 display text-[20px] leading-tight text-ink">
             Coming up
           </h2>
           <ul className="border-t border-line-strong">
@@ -189,7 +189,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
       )}
 
       <section aria-labelledby="recurring-history" className="mt-10">
-        <h2 id="recurring-history" className="mb-2 text-base font-semibold text-ink">
+        <h2 id="recurring-history" className="mb-2 display text-[20px] leading-tight text-ink">
           History
         </h2>
         {rule.occurrences.length === 0 ? (

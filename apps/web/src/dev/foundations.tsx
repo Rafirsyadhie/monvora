@@ -63,6 +63,15 @@ const SWATCH_GROUPS: { title: string; tokens: { name: string; role: string; text
       ],
     },
     {
+      title: 'Navigation rail (deep petrol, both themes)',
+      tokens: [
+        { name: 'rail', role: 'Rail and phone top bar' },
+        { name: 'rail-raised', role: 'Active and hovered links' },
+        { name: 'rail-muted', role: 'Link text on the rail' },
+        { name: 'rail-accent', role: 'Active bar, rail call to action' },
+      ],
+    },
+    {
       title: 'Meaning, never decoration',
       tokens: [
         { name: 'positive', role: 'Income, gains', text: true },
@@ -119,15 +128,21 @@ export function ColorTokens() {
 const TYPE_SCALE = [
   {
     name: 'Page title',
-    spec: '20 / 28 · semibold',
-    className: 'text-xl font-semibold tracking-tight',
+    spec: 'Newsreader 28–34 · 460',
+    className: 'display text-[34px] leading-[1.15]',
     sample: 'Overview',
   },
   {
     name: 'Section',
-    spec: '15 / 22 · semibold',
-    className: 'text-[15px] font-semibold',
+    spec: 'Newsreader 20 / 25 · 460',
+    className: 'display text-[20px] leading-tight',
     sample: 'Recent activity',
+  },
+  {
+    name: 'Eyebrow',
+    spec: '11 · medium, caps, +0.09em',
+    className: 'text-[11px] font-medium uppercase tracking-[0.09em] text-ink-subtle',
+    sample: 'Money',
   },
   {
     name: 'Body',
@@ -188,12 +203,8 @@ export function TypeScale() {
           ))}
         </div>
         <div className="mt-4 flex items-baseline justify-between">
-          <span className="text-xs text-ink-muted">Large figure · 30 / 36 · semibold</span>
-          <MoneyText
-            amount="4617500"
-            currency="IDR"
-            className="text-3xl font-semibold tracking-tight"
-          />
+          <span className="text-xs text-ink-muted">Headline figure · Newsreader, tabular</span>
+          <MoneyText amount="4617500" currency="IDR" className="display text-[32px]" />
         </div>
         <div className="mt-2 flex items-baseline justify-between">
           <span className="text-xs text-ink-muted">Other currencies keep their decimals</span>

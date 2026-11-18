@@ -198,8 +198,9 @@ export function PaceChart({
             {current.values.length > 0 && (
               <path
                 d={path(current.values)}
+                pathLength={1}
                 fill="none"
-                className="stroke-chart-expense"
+                className="line-draw stroke-chart-expense"
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"

@@ -141,10 +141,7 @@ function CalendarView({
           >
             <ChevronLeft aria-hidden className="size-4" />
           </Button>
-          <h2
-            className="min-w-40 text-center text-lg font-semibold tracking-tight text-ink"
-            aria-live="polite"
-          >
+          <h2 className="display min-w-44 text-center text-[24px] text-ink" aria-live="polite">
             {formatMonth(data.month, fmt.dateLocale)}
           </h2>
           <Button
@@ -415,7 +412,7 @@ function DayPanel({ data, day }: { data: CalendarDto; day: CalendarDay }) {
     <section aria-labelledby="calendar-day">
       <h2
         id="calendar-day"
-        className="mb-2 flex items-center gap-2 text-base font-semibold text-ink"
+        className="display mb-2 flex items-center gap-2 text-[20px] leading-tight text-ink"
       >
         {formatDate(day.date, fmt.dateLocale, 'long')}
         {day.date === data.today && <Tag>Today</Tag>}
@@ -446,7 +443,7 @@ function Upcoming({ data }: { data: CalendarDto }) {
   const fmt = useFormat();
   return (
     <section aria-labelledby="calendar-upcoming">
-      <h2 id="calendar-upcoming" className="mb-2 text-base font-semibold text-ink">
+      <h2 id="calendar-upcoming" className="mb-2 display text-[20px] leading-tight text-ink">
         Coming up
       </h2>
       {data.upcoming.length === 0 ? (

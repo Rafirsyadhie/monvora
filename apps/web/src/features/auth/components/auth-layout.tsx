@@ -42,30 +42,35 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
       <aside
         aria-label="About Monvora"
-        className="hidden border-l border-line bg-surface lg:flex lg:items-center lg:justify-center lg:px-12"
+        className="relative hidden overflow-hidden bg-rail lg:flex lg:items-center lg:justify-center lg:px-12"
       >
-        <div className="w-full max-w-md">
-          <p className="text-balance text-[2rem] font-semibold leading-[1.15] tracking-tight text-ink">
+        {/* Ledger rules, faint, behind the statement. */}
+        <div
+          aria-hidden
+          className="ledger-lines rail-ledger pointer-events-none absolute inset-0"
+        />
+        <div className="relative w-full max-w-md">
+          <p className="display text-balance text-[2.5rem] leading-[1.1] text-rail-ink">
             Clarity for every financial decision.
           </p>
-          <p className="mt-3 text-[15px] leading-6 text-ink-muted">
+          <p className="mt-3 text-[15px] leading-6 text-rail-muted">
             A private ledger for your money: what came in, what went out, and what’s left.
           </p>
-          <dl className="mt-8 border-t border-line-strong">
+          <dl className="mt-8 border-t border-rail-line">
             {LEDGER.map(([term, detail]) => (
               <div
                 key={term}
-                className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4 border-b border-line py-3"
+                className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4 border-b border-rail-line py-3"
               >
-                <dt className="font-medium text-ink">{term}</dt>
-                <dd className="text-ink-muted">{detail}</dd>
+                <dt className="font-medium text-rail-ink">{term}</dt>
+                <dd className="text-rail-muted">{detail}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-6 flex gap-2.5 text-[13px] text-ink-muted">
+          <p className="mt-6 flex gap-2.5 text-[13px] text-rail-muted">
             <ShieldCheck
               aria-hidden
-              className="mt-px size-4 shrink-0 text-brand"
+              className="mt-px size-4 shrink-0 text-rail-accent"
               strokeWidth={1.75}
             />
             Monvora never asks for your bank login. You add transactions yourself or import a CSV.
@@ -95,7 +100,7 @@ export function AuthHeading({ title, children }: { title: string; children?: Rea
   useDocumentTitle(title);
   return (
     <div className="mb-8">
-      <h1 className="text-balance text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+      <h1 className="display text-balance text-[30px] leading-[1.15] text-ink">{title}</h1>
       {children && (
         <p className="mt-1.5 text-pretty text-[15px] leading-6 text-ink-muted">{children}</p>
       )}

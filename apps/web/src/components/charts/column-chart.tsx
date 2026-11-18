@@ -176,7 +176,7 @@ export function ColumnChart({
                     <path
                       key={s.key}
                       d={barPath(x, barW, y0, y(Number(s.values[i])))}
-                      className={s.fill}
+                      className={cn(s.fill, Number(s.values[i]) < 0 ? 'mark-drop' : 'mark-rise')}
                     />
                   );
                 })}

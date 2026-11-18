@@ -54,7 +54,7 @@ export function CashFlowSummary({
           <dt className={cn('font-medium', overspent ? 'text-negative' : 'text-ink')}>
             {overspent ? 'Overspent' : 'Left over'}
           </dt>
-          <dd className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <dd className="display text-[30px] leading-tight sm:text-[36px]">
             <MoneyText
               amount={net}
               currency={currency}
