@@ -302,11 +302,12 @@ clean.
   layouts and exports stay valid; the new `pace` section joins saved layouts after the others.
 - The demo's credit card has a minimum payment, so its due date shows an amount.
 
-## Design elevation — built, awaiting review (2026-11-18)
+## Design elevation — released (2026-11-18)
 
 Requested on 2026-11-18: a full visual and interaction pass over the existing product, with
 no change to business logic, APIs, the database or calculations. Built on the branch
-`feat/design-elevation`; not merged or deployed.
+`feat/design-elevation`, reviewed on the Vercel preview and merged to `main` (deployed) on
+2026-11-18 at the owner's request.
 
 **Audit.** The "Ledger Ink" base was sound (tokens, validated chart colours, tabular figures,
 axe-clean pages, honest labels) and was kept. What it lacked: every page had the same rhythm
@@ -325,9 +326,12 @@ identity; and phones reached the menu only from a corner of the top bar.
 - **Motion,** only for arrival and data: the page header and body rise in once, budget and
   category bars fill to their value, progress rings sweep, chart lines draw and columns grow
   from the baseline, phone forms rise as sheets. Nothing loops; reduced motion turns it off.
-- **Overview as a dashboard.** Every section is a card (`Panel`). The key figures panel leads
-  with what's left over and two bars for money in against money out, then spent (with its change
-  in percent, arrow and words), net worth (sparkline) and what's due. Wide screens: the key
+- **Overview as a dashboard.** Every section is a card (`Panel`). Key figures: what's left over
+  on its own card, with two bars for money in against money out; spent, net worth and what's
+  due share a second card, each with a change badge or count by its label and one line of
+  context at its foot (the dates spending is compared with, e.g. "1 – 18 Oct"; net worth's
+  change since the trend began; the next payment). Trend lines and a date leaf there were tried
+  and dropped at the owner's request. Wide screens: the key
   figures across the top, then analysis (pace, insights, spending, recent) in the wide column and
   status (budgets, coming up, goals, accounts with kind icons) in the narrow one; saved order and
   hidden sections still apply, and phones follow the order exactly.
@@ -342,6 +346,8 @@ identity; and phones reached the menu only from a corner of the top bar.
   or fewer. Budgets: a bar for this month's budgets used against the month gone. Insights: a
   tone rail on each card, counts by tone and an animated disclosure. Import:
   a drop zone (drag a CSV or choose it) and a connected stepper.
+- **Demo sign-in** gives up with a clear message (connection, VPN or filter) instead of
+  spinning forever when a request stalls: 15 s for sign-in, 45 s for the example data.
 - **Tests.** Axe checks now run after entrance animations finish (bounded at 2 s); two
   assertions find figures by label instead of position; chart hovers centre the chart first.
   `e2e/design-tour.spec.ts` (run with `TOUR=1`) captures every page desktop-light and
