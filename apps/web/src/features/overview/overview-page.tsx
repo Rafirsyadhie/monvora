@@ -32,6 +32,7 @@ import { Select, SelectItem } from '@/components/ui/select';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { PaceChart } from '@/components/charts/pace-chart';
 import { Sparkline } from '@/components/charts/sparkline';
+import { useWidth } from '@/components/charts/use-width';
 import { cn } from '@/lib/cn';
 import { chipTone, DateChip } from '@/components/ui/date-chip';
 import { formatDate, formatRange } from '@/lib/dates';
@@ -439,13 +440,61 @@ const tileCell = (index: number) =>
     index === 2 && 'col-span-2 border-t border-line sm:col-span-1 sm:border-l sm:border-t-0',
   );
 
-function FigureLabel({ href, children }: { href: string; children: React.ReactNode }) {
+function FigureLabel({
+  href,
+  aside,
+  children,
+}: {
+  href: string;
+  /** Shown at the label's far end (a change badge, a count). */
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <dt>
+    <dt className="flex min-h-5 items-center justify-between gap-2">
       <CardLink to={href} className="text-[13px] font-medium text-ink-muted">
         {children}
       </CardLink>
+      {aside}
     </dt>
+  );
+}
+
+/**
+ * The bottom of a figure cell, pinned to the cell's foot so the three cells
+ * line up however long their text runs: a trend line, or the next payment.
+ */
+const tileFoot = 'mt-auto flex min-h-11 items-end pt-5';
+
+/** A trend line as wide as its cell. Decorative: the figures above say it. */
+function WideSparkline({ values }: { values: number[] }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  return (
+    <div ref={ref} className="w-full">
+      {width > 0 && <Sparkline values={values} width={width} height={36} />}
+    </div>
+  );
+}
+
+/** Net worth up or down since the start of the trend, as a percentage. */
+function WorthDelta({ change, net }: { change: string; net: string }) {
+  const base = Number(net) - Number(change);
+  if (!(base > 0)) return null;
+  const percent = Math.round((Math.abs(Number(change)) / base) * 100);
+  if (percent === 0) return null;
+  const down = change.startsWith('-');
+  const Arrow = down ? ArrowDownRight : ArrowUpRight;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[11px] font-semibold',
+        down ? 'bg-negative-soft text-negative' : 'bg-positive-soft text-positive',
+      )}
+    >
+      <Arrow className="size-3" strokeWidth={2.5} />
+      {percent}%
+    </span>
   );
 }
 
@@ -523,7 +572,13 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const nw = data.netWorth;
   const due = data.dueSoon;
   const extra = due.count - (due.next ? 1 : 0);
-  const tileFigure = 'display text-[clamp(18px,10cqi,26px)] leading-tight';
+  const tileFigure = 'display mt-1 text-[clamp(18px,10cqi,26px)] leading-tight';
+  const worthChange = nw.change ? signOf(nw.change.amount) : 0;
+  // Spending so far, day by day: a line only when there's something to draw.
+  const spendTrend =
+    data.pace && data.pace.current.some((v) => signOf(v) !== 0)
+      ? data.pace.current.map(Number)
+      : null;
   return (
     <section aria-labelledby="overview-key-figures">
       <PanelHeader
@@ -551,36 +606,69 @@ function KeyFigures({ data }: { data: OverviewDto }) {
         </dl>
         <dl className={cn(panelClass, 'grid grid-cols-2 overflow-hidden sm:grid-cols-3')}>
           <div className={tileCell(0)}>
-            <FigureLabel href={transactionsHref(data, { type: 'expense' })}>Spent</FigureLabel>
-            <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={tileFigure}>
-                <MoneyText amount={s.expenses} {...money} />
-              </span>
-              <SpendingDelta
-                change={data.previous.expensesChange}
-                before={data.previous.expenses}
-              />
+            <FigureLabel
+              href={transactionsHref(data, { type: 'expense' })}
+              aside={
+                <SpendingDelta
+                  change={data.previous.expensesChange}
+                  before={data.previous.expenses}
+                />
+              }
+            >
+              Spent
+            </FigureLabel>
+            <dd className={tileFigure}>
+              <MoneyText amount={s.expenses} {...money} />
             </dd>
             <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
+            {spendTrend && (
+              <dd className={tileFoot}>
+                <WideSparkline values={spendTrend} />
+              </dd>
+            )}
           </div>
           <div className={tileCell(1)}>
-            <FigureLabel href="/app/net-worth">Net worth</FigureLabel>
+            <FigureLabel
+              href="/app/net-worth"
+              aside={nw.change && <WorthDelta change={nw.change.amount} net={nw.net} />}
+            >
+              Net worth
+            </FigureLabel>
             <dd className={tileFigure}>
               <MoneyText amount={nw.net} {...money} />
             </dd>
-            <dd className="flex flex-col gap-1 text-xs text-ink-muted">
-              <Sparkline values={nw.trend.map((p) => Number(p.net))} width={112} height={22} />
-              {nw.change && (
-                <span>
+            {nw.change && (
+              <dd className="text-xs text-ink-muted">
+                <span
+                  className={cn(
+                    'font-medium',
+                    worthChange > 0 && 'text-positive',
+                    worthChange < 0 && 'text-negative',
+                  )}
+                >
                   {nw.change.amount.startsWith('-') ? '' : '+'}
-                  {compact(nw.change.amount)} since{' '}
-                  {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
-                </span>
-              )}
+                  {compact(nw.change.amount)}
+                </span>{' '}
+                since {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+              </dd>
+            )}
+            <dd className={tileFoot}>
+              <WideSparkline values={nw.trend.map((p) => Number(p.net))} />
             </dd>
           </div>
           <div className={tileCell(2)}>
-            <FigureLabel href="/app/calendar">Due in 7 days</FigureLabel>
+            <FigureLabel
+              href="/app/calendar"
+              aside={
+                due.count > 0 && (
+                  <span className="text-xs font-medium text-ink-muted">
+                    {due.count} {due.count === 1 ? 'payment' : 'payments'}
+                  </span>
+                )
+              }
+            >
+              Due in 7 days
+            </FigureLabel>
             <dd className={tileFigure}>
               {/* Rp 0 would hide a payment whose amount isn't known. */}
               {due.count > 0 && due.unpricedCount === due.count ? (
@@ -589,17 +677,23 @@ function KeyFigures({ data }: { data: OverviewDto }) {
                 <MoneyText amount={due.total} {...money} />
               )}
             </dd>
-            <dd className="text-xs text-ink-muted">
-              {due.next ? (
-                <span className="line-clamp-2">
-                  {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
+            {due.next ? (
+              <dd className={cn(tileFoot, 'items-center gap-3')}>
+                <DateChip
+                  date={due.next.date}
+                  locale={fmt.dateLocale}
+                  tone={chipTone(fmt.today, due.next.date)}
+                />
+                <span className="min-w-0 text-xs text-ink-muted">
+                  <span className="line-clamp-2 font-medium text-ink">{due.next.label}</span>
+                  {formatDate(due.next.date, fmt.dateLocale, 'day')}
                   {extra > 0 && ` · ${extra} more`}
                   {due.unpricedCount === due.count && ' · no amount set'}
                 </span>
-              ) : (
-                'Nothing due this week'
-              )}
-            </dd>
+              </dd>
+            ) : (
+              <dd className="text-xs text-ink-muted">Nothing due this week</dd>
+            )}
           </div>
         </dl>
       </div>

@@ -123,7 +123,7 @@ test('overview: first run guides to the first transaction, then shows the statem
 
   await expect(start).toHaveCount(0);
   const figures = page.getByRole('region', { name: /^Key figures/ });
-  await expect(figures).toContainText('SpentRp 85.000');
+  await expect(figures).toContainText(/Spent(\d+%)?Rp\s85\.000/);
   await expect(page.getByRole('region', { name: 'Where the money went' })).toContainText(
     'Eating out',
   );
@@ -144,7 +144,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   // Key figures: what's left and what's spent, transfers excluded.
   const figures = page.getByRole('region', { name: /^Key figures/ });
   await expect(figures).toContainText('Left overRp 6.189.500');
-  await expect(figures).toContainText('SpentRp 6.260.500');
+  await expect(figures).toContainText(/Spent(\d+%)?Rp\s6\.260\.500/);
   await expect(figures).toContainText('1 transfer between your accounts, not counted');
   await expect(figures.getByRole('link', { name: 'Net worth' })).toHaveAttribute(
     'href',
@@ -182,7 +182,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   // Last month: a different statement.
   await page.getByRole('radio', { name: 'Last month' }).click();
   await expect(page).toHaveURL(/period=last_month/);
-  await expect(figures).toContainText('SpentRp 2.750.000');
+  await expect(figures).toContainText(/Spent(\d+%)?Rp\s2\.750\.000/);
   await expect(figures.getByRole('link', { name: 'Overspent' })).toBeVisible();
 
   // Custom range: dates appear and drive the URL.
@@ -191,7 +191,7 @@ test('overview: statement, categories, budgets, net worth and periods from real 
   await expect(page.getByText('From', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'This month' }).click();
   await expect(page).not.toHaveURL(/period=/);
-  await expect(figures).toContainText('SpentRp 6.260.500');
+  await expect(figures).toContainText(/Spent(\d+%)?Rp\s6\.260\.500/);
 });
 
 test('overview: loading and error states recover', async ({ page, supabase }) => {
