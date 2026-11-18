@@ -1,14 +1,19 @@
 import { z } from 'zod';
 
-/** The Overview's sections, in their default order. */
+/**
+ * The Overview's sections, in their default order: most important first. The
+ * answer (key figures), then what to act on (budgets, what's due), then why
+ * (pace, categories, insights), then detail (recent entries, goals, balances).
+ * Layouts nobody customized are stored as null, so they follow this order.
+ */
 export const DASHBOARD_WIDGETS = [
   'cash_flow',
-  'pace',
-  'insights',
-  'spending',
-  'recent',
   'budgets',
   'upcoming',
+  'pace',
+  'spending',
+  'insights',
+  'recent',
   'goals',
   'accounts',
 ] as const;

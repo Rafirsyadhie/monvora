@@ -331,6 +331,9 @@ identity; and phones reached the menu only from a corner of the top bar.
   figures across the top, then analysis (pace, insights, spending, recent) in the wide column and
   status (budgets, coming up, goals, accounts with kind icons) in the narrow one; saved order and
   hidden sections still apply, and phones follow the order exactly.
+- **Default order by importance:** key figures, budgets, coming up, spending pace, where the
+  money went, insights, recent transactions, goals, accounts. Layouts nobody customized are
+  stored as null and follow it; customized layouts keep their own order.
 - **Modules.** Overview key figures on a raised panel; spending bars in the spending colour
   used by the pace chart. Accounts: kind icons, net as the lead figure, each account's share of
   the total. Transactions: an in/out/transfer glyph per row (the calendar's vocabulary) and

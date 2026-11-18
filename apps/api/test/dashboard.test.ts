@@ -53,12 +53,12 @@ describe('dashboard layout', () => {
       'goals',
       'accounts',
       'cash_flow',
-      'pace',
-      'insights',
-      'spending',
-      'recent',
       'budgets',
       'upcoming',
+      'pace',
+      'spending',
+      'insights',
+      'recent',
     ]);
 
     const reset = await owner.api.patch('/api/me', { dashboard: null });
@@ -96,11 +96,11 @@ describe('dashboard layout', () => {
       order: [
         'recent',
         'cash_flow',
-        'pace',
-        'insights',
-        'spending',
         'budgets',
         'upcoming',
+        'pace',
+        'spending',
+        'insights',
         'goals',
         'accounts',
       ],
