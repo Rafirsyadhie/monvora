@@ -64,6 +64,21 @@ test.describe('demo', () => {
     ).toBeVisible();
   });
 
+  test('says what to check when the sign-in service can’t be reached', async ({
+    page,
+    supabase,
+  }) => {
+    expect(supabase.anonymousEnabled).toBe(true);
+    // As when a network filter or the browser blocks the request.
+    await page.route(`${E2E.supabaseUrl}/auth/v1/signup`, (route) => route.abort('failed'));
+    await page.goto('/');
+    const intro = page.getByRole('region', { name: 'Clarity for every financial decision.' });
+    await intro.getByRole('button', { name: 'Try the demo' }).click();
+    await expect(intro.getByText('Couldn’t open the demo')).toBeVisible({ timeout: 20_000 });
+    await expect(intro.getByText(/^Couldn’t reach Monvora\. Check your connection/)).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('the banner fits a phone', async ({ browser }) => {
     const context = await browser.newContext({
       baseURL: E2E.webOrigin,

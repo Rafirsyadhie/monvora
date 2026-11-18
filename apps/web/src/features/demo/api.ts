@@ -7,6 +7,21 @@ import { api } from '@/lib/api';
 import { getSupabase } from '@/lib/supabase';
 
 const UNAVAILABLE = 'The demo isn’t available right now. Try again later.';
+const UNREACHABLE =
+  'Couldn’t reach Monvora. Check your connection (a VPN, ad blocker or network filter can block it) and try again.';
+
+/** Normally about 1 s and 6 s; past these limits something is blocking the request. */
+const SIGN_IN_LIMIT_MS = 15_000;
+const SETUP_LIMIT_MS = 45_000;
+
+/** Rejects with `message` if `work` hasn't settled within `ms`, so a stalled request never spins forever. */
+function within<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
 
 /**
  * "Try the demo": an anonymous Supabase session, then the API fills it with
@@ -20,10 +35,16 @@ export function useStartDemo() {
     mutationFn: async () => {
       const supabase = getSupabase();
       if (!supabase) throw new Error(UNAVAILABLE);
-      const { error } = await supabase.auth.signInAnonymously();
-      if (error) throw new Error(UNAVAILABLE);
+      const { error } = await within(
+        supabase.auth.signInAnonymously(),
+        SIGN_IN_LIMIT_MS,
+        UNREACHABLE,
+      );
+      // A network failure isn't the demo being unavailable: say what to check.
+      if (error)
+        throw new Error(error.name === 'AuthRetryableFetchError' ? UNREACHABLE : UNAVAILABLE);
       try {
-        return await api.post<MeResponse>('/api/demo');
+        return await within(api.post<MeResponse>('/api/demo'), SETUP_LIMIT_MS, UNREACHABLE);
       } catch (failure) {
         await supabase.auth.signOut({ scope: 'local' });
         throw failure;
