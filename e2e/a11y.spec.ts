@@ -82,6 +82,21 @@ async function settle(page: Page) {
   await expect(page.locator('h1').first()).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  // Entrance motion fades content in; check contrast once it has arrived.
+  // Finite animations only (skeleton pulses and spinners loop forever), and
+  // bounded: every entrance is under a second, and a promise for an animation
+  // replaced mid-flight may never settle.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {

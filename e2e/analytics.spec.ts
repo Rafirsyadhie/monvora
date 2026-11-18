@@ -185,6 +185,8 @@ for (const [name, viewport, scheme] of [
     await expect(chart).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
+    // Centred, clear of the phone's bottom bar.
+    await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const box = (await chart.boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
     await expect(chart.getByRole('status')).toBeVisible();

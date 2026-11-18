@@ -41,7 +41,10 @@ test('multi-currency: a USD account, converted spending, and a cross-currency tr
   await expect(row).toContainText('≈ Rp 800.000');
   const summary = page.locator('dl').first();
   await expect(summary).toContainText('Rp 1.800.000');
-  await expect(summary).toContainText('Other currencies converted at ECB reference rates of');
+  // The note sits right under the figures, in the same block.
+  await expect(summary.locator('xpath=..')).toContainText(
+    'Other currencies converted at ECB reference rates of',
+  );
   await shot(page, 'multi-currency-accounts-desktop');
 
   // Spending in USD: entered in dollars, saved with its rupiah value.

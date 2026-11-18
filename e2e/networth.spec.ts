@@ -266,6 +266,8 @@ for (const [name, viewport, scheme] of [
     await expectNoHorizontalOverflow(page);
     await shot(page, name);
     // Hovering a month shows its figures.
+    // Centred, clear of the phone's bottom bar.
+    await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const box = (await chart.boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.55, box.y + box.height / 2);
     await expect(chart.getByRole('status')).toBeVisible();

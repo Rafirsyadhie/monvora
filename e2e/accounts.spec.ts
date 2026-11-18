@@ -51,7 +51,10 @@ test('accounts: add, validate, owe, edit, archive with undo, delete', async ({
   await expect(credit.getByText('owed')).toBeVisible();
   await expect(summary).toContainText('1.250.000');
   await expect(summary).toContainText('−Rp 2.750.000');
-  const net = summary.locator('dd').last();
+  const net = summary
+    .locator('div')
+    .filter({ has: page.locator('dt', { hasText: /^Net$/ }) })
+    .locator('dd');
   await expect(net).toContainText('−Rp 1.500.000');
   await expect(net.locator('span').first()).toHaveClass(/text-negative/);
 
