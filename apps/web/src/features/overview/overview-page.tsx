@@ -426,18 +426,17 @@ function spentComparison(data: OverviewDto, money: (amount: string) => string) {
   return `${money(change.replace(/^-/, ''))} ${change.startsWith('-') ? 'less' : 'more'} than ${when}`;
 }
 
-/**
- * A cell of the key figures panel that opens as a whole (stretched link on its
- * label). Cells sit in a grid: the lead figure first and widest, then three.
- */
-const figureCell = (index: number) =>
+/** A figure that opens as a whole (stretched link on its label), with hover and focus. */
+const figureBase =
+  '@container group relative flex min-w-0 flex-col gap-1 px-5 py-5 transition-colors duration-150 hover:bg-sunken/50 sm:px-6 ' +
+  'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:-outline-offset-2 has-[[data-card-link]:focus-visible]:outline-brand';
+
+/** Spent, net worth and due share one card: two columns on phones, three from tablets. */
+const tileCell = (index: number) =>
   cn(
-    '@container group relative flex min-w-0 flex-col gap-1 px-5 py-5 transition-colors duration-150 hover:bg-sunken/50 sm:px-6',
-    'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:-outline-offset-2 has-[[data-card-link]:focus-visible]:outline-brand',
-    index === 0 && 'col-span-2 sm:col-span-3 lg:col-span-1 lg:border-r lg:border-line',
-    index === 1 && 'border-t border-line lg:border-t-0',
-    index === 2 && 'border-l border-t border-line lg:border-t-0',
-    index === 3 && 'col-span-2 border-t border-line sm:col-span-1 sm:border-l lg:border-t-0',
+    figureBase,
+    index === 1 && 'border-l border-line',
+    index === 2 && 'col-span-2 border-t border-line sm:col-span-1 sm:border-l sm:border-t-0',
   );
 
 function FigureLabel({ href, children }: { href: string; children: React.ReactNode }) {
@@ -526,77 +525,85 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const extra = due.count - (due.next ? 1 : 0);
   const tileFigure = 'display text-[clamp(18px,10cqi,26px)] leading-tight';
   return (
-    <section aria-labelledby="overview-key-figures" className={cn(panelClass, 'overflow-hidden')}>
+    <section aria-labelledby="overview-key-figures">
       <PanelHeader
         id="overview-key-figures"
         title="Key figures"
         detail={formatRange(data.from, data.to, fmt.dateLocale)}
         link={{ href: transactionsHref(data), label: 'See transactions' }}
-        className="mb-0 px-5 pt-5 sm:px-6"
+        className="mb-3"
       />
-      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
-        <div className={figureCell(0)}>
-          <FigureLabel href={transactionsHref(data)}>
-            {overspent ? 'Overspent' : 'Left over'}
-          </FigureLabel>
-          {/* Sized by the cell, not the screen, so long amounts never clip. */}
-          <dd className="display text-[clamp(28px,12cqi,42px)] leading-tight">
-            <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
-          </dd>
-          <dd className="mt-3">
-            <InOut data={data} />
-          </dd>
-        </div>
-        <div className={figureCell(1)}>
-          <FigureLabel href={transactionsHref(data, { type: 'expense' })}>Spent</FigureLabel>
-          <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={tileFigure}>
-              <MoneyText amount={s.expenses} {...money} />
-            </span>
-            <SpendingDelta change={data.previous.expensesChange} before={data.previous.expenses} />
-          </dd>
-          <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
-        </div>
-        <div className={figureCell(2)}>
-          <FigureLabel href="/app/net-worth">Net worth</FigureLabel>
-          <dd className={tileFigure}>
-            <MoneyText amount={nw.net} {...money} />
-          </dd>
-          <dd className="flex flex-col gap-1 text-xs text-ink-muted">
-            <Sparkline values={nw.trend.map((p) => Number(p.net))} width={112} height={22} />
-            {nw.change && (
-              <span>
-                {nw.change.amount.startsWith('-') ? '' : '+'}
-                {compact(nw.change.amount)} since{' '}
-                {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)] lg:gap-5">
+        {/* What's left stands on its own: the page's main answer. */}
+        <dl className={cn(panelClass, 'flex overflow-hidden')}>
+          <div className={cn(figureBase, 'flex-1')}>
+            <FigureLabel href={transactionsHref(data)}>
+              {overspent ? 'Overspent' : 'Left over'}
+            </FigureLabel>
+            {/* Sized by the card, not the screen, so long amounts never clip. */}
+            <dd className="display text-[clamp(28px,12cqi,42px)] leading-tight">
+              <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
+            </dd>
+            <dd className="mt-4 lg:mt-auto lg:pt-4">
+              <InOut data={data} />
+            </dd>
+          </div>
+        </dl>
+        <dl className={cn(panelClass, 'grid grid-cols-2 overflow-hidden sm:grid-cols-3')}>
+          <div className={tileCell(0)}>
+            <FigureLabel href={transactionsHref(data, { type: 'expense' })}>Spent</FigureLabel>
+            <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={tileFigure}>
+                <MoneyText amount={s.expenses} {...money} />
               </span>
-            )}
-          </dd>
-        </div>
-        <div className={figureCell(3)}>
-          <FigureLabel href="/app/calendar">Due in 7 days</FigureLabel>
-          <dd className={tileFigure}>
-            {/* Rp 0 would hide a payment whose amount isn't known. */}
-            {due.count > 0 && due.unpricedCount === due.count ? (
-              <span>{due.count} due</span>
-            ) : (
-              <MoneyText amount={due.total} {...money} />
-            )}
-          </dd>
-          <dd className="text-xs text-ink-muted">
-            {due.next ? (
-              <span className="line-clamp-2">
-                {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
-                {extra > 0 && ` · ${extra} more`}
-                {due.unpricedCount === due.count && ' · no amount set'}
-              </span>
-            ) : (
-              'Nothing due this week'
-            )}
-          </dd>
-        </div>
-      </dl>
-      <p className="border-t border-line bg-sunken/40 px-5 py-2.5 text-xs text-ink-muted sm:px-6">
+              <SpendingDelta
+                change={data.previous.expensesChange}
+                before={data.previous.expenses}
+              />
+            </dd>
+            <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
+          </div>
+          <div className={tileCell(1)}>
+            <FigureLabel href="/app/net-worth">Net worth</FigureLabel>
+            <dd className={tileFigure}>
+              <MoneyText amount={nw.net} {...money} />
+            </dd>
+            <dd className="flex flex-col gap-1 text-xs text-ink-muted">
+              <Sparkline values={nw.trend.map((p) => Number(p.net))} width={112} height={22} />
+              {nw.change && (
+                <span>
+                  {nw.change.amount.startsWith('-') ? '' : '+'}
+                  {compact(nw.change.amount)} since{' '}
+                  {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+                </span>
+              )}
+            </dd>
+          </div>
+          <div className={tileCell(2)}>
+            <FigureLabel href="/app/calendar">Due in 7 days</FigureLabel>
+            <dd className={tileFigure}>
+              {/* Rp 0 would hide a payment whose amount isn't known. */}
+              {due.count > 0 && due.unpricedCount === due.count ? (
+                <span>{due.count} due</span>
+              ) : (
+                <MoneyText amount={due.total} {...money} />
+              )}
+            </dd>
+            <dd className="text-xs text-ink-muted">
+              {due.next ? (
+                <span className="line-clamp-2">
+                  {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
+                  {extra > 0 && ` · ${extra} more`}
+                  {due.unpricedCount === due.count && ' · no amount set'}
+                </span>
+              ) : (
+                'Nothing due this week'
+              )}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <p className="mt-2 text-xs text-ink-muted">
         {s.transactionCount} {s.transactionCount === 1 ? 'transaction' : 'transactions'}
         {s.transferCount > 0 && (
           <>
