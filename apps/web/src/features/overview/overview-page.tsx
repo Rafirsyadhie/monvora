@@ -2,10 +2,13 @@ import { Fragment, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  CalendarClock,
   Check,
   Plus,
   RotateCw,
+  Scale,
   SlidersHorizontal,
+  Wallet,
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
@@ -32,6 +35,7 @@ import { Select, SelectItem } from '@/components/ui/select';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { PaceChart } from '@/components/charts/pace-chart';
 import { Sparkline } from '@/components/charts/sparkline';
+import { useWidth } from '@/components/charts/use-width';
 import { cn } from '@/lib/cn';
 import { chipTone, DateChip } from '@/components/ui/date-chip';
 import { formatDate, formatRange } from '@/lib/dates';
@@ -432,17 +436,36 @@ function spentComparison(data: OverviewDto, money: (amount: string) => string) {
  */
 const figureCell = (index: number) =>
   cn(
-    '@container group relative flex min-w-0 flex-col gap-1 px-5 py-5 transition-colors duration-150 hover:bg-sunken/50 sm:px-6',
+    '@container group relative flex min-w-0 flex-col px-5 py-5 transition-colors duration-150 sm:px-6',
     'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:-outline-offset-2 has-[[data-card-link]:focus-visible]:outline-brand',
-    index === 0 && 'col-span-2 sm:col-span-3 lg:col-span-1 lg:border-r lg:border-line',
+    index === 0
+      ? 'col-span-2 bg-brand-soft/40 hover:bg-brand-soft/60 sm:col-span-3 lg:col-span-1 lg:border-r lg:border-line'
+      : 'hover:bg-sunken/50',
     index === 1 && 'border-t border-line lg:border-t-0',
     index === 2 && 'border-l border-t border-line lg:border-t-0',
     index === 3 && 'col-span-2 border-t border-line sm:col-span-1 sm:border-l lg:border-t-0',
   );
 
-function FigureLabel({ href, children }: { href: string; children: React.ReactNode }) {
+/** The label that opens the figure's details, with a small icon to find it by. */
+function FigureLabel({
+  href,
+  icon: Icon,
+  tint,
+  children,
+}: {
+  href: string;
+  icon: typeof Wallet;
+  tint: string;
+  children: React.ReactNode;
+}) {
   return (
-    <dt>
+    <dt className="flex items-center gap-2">
+      <span
+        aria-hidden
+        className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', tint)}
+      >
+        <Icon className="size-3.5" strokeWidth={2} />
+      </span>
       <CardLink to={href} className="text-[13px] font-medium text-ink-muted">
         {children}
       </CardLink>
@@ -475,41 +498,64 @@ function SpendingDelta({ change, before }: { change: string; before: string }) {
   );
 }
 
-/** Money in against money out, as two bars on one scale. */
-function InOut({ data }: { data: OverviewDto }) {
+/** A labelled bar: the label and amount on one line, the bar under them. */
+function BarRow({
+  label,
+  amount,
+  value,
+  max,
+  bar,
+  data,
+  positive,
+  muted,
+}: {
+  label: string;
+  amount: string;
+  value: number;
+  max: number;
+  bar: string;
+  data: OverviewDto;
+  positive?: boolean;
+  muted?: boolean;
+}) {
   const fmt = useFormat();
-  const s = data.statement;
-  const income = Math.max(Number(s.income), 0);
-  const expenses = Math.max(Number(s.expenses), 0);
-  const max = Math.max(income, expenses, 1);
-  const rows = [
-    { label: 'In', amount: s.income, value: income, bar: 'bg-chart-income', positive: true },
-    { label: 'Out', amount: s.expenses, value: expenses, bar: 'bg-chart-expense', positive: false },
-  ];
   return (
-    <div className="flex flex-col gap-2">
-      {rows.map((r) => (
-        <div
-          key={r.label}
-          className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 text-[13px]"
-        >
-          <span className="text-xs font-medium text-ink-muted">{r.label}</span>
-          <span aria-hidden className="h-2 bg-sunken">
-            <span
-              className={cn('mark-grow block h-full', r.bar)}
-              style={{ width: `${(r.value / max) * 100}%` }}
-            />
-          </span>
-          <MoneyText
-            amount={r.amount}
-            currency={data.currency}
-            locale={fmt.locale}
-            sign={r.positive && r.value > 0 ? 'always' : undefined}
-            tone={r.positive && r.value > 0 ? 'positive' : 'plain'}
-            className="font-medium"
-          />
-        </div>
-      ))}
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-xs">
+        <span className="text-ink-muted">{label}</span>
+        <MoneyText
+          amount={amount}
+          currency={data.currency}
+          locale={fmt.locale}
+          sign={positive && value > 0 ? 'always' : undefined}
+          tone={positive && value > 0 ? 'positive' : muted ? 'muted' : 'plain'}
+          className="text-[13px] font-medium"
+        />
+      </div>
+      <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-sunken">
+        <span
+          className={cn('mark-grow block h-full rounded-full', bar)}
+          style={{ width: `${(value / max) * 100}%` }}
+        />
+      </span>
+    </div>
+  );
+}
+
+/** Share of money in that was kept, when there's both income and something left. */
+function keptShare(data: OverviewDto) {
+  const income = Number(data.statement.income);
+  const net = Number(data.statement.net);
+  if (!(income > 0) || !(net > 0)) return null;
+  return Math.round((net / income) * 100);
+}
+
+/** Net worth over the last year, as wide as its cell. */
+function WideSparkline({ values }: { values: number[] }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  return (
+    <div ref={ref} className="w-full">
+      {width > 0 && <Sparkline values={values} width={width} height={32} />}
     </div>
   );
 }
@@ -524,7 +570,14 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const nw = data.netWorth;
   const due = data.dueSoon;
   const extra = due.count - (due.next ? 1 : 0);
-  const tileFigure = 'display text-[clamp(18px,10cqi,26px)] leading-tight';
+  const kept = keptShare(data);
+  const income = Math.max(Number(s.income), 0);
+  const expenses = Math.max(Number(s.expenses), 0);
+  const before = Math.max(Number(data.previous.expenses), 0);
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const tileFigure = 'display mt-3 text-[clamp(20px,10cqi,26px)] leading-tight';
+  const tileFoot = 'mt-auto pt-4';
+  const worthChange = nw.change ? signOf(nw.change.amount) : 0;
   return (
     <section aria-labelledby="overview-key-figures" className={cn(panelClass, 'overflow-hidden')}>
       <PanelHeader
@@ -532,49 +585,120 @@ function KeyFigures({ data }: { data: OverviewDto }) {
         title="Key figures"
         detail={formatRange(data.from, data.to, fmt.dateLocale)}
         link={{ href: transactionsHref(data), label: 'See transactions' }}
-        className="mb-0 px-5 pt-5 sm:px-6"
+        className="mb-0 border-b border-line px-5 py-4 sm:px-6"
       />
-      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]">
         <div className={figureCell(0)}>
-          <FigureLabel href={transactionsHref(data)}>
+          <FigureLabel
+            href={transactionsHref(data)}
+            icon={Wallet}
+            tint={overspent ? 'bg-negative-soft text-negative' : 'bg-brand-soft text-brand'}
+          >
             {overspent ? 'Overspent' : 'Left over'}
           </FigureLabel>
           {/* Sized by the cell, not the screen, so long amounts never clip. */}
-          <dd className="display text-[clamp(28px,12cqi,42px)] leading-tight">
-            <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
+          <dd className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="display text-[clamp(30px,12cqi,44px)] leading-none">
+              <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
+            </span>
+            {kept !== null && (
+              <span className="text-xs font-medium text-ink-muted">kept {kept}% of money in</span>
+            )}
           </dd>
-          <dd className="mt-3">
-            <InOut data={data} />
+          <dd className="mt-5 flex flex-col gap-3 lg:mt-auto lg:pt-5">
+            <BarRow
+              label="Money in"
+              amount={s.income}
+              value={income}
+              max={Math.max(income, expenses, 1)}
+              bar="bg-chart-income"
+              data={data}
+              positive
+            />
+            <BarRow
+              label="Money out"
+              amount={s.expenses}
+              value={expenses}
+              max={Math.max(income, expenses, 1)}
+              bar="bg-chart-expense"
+              data={data}
+            />
           </dd>
         </div>
+
         <div className={figureCell(1)}>
-          <FigureLabel href={transactionsHref(data, { type: 'expense' })}>Spent</FigureLabel>
-          <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={tileFigure}>
+          <FigureLabel
+            href={transactionsHref(data, { type: 'expense' })}
+            icon={ArrowUpRight}
+            tint="bg-sunken text-ink-muted"
+          >
+            Spent
+          </FigureLabel>
+          <dd className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="display text-[clamp(20px,10cqi,26px)] leading-tight">
               <MoneyText amount={s.expenses} {...money} />
             </span>
             <SpendingDelta change={data.previous.expensesChange} before={data.previous.expenses} />
           </dd>
-          <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
+          <dd className="mt-1 text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
+          {(expenses > 0 || before > 0) && (
+            <dd className={cn(tileFoot, 'flex flex-col gap-2.5')}>
+              <BarRow
+                label={capital(PERIOD_NAME[data.period])}
+                amount={s.expenses}
+                value={expenses}
+                max={Math.max(expenses, before, 1)}
+                bar="bg-chart-expense"
+                data={data}
+              />
+              <BarRow
+                // The sentence above says it's cut to the same point.
+                label={capital(PREVIOUS_NAME[data.period])}
+                amount={data.previous.expenses}
+                value={before}
+                max={Math.max(expenses, before, 1)}
+                bar="bg-chart-previous"
+                data={data}
+                muted
+              />
+            </dd>
+          )}
         </div>
+
         <div className={figureCell(2)}>
-          <FigureLabel href="/app/net-worth">Net worth</FigureLabel>
+          <FigureLabel href="/app/net-worth" icon={Scale} tint="bg-brand-soft text-brand">
+            Net worth
+          </FigureLabel>
           <dd className={tileFigure}>
             <MoneyText amount={nw.net} {...money} />
           </dd>
-          <dd className="flex flex-col gap-1 text-xs text-ink-muted">
-            <Sparkline values={nw.trend.map((p) => Number(p.net))} width={112} height={22} />
-            {nw.change && (
-              <span>
+          {nw.change && (
+            <dd className="mt-1 text-xs text-ink-muted">
+              <span
+                className={cn(
+                  'font-medium',
+                  worthChange > 0 ? 'text-positive' : worthChange < 0 ? 'text-negative' : '',
+                )}
+              >
                 {nw.change.amount.startsWith('-') ? '' : '+'}
-                {compact(nw.change.amount)} since{' '}
-                {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
-              </span>
-            )}
+                {compact(nw.change.amount)}
+              </span>{' '}
+              since {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+            </dd>
+          )}
+          <dd className={tileFoot}>
+            <WideSparkline values={nw.trend.map((p) => Number(p.net))} />
           </dd>
         </div>
+
         <div className={figureCell(3)}>
-          <FigureLabel href="/app/calendar">Due in 7 days</FigureLabel>
+          <FigureLabel
+            href="/app/calendar"
+            icon={CalendarClock}
+            tint="bg-warning-soft text-warning"
+          >
+            Due in 7 days
+          </FigureLabel>
           <dd className={tileFigure}>
             {/* Rp 0 would hide a payment whose amount isn't known. */}
             {due.count > 0 && due.unpricedCount === due.count ? (
@@ -583,17 +707,26 @@ function KeyFigures({ data }: { data: OverviewDto }) {
               <MoneyText amount={due.total} {...money} />
             )}
           </dd>
-          <dd className="text-xs text-ink-muted">
-            {due.next ? (
-              <span className="line-clamp-2">
-                {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
+          <dd className="mt-1 text-xs text-ink-muted">
+            {due.count === 0
+              ? 'Nothing due this week'
+              : `${due.count} ${due.count === 1 ? 'payment' : 'payments'}`}
+          </dd>
+          {due.next && (
+            <dd className={cn(tileFoot, 'flex items-center gap-3')}>
+              <DateChip
+                date={due.next.date}
+                locale={fmt.dateLocale}
+                tone={chipTone(fmt.today, due.next.date)}
+              />
+              <span className="min-w-0 text-xs text-ink-muted">
+                <span className="line-clamp-2 font-medium text-ink">{due.next.label}</span>
+                {formatDate(due.next.date, fmt.dateLocale, 'day')}
                 {extra > 0 && ` · ${extra} more`}
                 {due.unpricedCount === due.count && ' · no amount set'}
               </span>
-            ) : (
-              'Nothing due this week'
-            )}
-          </dd>
+            </dd>
+          )}
         </div>
       </dl>
       <p className="border-t border-line bg-sunken/40 px-5 py-2.5 text-xs text-ink-muted sm:px-6">
