@@ -302,6 +302,43 @@ clean.
   layouts and exports stay valid; the new `pace` section joins saved layouts after the others.
 - The demo's credit card has a minimum payment, so its due date shows an amount.
 
+## Design elevation — built, awaiting review (2026-11-18)
+
+Requested on 2026-11-18: a full visual and interaction pass over the existing product, with
+no change to business logic, APIs, the database or calculations. Built on the branch
+`feat/design-elevation`; not merged or deployed.
+
+**Audit.** The "Ledger Ink" base was sound (tokens, validated chart colours, tabular figures,
+axe-clean pages, honest labels) and was kept. What it lacked: every page had the same rhythm
+(small title, a three-figure strip, rule-line lists), so Goals, Accounts and Budgets looked
+interchangeable; one typeface for everything; no motion besides dialogs; a navigation with no
+identity; and phones reached the menu only from a corner of the top bar.
+
+- **Type.** Newsreader (self-hosted, Latin cut 58 KB, `font-src 'self'` unchanged) for page
+  titles, section headings, dialog titles and headline figures, with lining tabular figures;
+  Hanken Grotesk for everything else. A small uppercase eyebrow names each page's section.
+  Large figures size to their space (container or viewport units) so long amounts never clip.
+- **Navigation.** A deep petrol rail with an accent bar on the active page, the new mark (an M
+  whose right stroke climbs) and the name in the serif; the sign-in side panel uses the same
+  rail. Phones get a bottom bar: Overview, Transactions, a new-transaction button, Budgets and
+  Menu (the drawer now slides in). Toasts sit above the bar.
+- **Motion,** only for arrival and data: the page header and body rise in once, budget and
+  category bars fill to their value, progress rings sweep, chart lines draw and columns grow
+  from the baseline, phone forms rise as sheets. Nothing loops; reduced motion turns it off.
+- **Modules.** Overview key figures on a raised panel; spending bars in the spending colour
+  used by the pace chart. Accounts: kind icons, net as the lead figure, each account's share of
+  the total. Transactions: an in/out/transfer glyph per row (the calendar's vocabulary) and
+  day headers that stay in view while scrolling. Goals and debts: progress rings, with a hero
+  ring on a goal's page. Recurring and Coming up: calendar-leaf dates, tinted when 3 days away
+  or fewer. Budgets: a bar for this month's budgets used against the month gone. Insights: a
+  tone rail on each card, counts by tone, serif headlines and an animated disclosure. Import:
+  a drop zone (drag a CSV or choose it) and a connected stepper.
+- **Tests.** Axe checks now run after entrance animations finish (bounded at 2 s); two
+  assertions find figures by label instead of position; chart hovers centre the chart first.
+  `e2e/design-tour.spec.ts` (run with `TOUR=1`) captures every page desktop-light and
+  phone-dark, plus a worst-case run on a 320 px phone (long names, a balance of tens of
+  billions) that asserts no sideways scroll.
+
 ## Later phases
 
 None planned yet; see the follow-ups below.
