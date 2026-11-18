@@ -1,8 +1,14 @@
 import { Fragment, useState } from 'react';
-import { Check, Plus, RotateCw, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Check,
+  Plus,
+  RotateCw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
-  DASHBOARD_WIDGET_INFO,
   OVERVIEW_PERIOD_LABELS,
   OVERVIEW_PERIODS,
   addDays,
@@ -14,6 +20,8 @@ import {
   type OverviewPeriod,
 } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
+import { AccountKindIcon } from '@/components/money/account-kind-icon';
+import { Panel, PanelHeader, panelClass, panelListClass } from '@/components/ui/panel';
 import { BudgetMeter } from '@/components/money/budget-meter';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, TextLink } from '@/components/ui/button';
@@ -215,20 +223,11 @@ export function OverviewPage() {
 
 function OverviewSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Loading overview"
-      className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
-    >
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="mt-6 h-40 w-full" />
-      </div>
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
+    <div aria-busy="true" aria-label="Loading overview" className="flex flex-col gap-5">
+      <Skeleton className="h-48 w-full rounded-[12px]" />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <Skeleton className="h-80 w-full rounded-[12px]" />
+        <Skeleton className="h-80 w-full rounded-[12px]" />
       </div>
     </div>
   );
@@ -245,7 +244,7 @@ function OverviewBody({
 }) {
   if (!data.hasTransactions) {
     return (
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <GettingStarted data={data} />
         <AccountsSection data={data} />
       </div>
@@ -267,9 +266,26 @@ const WIDGETS: Record<DashboardWidget, (data: OverviewDto) => React.ReactNode> =
 };
 
 /**
- * The sections in the person's order. Wide screens show the full-width
- * sections first, then two columns (each section in its own column, in that
- * order); narrow screens follow the order exactly. Budget alerts always come first: they're warnings, not a section.
+ * Where each section sits on wide screens: the key figures across the top,
+ * analysis (charts and lists) in the wide column, status in the narrow one.
+ */
+const COLUMN: Record<DashboardWidget, 'top' | 'main' | 'side'> = {
+  cash_flow: 'top',
+  pace: 'main',
+  insights: 'main',
+  spending: 'main',
+  recent: 'main',
+  budgets: 'side',
+  upcoming: 'side',
+  goals: 'side',
+  accounts: 'side',
+};
+
+/**
+ * The sections in the person's order, as cards. Wide screens show the key
+ * figures first, then two columns that stack independently (each section in
+ * its own column, in that order); narrow screens follow the order exactly.
+ * Budget alerts always come first: they're warnings, not a section.
  */
 function Dashboard({
   data,
@@ -282,15 +298,14 @@ function Dashboard({
 }) {
   const wide = useMediaQuery('(min-width: 1024px)');
   const visible = layout.order.filter((w) => !layout.hidden.includes(w));
-  const column = (c: 'top' | 'main' | 'side') =>
-    visible.filter((w) => DASHBOARD_WIDGET_INFO[w].column === c);
+  const column = (c: 'top' | 'main' | 'side') => visible.filter((w) => COLUMN[w] === c);
   const render = (list: DashboardWidget[]) =>
     list.map((w) => <Fragment key={w}>{WIDGETS[w](data)}</Fragment>);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <BudgetAlerts data={data} />
       {visible.length === 0 ? (
-        <div className="border-t border-line-strong py-8 text-center">
+        <div className={cn(panelClass, 'px-6 py-10 text-center')}>
           <p className="font-medium text-ink">Every section is hidden</p>
           <Button variant="secondary" className="mt-3" onPress={onCustomize}>
             Customize the overview
@@ -299,15 +314,15 @@ function Dashboard({
       ) : wide ? (
         <>
           {column('top').length > 0 && (
-            <div className="flex min-w-0 flex-col gap-10">{render(column('top'))}</div>
+            <div className="flex min-w-0 flex-col gap-5">{render(column('top'))}</div>
           )}
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
-            <div className="flex min-w-0 flex-col gap-10">{render(column('main'))}</div>
-            <div className="flex min-w-0 flex-col gap-10">{render(column('side'))}</div>
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-5">{render(column('main'))}</div>
+            <div className="flex min-w-0 flex-col gap-5">{render(column('side'))}</div>
           </div>
         </>
       ) : (
-        <div className="flex min-w-0 flex-col gap-10">{render(visible)}</div>
+        <div className="flex min-w-0 flex-col gap-4">{render(visible)}</div>
       )}
       {layout.hidden.length > 0 && visible.length > 0 && (
         <p className="text-xs text-ink-muted">
@@ -321,33 +336,6 @@ function Dashboard({
             Change layout
           </button>
         </p>
-      )}
-    </div>
-  );
-}
-
-function SectionHeading({
-  id,
-  title,
-  detail,
-  link,
-}: {
-  id: string;
-  title: string;
-  /** Muted text after the title, part of the heading (e.g. the date range). */
-  detail?: string;
-  link?: { href: string; label: string };
-}) {
-  return (
-    <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 id={id} className="display text-[17px] leading-tight text-ink">
-        {title}
-        {detail && <span className="font-normal text-ink-muted"> · {detail}</span>}
-      </h2>
-      {link && (
-        <TextLink href={link.href} className="text-[13px]">
-          {link.label}
-        </TextLink>
       )}
     </div>
   );
@@ -439,40 +427,89 @@ function spentComparison(data: OverviewDto, money: (amount: string) => string) {
 }
 
 /**
- * One figure in the band: a label that opens the details, the amount, and a
- * line of context. Hairlines between figures, no cards (Ledger Ink).
+ * A cell of the key figures panel that opens as a whole (stretched link on its
+ * label). Cells sit in a grid: the lead figure first and widest, then three.
  */
-function Figure({
-  index,
-  label,
-  href,
-  children,
-  note,
-}: {
-  index: number;
-  label: string;
-  href: string;
-  children: React.ReactNode;
-  note: React.ReactNode;
-}) {
+const figureCell = (index: number) =>
+  cn(
+    '@container group relative flex min-w-0 flex-col gap-1 px-5 py-5 transition-colors duration-150 hover:bg-sunken/50 sm:px-6',
+    'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:-outline-offset-2 has-[[data-card-link]:focus-visible]:outline-brand',
+    index === 0 && 'col-span-2 sm:col-span-3 lg:col-span-1 lg:border-r lg:border-line',
+    index === 1 && 'border-t border-line lg:border-t-0',
+    index === 2 && 'border-l border-t border-line lg:border-t-0',
+    index === 3 && 'col-span-2 border-t border-line sm:col-span-1 sm:border-l lg:border-t-0',
+  );
+
+function FigureLabel({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div
+    <dt>
+      <CardLink to={href} className="text-[13px] font-medium text-ink-muted">
+        {children}
+      </CardLink>
+    </dt>
+  );
+}
+
+/**
+ * Up or down against the period before, as a percentage. Spending less reads
+ * as good news. Decorative: the sentence under the figure says it in words.
+ */
+function SpendingDelta({ change, before }: { change: string; before: string }) {
+  const base = Number(before);
+  if (!(base > 0)) return null;
+  const percent = Math.round((Math.abs(Number(change)) / base) * 100);
+  if (percent === 0) return null;
+  const less = change.startsWith('-');
+  const Arrow = less ? ArrowDownRight : ArrowUpRight;
+  return (
+    <span
+      aria-hidden
       className={cn(
-        cardRowClass,
-        '@container mx-0 flex min-w-0 flex-col gap-1 rounded-none px-3 py-4 sm:px-5 sm:py-5',
-        index % 2 === 1 && 'border-l border-line',
-        index >= 2 && 'border-t border-line lg:border-t-0',
-        index === 2 && 'lg:border-l',
+        'inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[11px] font-semibold',
+        less ? 'bg-positive-soft text-positive' : 'bg-warning-soft text-warning',
       )}
     >
-      <dt>
-        <CardLink to={href} className="text-[13px] text-ink-muted">
-          {label}
-        </CardLink>
-      </dt>
-      {/* Sized by the cell, not the screen, so long amounts never clip. */}
-      <dd className="display text-[clamp(16px,10.5cqi,30px)] leading-tight">{children}</dd>
-      <dd className="min-h-5 text-xs text-ink-muted">{note}</dd>
+      <Arrow className="size-3" strokeWidth={2.5} />
+      {percent}%
+    </span>
+  );
+}
+
+/** Money in against money out, as two bars on one scale. */
+function InOut({ data }: { data: OverviewDto }) {
+  const fmt = useFormat();
+  const s = data.statement;
+  const income = Math.max(Number(s.income), 0);
+  const expenses = Math.max(Number(s.expenses), 0);
+  const max = Math.max(income, expenses, 1);
+  const rows = [
+    { label: 'In', amount: s.income, value: income, bar: 'bg-chart-income', positive: true },
+    { label: 'Out', amount: s.expenses, value: expenses, bar: 'bg-chart-expense', positive: false },
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      {rows.map((r) => (
+        <div
+          key={r.label}
+          className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 text-[13px]"
+        >
+          <span className="text-xs font-medium text-ink-muted">{r.label}</span>
+          <span aria-hidden className="h-2 bg-sunken">
+            <span
+              className={cn('mark-grow block h-full', r.bar)}
+              style={{ width: `${(r.value / max) * 100}%` }}
+            />
+          </span>
+          <MoneyText
+            amount={r.amount}
+            currency={data.currency}
+            locale={fmt.locale}
+            sign={r.positive && r.value > 0 ? 'always' : undefined}
+            tone={r.positive && r.value > 0 ? 'positive' : 'plain'}
+            className="font-medium"
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -487,61 +524,67 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const nw = data.netWorth;
   const due = data.dueSoon;
   const extra = due.count - (due.next ? 1 : 0);
+  const tileFigure = 'display text-[clamp(18px,10cqi,26px)] leading-tight';
   return (
-    <section aria-labelledby="overview-key-figures">
-      <SectionHeading
+    <section aria-labelledby="overview-key-figures" className={cn(panelClass, 'overflow-hidden')}>
+      <PanelHeader
         id="overview-key-figures"
         title="Key figures"
         detail={formatRange(data.from, data.to, fmt.dateLocale)}
         link={{ href: transactionsHref(data), label: 'See transactions' }}
+        className="mb-0 px-5 pt-5 sm:px-6"
       />
-      <dl className="grid grid-cols-2 overflow-hidden rounded-overlay border border-line bg-surface shadow-raised lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-        <Figure
-          index={0}
-          label={overspent ? 'Overspent' : 'Left over'}
-          href={transactionsHref(data)}
-          note={
-            <>
-              {signOf(s.income) > 0 ? `+${compact(s.income)}` : compact('0')} in ·{' '}
-              {compact(s.expenses)} out
-            </>
-          }
-        >
-          <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
-        </Figure>
-        <Figure
-          index={1}
-          label="Spent"
-          href={transactionsHref(data, { type: 'expense' })}
-          note={spentComparison(data, compact)}
-        >
-          <MoneyText amount={s.expenses} {...money} />
-        </Figure>
-        <Figure
-          index={2}
-          label="Net worth"
-          href="/app/net-worth"
-          note={
-            <span className="flex flex-wrap items-center gap-x-2">
-              <Sparkline values={nw.trend.map((p) => Number(p.net))} width={64} height={18} />
-              {nw.change && (
-                <span>
-                  {nw.change.amount.startsWith('-') ? '' : '+'}
-                  {compact(nw.change.amount)} since{' '}
-                  {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
-                </span>
-              )}
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+        <div className={figureCell(0)}>
+          <FigureLabel href={transactionsHref(data)}>
+            {overspent ? 'Overspent' : 'Left over'}
+          </FigureLabel>
+          {/* Sized by the cell, not the screen, so long amounts never clip. */}
+          <dd className="display text-[clamp(28px,12cqi,42px)] leading-tight">
+            <MoneyText amount={s.net} tone={overspent ? 'negative' : 'plain'} {...money} />
+          </dd>
+          <dd className="mt-3">
+            <InOut data={data} />
+          </dd>
+        </div>
+        <div className={figureCell(1)}>
+          <FigureLabel href={transactionsHref(data, { type: 'expense' })}>Spent</FigureLabel>
+          <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={tileFigure}>
+              <MoneyText amount={s.expenses} {...money} />
             </span>
-          }
-        >
-          <MoneyText amount={nw.net} {...money} />
-        </Figure>
-        <Figure
-          index={3}
-          label="Due in 7 days"
-          href="/app/calendar"
-          note={
-            due.next ? (
+            <SpendingDelta change={data.previous.expensesChange} before={data.previous.expenses} />
+          </dd>
+          <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
+        </div>
+        <div className={figureCell(2)}>
+          <FigureLabel href="/app/net-worth">Net worth</FigureLabel>
+          <dd className={tileFigure}>
+            <MoneyText amount={nw.net} {...money} />
+          </dd>
+          <dd className="flex flex-col gap-1 text-xs text-ink-muted">
+            <Sparkline values={nw.trend.map((p) => Number(p.net))} width={112} height={22} />
+            {nw.change && (
+              <span>
+                {nw.change.amount.startsWith('-') ? '' : '+'}
+                {compact(nw.change.amount)} since{' '}
+                {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
+              </span>
+            )}
+          </dd>
+        </div>
+        <div className={figureCell(3)}>
+          <FigureLabel href="/app/calendar">Due in 7 days</FigureLabel>
+          <dd className={tileFigure}>
+            {/* Rp 0 would hide a payment whose amount isn't known. */}
+            {due.count > 0 && due.unpricedCount === due.count ? (
+              <span>{due.count} due</span>
+            ) : (
+              <MoneyText amount={due.total} {...money} />
+            )}
+          </dd>
+          <dd className="text-xs text-ink-muted">
+            {due.next ? (
               <span className="line-clamp-2">
                 {due.next.label}, {formatDate(due.next.date, fmt.dateLocale, 'day')}
                 {extra > 0 && ` · ${extra} more`}
@@ -549,18 +592,11 @@ function KeyFigures({ data }: { data: OverviewDto }) {
               </span>
             ) : (
               'Nothing due this week'
-            )
-          }
-        >
-          {/* Rp 0 would hide a payment whose amount isn't known. */}
-          {due.count > 0 && due.unpricedCount === due.count ? (
-            <span>{due.count} due</span>
-          ) : (
-            <MoneyText amount={due.total} {...money} />
-          )}
-        </Figure>
+            )}
+          </dd>
+        </div>
       </dl>
-      <p className="mt-2 text-xs text-ink-muted">
+      <p className="border-t border-line bg-sunken/40 px-5 py-2.5 text-xs text-ink-muted sm:px-6">
         {s.transactionCount} {s.transactionCount === 1 ? 'transaction' : 'transactions'}
         {s.transferCount > 0 && (
           <>
@@ -607,12 +643,12 @@ function PaceSection({ data }: { data: OverviewDto }) {
     const money = {
       currency: data.currency,
       locale: fmt.locale,
-      className: 'font-medium text-ink',
+      className: 'font-semibold text-ink',
     };
     body = (
       <>
         {last >= 0 && (
-          <p className="mb-3 text-[13px] text-ink-muted">
+          <p className="mb-4 text-[13px] text-ink-muted">
             By {day(data.from, last)}: <MoneyText amount={pace.current[last]!} {...money} /> spent.
             By the same day {PREVIOUS_NAME[data.period]}: <MoneyText amount={then} {...money} />.
           </p>
@@ -640,10 +676,9 @@ function PaceSection({ data }: { data: OverviewDto }) {
     );
   }
   return (
-    <section aria-labelledby="overview-pace">
-      <SectionHeading id="overview-pace" title="Spending pace" />
-      <div className="border-t border-line-strong pt-3">{body}</div>
-    </section>
+    <Panel id="overview-pace" title="Spending pace">
+      {body}
+    </Panel>
   );
 }
 
@@ -651,20 +686,21 @@ function SpendingSection({ data }: { data: OverviewDto }) {
   const fmt = useFormat();
   const { categories, other } = data.spending;
   const percent = (share: number) => `${Math.round(share * 100)}%`;
+  const row = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3';
   return (
-    <section aria-labelledby="overview-spending">
-      <SectionHeading id="overview-spending" title="Where the money went" />
+    <Panel id="overview-spending" title="Where the money went">
       {categories.length === 0 ? (
-        <p className="border-t border-line-strong py-5 text-ink-muted">
-          No spending in this period.
-        </p>
+        <p className="text-ink-muted">No spending in this period.</p>
       ) : (
-        <ul className="border-t border-line-strong">
+        <ul className={panelListClass}>
           {categories.map((c) => (
             <li key={c.categoryId} className="border-b border-line">
               <Link
                 to={transactionsHref(data, { category: c.categoryId })}
-                className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                className={cn(
+                  row,
+                  '-mx-2 rounded-control px-2 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
+                )}
               >
                 <span className="truncate font-medium text-ink">{c.name}</span>
                 <span className="text-right">
@@ -678,7 +714,7 @@ function SpendingSection({ data }: { data: OverviewDto }) {
                     {percent(c.share)}
                   </span>
                 </span>
-                <span aria-hidden className="col-span-2 h-1 bg-sunken">
+                <span aria-hidden className="col-span-2 h-1.5 bg-sunken">
                   <span
                     className="mark-grow block h-full bg-chart-expense"
                     style={{ width: `${c.share * 100}%` }}
@@ -688,7 +724,7 @@ function SpendingSection({ data }: { data: OverviewDto }) {
             </li>
           ))}
           {other && (
-            <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-line py-2.5">
+            <li className={cn(row, 'border-b border-line')}>
               <span className="text-ink-muted">
                 {other.categoryCount} more {other.categoryCount === 1 ? 'category' : 'categories'}
               </span>
@@ -703,7 +739,7 @@ function SpendingSection({ data }: { data: OverviewDto }) {
                   {percent(other.share)}
                 </span>
               </span>
-              <span aria-hidden className="col-span-2 h-1 bg-sunken">
+              <span aria-hidden className="col-span-2 h-1.5 bg-sunken">
                 <span
                   className="mark-grow block h-full bg-chart-expense/40"
                   style={{ width: `${other.share * 100}%` }}
@@ -713,26 +749,35 @@ function SpendingSection({ data }: { data: OverviewDto }) {
           )}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
 function RecentSection({ data }: { data: OverviewDto }) {
   return (
-    <section aria-labelledby="overview-recent">
-      <SectionHeading
-        id="overview-recent"
-        title="Recent transactions"
-        link={{ href: '/app/transactions?period=all', label: 'All transactions' }}
-      />
+    <Panel
+      id="overview-recent"
+      title="Recent transactions"
+      link={{ href: '/app/transactions?period=all', label: 'All transactions' }}
+    >
       {data.recent.length === 0 ? (
-        <p className="border-t border-line-strong py-5 text-ink-muted">
-          Nothing recorded up to today.
-        </p>
+        <p className="text-ink-muted">Nothing recorded up to today.</p>
       ) : (
         <TransactionLedger label="Recent transactions" transactions={data.recent} />
       )}
-    </section>
+    </Panel>
+  );
+}
+
+/** A friendly empty state inside a panel: what goes here, and how to start. */
+function PanelEmpty({ text, link }: { text: string; link: { href: string; label: string } }) {
+  return (
+    <div className="rounded-control border border-dashed border-line-strong px-4 py-5 text-center">
+      <p className="text-[13px] text-ink-muted">{text}</p>
+      <TextLink href={link.href} className="mt-2 inline-block text-[13px]">
+        {link.label}
+      </TextLink>
+    </div>
   );
 }
 
@@ -740,12 +785,11 @@ function RecentSection({ data }: { data: OverviewDto }) {
 function UpcomingSection({ data }: { data: OverviewDto }) {
   const fmt = useFormat();
   return (
-    <section aria-labelledby="overview-upcoming">
-      <SectionHeading
-        id="overview-upcoming"
-        title="Coming up"
-        link={{ href: '/app/recurring', label: 'Recurring' }}
-      />
+    <Panel
+      id="overview-upcoming"
+      title="Coming up"
+      link={{ href: '/app/recurring', label: 'Recurring' }}
+    >
       {data.pendingConfirmations > 0 && (
         <InlineAlert
           tone="info"
@@ -759,14 +803,12 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
         </InlineAlert>
       )}
       {data.upcoming.length === 0 ? (
-        <div className="border-t border-line-strong py-5">
-          <p className="text-ink-muted">Nothing scheduled in the next 7 days.</p>
-          <TextLink href="/app/recurring" className="mt-2 inline-block text-[13px]">
-            Set up a recurring transaction
-          </TextLink>
-        </div>
+        <PanelEmpty
+          text="Nothing scheduled in the next 7 days."
+          link={{ href: '/app/recurring', label: 'Set up a recurring transaction' }}
+        />
       ) : (
-        <ul className="border-t border-line-strong">
+        <ul className={panelListClass}>
           {data.upcoming.map((item) => (
             <li key={`${item.href}-${item.date}`} className="border-b border-line">
               <Link
@@ -780,7 +822,7 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
                     tone={chipTone(fmt.today, item.date)}
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-ink">{item.label}</span>
+                    <span className="block truncate font-medium text-ink">{item.label}</span>
                     <span className="block text-xs text-ink-muted">
                       {dayLabel(item.date, fmt)}
                       {item.confirmFirst && ' · confirm first'}
@@ -801,7 +843,7 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -810,33 +852,28 @@ function BudgetsSection({ data }: { data: OverviewDto }) {
   const shown = data.budgets.slice(0, 4);
   const more = data.budgets.length - shown.length;
   return (
-    <section aria-labelledby="overview-budgets">
-      <SectionHeading
-        id="overview-budgets"
-        title="Budgets"
-        link={
-          data.budgets.length > 0
-            ? {
-                href: '/app/budgets',
-                label: more > 0 ? `All ${data.budgets.length}` : 'All budgets',
-              }
-            : undefined
-        }
-      />
+    <Panel
+      id="overview-budgets"
+      title="Budgets"
+      link={
+        data.budgets.length > 0
+          ? {
+              href: '/app/budgets',
+              label: more > 0 ? `All ${data.budgets.length}` : 'All budgets',
+            }
+          : undefined
+      }
+    >
       {shown.length === 0 ? (
-        <div className="border-t border-line-strong py-5">
-          <p className="text-ink-muted">
-            Set a limit for a category and see your pace against it here.
-          </p>
-          <TextLink href="/app/budgets" className="mt-2 inline-block text-[13px]">
-            Create a budget
-          </TextLink>
-        </div>
+        <PanelEmpty
+          text="Set a limit for a category and see your pace against it here."
+          link={{ href: '/app/budgets', label: 'Create a budget' }}
+        />
       ) : (
-        <ul className="border-t border-line-strong">
+        <ul className={panelListClass}>
           {shown.map((b) => (
             <li key={b.id} className="border-b border-line">
-              <div className={cn(cardRowClass, 'py-3')}>
+              <div className={cn(cardRowClass, 'py-3.5')}>
                 <BudgetMeter
                   href={`/app/budgets/${b.id}`}
                   name={b.name}
@@ -856,25 +893,20 @@ function BudgetsSection({ data }: { data: OverviewDto }) {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
 function GoalsSection({ data }: { data: OverviewDto }) {
   if (data.goals.length === 0) return null;
   return (
-    <section aria-labelledby="overview-goals">
-      <SectionHeading
-        id="overview-goals"
-        title="Goals"
-        link={{ href: '/app/goals', label: 'All goals' }}
-      />
-      <ul className="border-t border-line-strong">
+    <Panel id="overview-goals" title="Goals" link={{ href: '/app/goals', label: 'All goals' }}>
+      <ul className={panelListClass}>
         {data.goals.map((g) => (
           <GoalRow key={g.id} goal={g} compact />
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -887,83 +919,73 @@ function AccountsSection({ data }: { data: OverviewDto }) {
   const hasEstimates = worth.estimateCount > 0;
   const change = worth.change ? signOf(worth.change.amount) : 0;
   return (
-    <section aria-labelledby="overview-accounts">
-      <SectionHeading
-        id="overview-accounts"
-        title="Accounts"
-        link={{ href: '/app/accounts', label: 'All accounts' }}
-      />
-      <dl className="border-t border-line-strong">
-        {(hasLiabilities || hasEstimates) && (
-          <>
-            <div className="flex items-baseline justify-between gap-4 py-1.5">
-              <dt className="text-ink-muted">{hasEstimates ? 'In accounts' : 'Assets'}</dt>
+    <Panel
+      id="overview-accounts"
+      title="Accounts"
+      link={{ href: '/app/accounts', label: 'All accounts' }}
+    >
+      <div className="@container">
+        <Link
+          to="/app/net-worth"
+          className="rounded-control text-[13px] font-medium text-ink-muted underline-offset-4 outline-none transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          Net worth
+        </Link>
+        <p className="display mt-0.5 text-[clamp(22px,11cqi,30px)] leading-tight">
+          <MoneyText
+            amount={worth.net}
+            {...money}
+            tone={worth.net.startsWith('-') ? 'negative' : 'plain'}
+          />
+        </p>
+        {worth.change && (
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {change === 0 ? (
+              'No change'
+            ) : (
+              <MoneyText
+                amount={worth.change.amount}
+                {...money}
+                sign="always"
+                tone={change > 0 ? 'positive' : 'negative'}
+              />
+            )}{' '}
+            since {formatDate(worth.change.from, fmt.dateLocale)}
+          </p>
+        )}
+      </div>
+      {(hasLiabilities || hasEstimates) && (
+        <dl className="mt-4 flex flex-col gap-1.5 rounded-control bg-sunken/60 px-3 py-2.5 text-[13px]">
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-ink-muted">{hasEstimates ? 'In accounts' : 'Assets'}</dt>
+            <dd className="font-medium">
+              <MoneyText amount={worth.inAccounts} {...money} />
+            </dd>
+          </div>
+          {hasEstimates && (
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="flex items-center gap-1.5 text-ink-muted">
+                Estimated assets <Tag>Estimate</Tag>
+              </dt>
               <dd className="font-medium">
-                <MoneyText amount={worth.inAccounts} {...money} />
+                <MoneyText amount={worth.estimated} {...money} />
               </dd>
             </div>
-            {hasEstimates && (
-              <div className="flex items-baseline justify-between gap-4 py-1.5">
-                <dt className="flex items-center gap-1.5 text-ink-muted">
-                  Estimated assets <Tag>Estimate</Tag>
-                </dt>
-                <dd className="font-medium">
-                  <MoneyText amount={worth.estimated} {...money} />
-                </dd>
-              </div>
-            )}
-            {hasLiabilities && (
-              <div className="flex items-baseline justify-between gap-4 py-1.5">
-                <dt className="text-ink-muted">Owed</dt>
-                <dd className="font-medium">
-                  <MoneyText amount={`-${worth.liabilities.replace(/^-/, '')}`} {...money} />
-                </dd>
-              </div>
-            )}
-          </>
-        )}
-        <div
-          className={cn(
-            'flex items-baseline justify-between gap-4 pb-2 pt-2',
-            (hasLiabilities || hasEstimates) && 'mt-1 border-t border-line-strong',
           )}
-        >
-          <dt className="font-medium text-ink">
-            <Link
-              to="/app/net-worth"
-              className="rounded-control underline decoration-line-strong underline-offset-4 outline-none transition-colors hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              Net worth
-            </Link>
-          </dt>
-          <dd className="display text-[26px] leading-tight">
-            <MoneyText
-              amount={worth.net}
-              {...money}
-              tone={worth.net.startsWith('-') ? 'negative' : 'plain'}
-            />
-          </dd>
-        </div>
-      </dl>
-      {worth.change && (
-        <p className="text-xs text-ink-muted">
-          {change === 0 ? (
-            'No change'
-          ) : (
-            <MoneyText
-              amount={worth.change.amount}
-              {...money}
-              sign="always"
-              tone={change > 0 ? 'positive' : 'negative'}
-            />
-          )}{' '}
-          since {formatDate(worth.change.from, fmt.dateLocale)}
-        </p>
+          {hasLiabilities && (
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-ink-muted">Owed</dt>
+              <dd className="font-medium">
+                <MoneyText amount={`-${worth.liabilities.replace(/^-/, '')}`} {...money} />
+              </dd>
+            </div>
+          )}
+        </dl>
       )}
       {signOf(data.earmarks.allocated) > 0 && (
         <p
           className={cn(
-            'text-xs',
+            'mt-2 text-xs',
             data.earmarks.overAllocated ? 'text-negative' : 'text-ink-muted',
           )}
         >
@@ -977,27 +999,30 @@ function AccountsSection({ data }: { data: OverviewDto }) {
           {data.earmarks.overAllocated && ', more than your accounts hold'}.
         </p>
       )}
-      <ul className="mt-2 border-t border-line">
+      <ul className={cn('mt-3', panelListClass)}>
         {list.slice(0, 5).map((a) => (
           <li key={a.id} className="border-b border-line">
             <Link
               to={`/app/accounts/${a.id}`}
-              className="-mx-2 flex items-baseline justify-between gap-4 rounded-control px-2 py-2 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              className="-mx-2 flex items-center justify-between gap-3 rounded-control px-2 py-2 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
             >
-              <span className="truncate text-ink">{a.name}</span>
+              <span className="flex min-w-0 items-center gap-2.5">
+                <AccountKindIcon kind={a.kind} size="sm" />
+                <span className="truncate text-ink">{a.name}</span>
+              </span>
               <AccountBalance
                 balance={a.balance}
                 accountClass={a.class}
                 currency={a.currency}
                 locale={fmt.locale}
-                className="text-[13px]"
+                className="text-[13px] font-medium"
               />
             </Link>
           </li>
         ))}
       </ul>
       {list.length > 5 && <p className="mt-2 text-xs text-ink-muted">and {list.length - 5} more</p>}
-    </section>
+    </Panel>
   );
 }
 
@@ -1037,13 +1062,12 @@ function GettingStarted({ data }: { data: OverviewDto }) {
     },
   ];
   return (
-    <section aria-labelledby="overview-start">
-      <SectionHeading id="overview-start" title="Get started" />
-      <p className="mb-4 max-w-prose text-ink-muted">
+    <Panel id="overview-start" title="Get started">
+      <p className="mb-2 max-w-prose text-ink-muted">
         This page fills in as you record transactions: money in and out, where it went, and how your
         budgets are pacing.
       </p>
-      <ol className="border-t border-line-strong">
+      <ol className={panelListClass}>
         {steps.map((step, i) => (
           <li key={step.title} className="flex gap-3 border-b border-line py-4">
             <span
@@ -1068,6 +1092,6 @@ function GettingStarted({ data }: { data: OverviewDto }) {
           </li>
         ))}
       </ol>
-    </section>
+    </Panel>
   );
 }

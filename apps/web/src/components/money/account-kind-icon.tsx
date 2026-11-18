@@ -37,7 +37,7 @@ export function AccountKindIcon({
   className,
 }: {
   kind: AccountKind;
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
   const Icon = ICONS[kind];
@@ -47,12 +47,15 @@ export function AccountKindIcon({
       aria-hidden
       className={cn(
         'flex shrink-0 items-center justify-center rounded-control',
-        size === 'lg' ? 'size-11' : 'size-9',
+        size === 'lg' ? 'size-11' : size === 'sm' ? 'size-7' : 'size-9',
         owed ? 'bg-sunken text-ink-muted' : 'bg-brand-soft text-brand',
         className,
       )}
     >
-      <Icon className={size === 'lg' ? 'size-5' : 'size-[18px]'} strokeWidth={1.75} />
+      <Icon
+        className={size === 'lg' ? 'size-5' : size === 'sm' ? 'size-3.5' : 'size-[18px]'}
+        strokeWidth={1.75}
+      />
     </span>
   );
 }

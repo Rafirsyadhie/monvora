@@ -6,11 +6,11 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { Link } from 'react-router';
 import type { InsightDto, InsightsDto, InsightTone } from '@monvora/shared';
 import { Button, TextLink } from '@/components/ui/button';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
+import { Panel, panelListClass } from '@/components/ui/panel';
 import { cn } from '@/lib/cn';
 import { useFormat } from '../me/api';
 import { Page } from '../shell/app-shell';
@@ -236,6 +236,12 @@ export function InsightCard({
   );
 }
 
+const SOFT: Record<InsightTone, string> = {
+  attention: 'bg-warning-soft',
+  info: 'bg-brand-soft',
+  positive: 'bg-positive-soft',
+};
+
 /** One insight on one line; the full working is on the Insights page. */
 function InsightLine({ insight, data }: { insight: InsightDto; data: InsightsDto }) {
   const fmt = useFormat();
@@ -243,8 +249,16 @@ function InsightLine({ insight, data }: { insight: InsightDto; data: InsightsDto
   const tone = TONES[insight.tone];
   return (
     <li className="border-b border-line">
-      <div className={cn(cardRowClass, 'flex items-center gap-3 py-2.5')}>
-        <tone.icon aria-hidden className={cn('size-4 shrink-0', tone.color)} strokeWidth={2} />
+      <div className={cn(cardRowClass, 'flex items-center gap-3 py-3')}>
+        <span
+          aria-hidden
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full',
+            SOFT[insight.tone],
+          )}
+        >
+          <tone.icon className={cn('size-4', tone.color)} strokeWidth={2} />
+        </span>
         <span className="min-w-0 flex-1">
           <CardLink to="/app/insights" className="block truncate font-medium text-ink">
             {text.title}
@@ -266,23 +280,16 @@ export function InsightsSummary({ limit = 3 }: { limit?: number }) {
   const data = insights.data;
   if (!data || data.insights.length === 0) return null;
   return (
-    <section aria-labelledby="overview-insights">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="overview-insights" className="display text-[17px] leading-tight text-ink">
-          Insights
-        </h2>
-        <Link
-          to="/app/insights"
-          className="text-[13px] font-medium text-brand underline-offset-4 hover:underline"
-        >
-          All insights
-        </Link>
-      </div>
-      <ul className="border-t border-line-strong" aria-label="Top insights">
+    <Panel
+      id="overview-insights"
+      title="Insights"
+      link={{ href: '/app/insights', label: 'All insights' }}
+    >
+      <ul className={panelListClass} aria-label="Top insights">
         {data.insights.slice(0, limit).map((i) => (
           <InsightLine key={i.id} insight={i} data={data} />
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

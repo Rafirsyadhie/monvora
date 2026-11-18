@@ -325,6 +325,12 @@ identity; and phones reached the menu only from a corner of the top bar.
 - **Motion,** only for arrival and data: the page header and body rise in once, budget and
   category bars fill to their value, progress rings sweep, chart lines draw and columns grow
   from the baseline, phone forms rise as sheets. Nothing loops; reduced motion turns it off.
+- **Overview as a dashboard.** Every section is a card (`Panel`). The key figures panel leads
+  with what's left over and two bars for money in against money out, then spent (with its change
+  in percent, arrow and words), net worth (sparkline) and what's due. Wide screens: the key
+  figures across the top, then analysis (pace, insights, spending, recent) in the wide column and
+  status (budgets, coming up, goals, accounts with kind icons) in the narrow one; saved order and
+  hidden sections still apply, and phones follow the order exactly.
 - **Modules.** Overview key figures on a raised panel; spending bars in the spending colour
   used by the pace chart. Accounts: kind icons, net as the lead figure, each account's share of
   the total. Transactions: an in/out/transfer glyph per row (the calendar's vocabulary) and

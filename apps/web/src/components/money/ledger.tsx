@@ -55,7 +55,7 @@ export function LedgerDay({
       {/* Sticks while its day scrolls by, so long lists keep their date. */}
       <div
         className={cn(
-          'sticky top-0 z-10 flex items-baseline justify-between border-b border-line-strong bg-canvas/95 pb-1.5 pt-2 text-xs text-ink-muted backdrop-blur-sm',
+          'sticky top-0 z-10 flex items-baseline justify-between border-b border-line-strong bg-[var(--row-bg,var(--canvas))] pb-1.5 pt-2 text-xs text-ink-muted',
           gutter && 'pr-11 pointer-coarse:pr-13',
         )}
       >

@@ -211,7 +211,7 @@ export function PaceChart({
                 cx={x(active)}
                 cy={y(Number(previous.values[active]))}
                 r={4}
-                className="fill-chart-previous stroke-canvas"
+                className="fill-chart-previous stroke-surface"
                 strokeWidth={2}
               />
             )}
@@ -220,7 +220,7 @@ export function PaceChart({
                 cx={x(active !== null && active <= last ? active : last)}
                 cy={y(Number(current.values[active !== null && active <= last ? active : last]))}
                 r={4.5}
-                className="fill-chart-expense stroke-canvas"
+                className="fill-chart-expense stroke-surface"
                 strokeWidth={2}
               />
             )}
