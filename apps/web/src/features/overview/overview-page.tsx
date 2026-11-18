@@ -31,8 +31,6 @@ import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { Select, SelectItem } from '@/components/ui/select';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { PaceChart } from '@/components/charts/pace-chart';
-import { Sparkline } from '@/components/charts/sparkline';
-import { useWidth } from '@/components/charts/use-width';
 import { cn } from '@/lib/cn';
 import { chipTone, DateChip } from '@/components/ui/date-chip';
 import { formatDate, formatRange } from '@/lib/dates';
@@ -414,14 +412,20 @@ const PREVIOUS_NAME: Record<OverviewPeriod, string> = {
 };
 
 /** "Rp 634 rb less than at this point last month" (or level, or nothing to compare). */
-function spentComparison(data: OverviewDto, money: (amount: string) => string) {
-  const { previous, statement } = data;
-  if (signOf(previous.expenses) === 0 && signOf(statement.expenses) === 0) return null;
+/** What spending is compared with: "last month", or "this point last month" mid-period. */
+function comparedWith(data: OverviewDto) {
+  const { previous } = data;
   const reference =
     data.period === 'custom'
       ? `the ${daysBetween(previous.from, previous.to) + 1} days before`
       : PREVIOUS_NAME[data.period];
-  const when = previous.partial ? `this point ${reference}` : reference;
+  return previous.partial ? `this point ${reference}` : reference;
+}
+
+function spentComparison(data: OverviewDto, money: (amount: string) => string) {
+  const { previous, statement } = data;
+  if (signOf(previous.expenses) === 0 && signOf(statement.expenses) === 0) return null;
+  const when = comparedWith(data);
   const change = previous.expensesChange;
   if (signOf(change) === 0) return `Level with ${when}`;
   return `${money(change.replace(/^-/, ''))} ${change.startsWith('-') ? 'less' : 'more'} than ${when}`;
@@ -461,18 +465,17 @@ function FigureLabel({
 }
 
 /**
- * The bottom of a figure cell, pinned to the cell's foot so the three cells
- * line up however long their text runs: a trend line, or the next payment.
+ * The foot of a figure cell: one line of context under a hairline, pinned to
+ * the bottom so the three cells line up however tall the card grows.
  */
-const tileFoot = 'mt-auto flex min-h-11 items-end pt-5';
-
-/** A trend line as wide as its cell. Decorative: the figures above say it. */
-function WideSparkline({ values }: { values: number[] }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+function TileFoot({ label, children }: { label: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div ref={ref} className="w-full">
-      {width > 0 && <Sparkline values={values} width={width} height={36} />}
-    </div>
+    <dd className="mt-auto pt-5">
+      <div className="flex min-h-[2.75rem] flex-col gap-0.5 border-t border-line pt-3 text-xs">
+        <span className="truncate text-ink-muted">{label}</span>
+        {children !== undefined && <span className="font-medium text-ink">{children}</span>}
+      </div>
+    </dd>
   );
 }
 
@@ -574,11 +577,8 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const extra = due.count - (due.next ? 1 : 0);
   const tileFigure = 'display mt-1 text-[clamp(18px,10cqi,26px)] leading-tight';
   const worthChange = nw.change ? signOf(nw.change.amount) : 0;
-  // Spending so far, day by day: a line only when there's something to draw.
-  const spendTrend =
-    data.pace && data.pace.current.some((v) => signOf(v) !== 0)
-      ? data.pace.current.map(Number)
-      : null;
+  const comparison = spentComparison(data, compact);
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   return (
     <section aria-labelledby="overview-key-figures">
       <PanelHeader
@@ -620,11 +620,14 @@ function KeyFigures({ data }: { data: OverviewDto }) {
             <dd className={tileFigure}>
               <MoneyText amount={s.expenses} {...money} />
             </dd>
-            <dd className="text-xs text-ink-muted">{spentComparison(data, compact)}</dd>
-            {spendTrend && (
-              <dd className={tileFoot}>
-                <WideSparkline values={spendTrend} />
-              </dd>
+            {comparison && (
+              <>
+                {/* The badge is decorative; this says the comparison in words. */}
+                <dd className="sr-only">{comparison}</dd>
+                <TileFoot label={capital(comparedWith(data))}>
+                  {compact(data.previous.expenses)}
+                </TileFoot>
+              </>
             )}
           </div>
           <div className={tileCell(1)}>
@@ -638,23 +641,20 @@ function KeyFigures({ data }: { data: OverviewDto }) {
               <MoneyText amount={nw.net} {...money} />
             </dd>
             {nw.change && (
-              <dd className="text-xs text-ink-muted">
+              <TileFoot
+                label={`Since ${formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}`}
+              >
                 <span
                   className={cn(
-                    'font-medium',
                     worthChange > 0 && 'text-positive',
                     worthChange < 0 && 'text-negative',
                   )}
                 >
                   {nw.change.amount.startsWith('-') ? '' : '+'}
                   {compact(nw.change.amount)}
-                </span>{' '}
-                since {formatDate(nw.change.from, fmt.dateLocale, 'short').replace(/ \d{4}$/, '')}
-              </dd>
+                </span>
+              </TileFoot>
             )}
-            <dd className={tileFoot}>
-              <WideSparkline values={nw.trend.map((p) => Number(p.net))} />
-            </dd>
           </div>
           <div className={tileCell(2)}>
             <FigureLabel
@@ -678,21 +678,11 @@ function KeyFigures({ data }: { data: OverviewDto }) {
               )}
             </dd>
             {due.next ? (
-              <dd className={cn(tileFoot, 'items-center gap-3')}>
-                <DateChip
-                  date={due.next.date}
-                  locale={fmt.dateLocale}
-                  tone={chipTone(fmt.today, due.next.date)}
-                />
-                <span className="min-w-0 text-xs text-ink-muted">
-                  <span className="line-clamp-2 font-medium text-ink">{due.next.label}</span>
-                  {formatDate(due.next.date, fmt.dateLocale, 'day')}
-                  {extra > 0 && ` · ${extra} more`}
-                  {due.unpricedCount === due.count && ' · no amount set'}
-                </span>
-              </dd>
+              <TileFoot label={extra > 0 ? `${due.next.label} · ${extra} more` : due.next.label}>
+                {formatDate(due.next.date, fmt.dateLocale, 'day')}
+              </TileFoot>
             ) : (
-              <dd className="text-xs text-ink-muted">Nothing due this week</dd>
+              <TileFoot label="Nothing due this week" />
             )}
           </div>
         </dl>
