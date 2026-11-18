@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Download, FileUp, RotateCw, Trash2, Undo2 } from 'lucide-react';
-import { FileTrigger } from 'react-aria-components';
+import { Check, Download, FileUp, RotateCw, Trash2, Undo2 } from 'lucide-react';
+import { DropZone, FileTrigger, isFileDropItem } from 'react-aria-components';
 import { Link } from 'react-router';
 import {
   CSV_DELIMITER_LABELS,
@@ -77,7 +77,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="display text-[20px] leading-tight text-ink">
         {title}
       </h2>
       {children && <p className="mt-0.5 text-ink-muted">{children}</p>}
@@ -118,7 +118,10 @@ function ImportSection() {
   };
 
   async function choose(files: FileList | null) {
-    const chosen = files?.[0];
+    await load(files?.[0]);
+  }
+
+  async function load(chosen: File | undefined) {
     setFileError(null);
     setPreview(null);
     setResult(null);
@@ -160,10 +163,10 @@ function ImportSection() {
       {accounts.data && categories.data && (
         <div className="flex flex-col gap-6 border-t border-line-strong pt-4">
           <Step n={1} title="Choose the file and account" done={Boolean(file)}>
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-4">
               <Select
                 label="Import into"
-                className="w-64"
+                className="w-full max-w-xs"
                 selectedKey={account}
                 onSelectionChange={(key) => {
                   setAccountId(key ? String(key) : null);
@@ -176,20 +179,50 @@ function ImportSection() {
                   </SelectItem>
                 ))}
               </Select>
-              <FileTrigger
-                acceptedFileTypes={['.csv', 'text/csv', 'text/plain']}
-                onSelect={(f) => void choose(f)}
+              <DropZone
+                aria-label="CSV file"
+                getDropOperation={(types) =>
+                  types.has('text/csv') ||
+                  types.has('text/plain') ||
+                  types.has('application/vnd.ms-excel')
+                    ? 'copy'
+                    : 'cancel'
+                }
+                onDrop={async (e) => {
+                  const item = e.items.find(isFileDropItem);
+                  await load(item ? await item.getFile() : undefined);
+                }}
+                className={cn(
+                  'flex flex-col items-center gap-3 rounded-overlay border border-dashed border-line-strong bg-surface px-4 py-7 text-center outline-none transition-colors duration-150',
+                  'data-drop-target:border-brand data-drop-target:bg-brand-soft',
+                  'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-brand',
+                )}
               >
-                <Button variant="secondary">
-                  <FileUp aria-hidden className="size-4" strokeWidth={2} />
-                  {file ? 'Choose another file' : 'Choose a CSV file'}
-                </Button>
-              </FileTrigger>
-              {file && (
-                <span className="pb-2 text-[13px] text-ink-muted">
-                  {file.name} · {file.rows.length} lines
+                <span
+                  aria-hidden
+                  className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand"
+                >
+                  <FileUp className="size-5" strokeWidth={1.75} />
                 </span>
-              )}
+                {file ? (
+                  <span className="text-[13px] text-ink">
+                    <span className="font-medium">{file.name}</span>
+                    <span className="text-ink-muted"> · {file.rows.length} lines</span>
+                  </span>
+                ) : (
+                  <span className="text-[13px] text-ink-muted">
+                    Drop your bank’s CSV here, or choose it. Up to 2 MB and {MAX_IMPORT_ROWS} rows.
+                  </span>
+                )}
+                <FileTrigger
+                  acceptedFileTypes={['.csv', 'text/csv', 'text/plain']}
+                  onSelect={(f) => void choose(f)}
+                >
+                  <Button variant="secondary" size="sm">
+                    {file ? 'Choose another file' : 'Choose a CSV file'}
+                  </Button>
+                </FileTrigger>
+              </DropZone>
             </div>
             {fileError && (
               <InlineAlert tone="danger" title="Couldn’t use this file" className="mt-3">
@@ -254,16 +287,17 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-ink">
+    // A numbered rail joins the steps, so the import reads as one flow.
+    <div className="relative pl-9 before:absolute before:bottom-[-1.5rem] before:left-[11px] before:top-7 before:w-px before:bg-line before:content-[''] last:before:hidden">
+      <h3 className="mb-3 flex min-h-6 items-center text-[13px] font-semibold text-ink">
         <span
           aria-hidden
           className={cn(
-            'flex size-5 items-center justify-center rounded-full text-[11px]',
-            done ? 'bg-brand text-brand-ink' : 'border border-line-strong text-ink-muted',
+            'absolute left-0 top-0 flex size-6 items-center justify-center rounded-full text-[11px] transition-colors duration-200',
+            done ? 'bg-brand text-brand-ink' : 'border border-line-strong bg-canvas text-ink-muted',
           )}
         >
-          {n}
+          {done ? <Check className="size-3.5" strokeWidth={2.5} /> : n}
         </span>
         {title}
       </h3>

@@ -1,3 +1,5 @@
+import { ProgressRing } from '@/components/charts/progress-ring';
+import { AccountKindIcon } from '@/components/money/account-kind-icon';
 import { ChevronRight, RotateCw } from 'lucide-react';
 import { ACCOUNT_KIND_LABELS, type DebtList, type DebtSummaryDto } from '@monvora/shared';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
@@ -99,7 +101,7 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0 sm:flex-col sm:gap-1 sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="text-base font-semibold tracking-tight sm:text-lg">{children}</dd>
+      <dd className="display text-[22px] leading-tight sm:text-2xl">{children}</dd>
     </div>
   );
 }
@@ -110,68 +112,70 @@ function DebtRow({ debt }: { debt: DebtSummaryDto }) {
   const repaid = signOf(debt.outstanding) <= 0;
   return (
     <li className="border-b border-line">
-      <div className={cn(cardRowClass, 'block py-3.5')}>
-        <span className="flex items-baseline justify-between gap-4">
-          <span className="min-w-0">
-            <CardLink
-              to={`/app/debts/${debt.accountId}`}
-              className="block truncate font-medium text-ink"
-            >
-              {debt.name}
-            </CardLink>
-            <span className="block truncate text-xs text-ink-muted">
-              {ACCOUNT_KIND_LABELS[debt.kind]}
-              {debt.terms?.lender && <> · {debt.terms.lender}</>}
-              {debt.terms?.interestRate && <> · {Number(debt.terms.interestRate)}% a year</>}
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            <span className="text-right">
-              {repaid ? (
-                <span className="font-medium text-ink-muted">Repaid</span>
-              ) : (
-                <>
-                  <MoneyText amount={debt.outstanding} {...money} className="font-medium" />
-                  <span className="block text-xs text-ink-muted">owed</span>
-                </>
-              )}
-            </span>
-            <ChevronRight
-              aria-hidden
-              className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
-            />
-          </span>
-        </span>
-        {debt.progress !== null && (
-          <span aria-hidden className="mt-2 block h-1.5 bg-sunken">
-            <span className="block h-full bg-brand" style={{ width: `${debt.progress * 100}%` }} />
-          </span>
+      <div className={cn(cardRowClass, 'flex items-center gap-4 py-4')}>
+        {debt.progress !== null ? (
+          <ProgressRing progress={debt.progress} size={56} />
+        ) : (
+          <AccountKindIcon kind={debt.kind} size="lg" className="mx-1.5" />
         )}
-        <span className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-xs text-ink-muted">
-          <span>
-            {debt.progress !== null && <>{Math.round(debt.progress * 100)}% repaid · </>}
-            {debt.nextDueDate ? (
-              <>
-                Due {formatDate(debt.nextDueDate, fmt.dateLocale)}
-                {debt.terms?.minimumPayment && (
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-4">
+            <span className="min-w-0">
+              <CardLink
+                to={`/app/debts/${debt.accountId}`}
+                className="block truncate font-medium text-ink"
+              >
+                {debt.name}
+              </CardLink>
+              <span className="block truncate text-xs text-ink-muted">
+                {ACCOUNT_KIND_LABELS[debt.kind]}
+                {debt.terms?.lender && <> · {debt.terms.lender}</>}
+                {debt.terms?.interestRate && <> · {Number(debt.terms.interestRate)}% a year</>}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="text-right">
+                {repaid ? (
+                  <span className="font-medium text-ink-muted">Repaid</span>
+                ) : (
                   <>
-                    {' '}
-                    · minimum{' '}
-                    <MoneyText amount={debt.terms.minimumPayment} {...money} tone="muted" />
+                    <MoneyText amount={debt.outstanding} {...money} className="font-medium" />
+                    <span className="block text-xs text-ink-muted">owed</span>
                   </>
                 )}
-              </>
-            ) : debt.terms ? (
-              'No due day'
-            ) : (
-              'Add the details from your statement'
+              </span>
+              <ChevronRight
+                aria-hidden
+                className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
+              />
+            </span>
+          </span>
+          <span className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-xs text-ink-muted">
+            <span>
+              {debt.progress !== null && <>{Math.round(debt.progress * 100)}% repaid · </>}
+              {debt.nextDueDate ? (
+                <>
+                  Due {formatDate(debt.nextDueDate, fmt.dateLocale)}
+                  {debt.terms?.minimumPayment && (
+                    <>
+                      {' '}
+                      · minimum{' '}
+                      <MoneyText amount={debt.terms.minimumPayment} {...money} tone="muted" />
+                    </>
+                  )}
+                </>
+              ) : debt.terms ? (
+                'No due day'
+              ) : (
+                'Add the details from your statement'
+              )}
+            </span>
+            {debt.payoff && (
+              <span>
+                <PayoffText payoff={debt.payoff} currency={debt.currency} short />
+              </span>
             )}
           </span>
-          {debt.payoff && (
-            <span>
-              <PayoffText payoff={debt.payoff} currency={debt.currency} short />
-            </span>
-          )}
         </span>
       </div>
     </li>

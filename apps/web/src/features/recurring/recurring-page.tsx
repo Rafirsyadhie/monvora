@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ChevronRight, Plus, RotateCw } from 'lucide-react';
+import { ChevronRight, CircleSlash, Pause, Plus, RotateCw } from 'lucide-react';
 import type { OccurrenceDto, RecurringRuleDto, RecurringStatus } from '@monvora/shared';
 import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { cn } from '@/lib/cn';
+import { chipTone, DateChip } from '@/components/ui/date-chip';
 import { Button } from '@/components/ui/button';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { formatDate } from '@/lib/dates';
@@ -135,7 +136,7 @@ function OccurrenceSection({
   const fmt = useFormat();
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="display text-[20px] leading-tight text-ink">
         {title}
       </h2>
       <p className="mb-2 text-[13px] text-ink-muted">{note}</p>
@@ -145,12 +146,15 @@ function OccurrenceSection({
             key={o.id}
             className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3"
           >
-            <div className="min-w-0">
-              <p className="truncate font-medium text-ink">{o.label}</p>
-              <p className="text-xs text-ink-muted">
-                {formatDate(o.date, fmt.dateLocale, 'long')}
-                {o.reason && <span className="text-negative"> · {o.reason}</span>}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <DateChip date={o.date} locale={fmt.dateLocale} />
+              <div className="min-w-0">
+                <p className="truncate font-medium text-ink">{o.label}</p>
+                <p className="text-xs text-ink-muted">
+                  {formatDate(o.date, fmt.dateLocale, 'long')}
+                  {o.reason && <span className="text-negative"> · {o.reason}</span>}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <SignedAmount
@@ -174,18 +178,38 @@ function RuleRow({ rule }: { rule: RecurringRuleDto }) {
   return (
     <li className="border-b border-line">
       <div className={cn(cardRowClass, 'flex items-center justify-between gap-4 py-3')}>
-        <span className="min-w-0">
-          <span className="flex items-center gap-2 truncate font-medium text-ink">
-            <CardLink to={`/app/recurring/${rule.id}`} className="truncate">
-              {label}
-            </CardLink>
-            {rule.confirmFirst && <Tag>Confirm first</Tag>}
-            {rule.pendingCount > 0 && <Tag tone="brand">{rule.pendingCount} waiting</Tag>}
-            {rule.failedCount > 0 && <Tag tone="negative">{rule.failedCount} failed</Tag>}
-          </span>
-          <span className="mt-0.5 block truncate text-xs text-ink-muted">
-            {scheduleText(rule, fmt.dateLocale)} · {rule.account.name}
-            {rule.counterAccount && <> → {rule.counterAccount.name}</>}
+        <span className="flex min-w-0 items-center gap-3">
+          {rule.status === 'active' && rule.nextDate ? (
+            <DateChip
+              date={rule.nextDate}
+              locale={fmt.dateLocale}
+              tone={chipTone(fmt.today, rule.nextDate)}
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="flex h-[46px] w-11 shrink-0 items-center justify-center rounded-control border border-line bg-sunken text-ink-subtle"
+            >
+              {rule.status === 'paused' ? (
+                <Pause className="size-4" strokeWidth={2} />
+              ) : (
+                <CircleSlash className="size-4" strokeWidth={2} />
+              )}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="flex items-center gap-2 truncate font-medium text-ink">
+              <CardLink to={`/app/recurring/${rule.id}`} className="truncate">
+                {label}
+              </CardLink>
+              {rule.confirmFirst && <Tag>Confirm first</Tag>}
+              {rule.pendingCount > 0 && <Tag tone="brand">{rule.pendingCount} waiting</Tag>}
+              {rule.failedCount > 0 && <Tag tone="negative">{rule.failedCount} failed</Tag>}
+            </span>
+            <span className="mt-0.5 block truncate text-xs text-ink-muted">
+              {scheduleText(rule, fmt.dateLocale)} · {rule.account.name}
+              {rule.counterAccount && <> → {rule.counterAccount.name}</>}
+            </span>
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3">

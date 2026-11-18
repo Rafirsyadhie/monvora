@@ -25,7 +25,7 @@ export function DebtDetailPage() {
   const debt = useDebt(id, payment);
   useDocumentTitle(debt.data?.name ?? 'Debt');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/debts" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Debts
@@ -39,7 +39,7 @@ export function DebtDetailPage() {
       {debt.isError &&
         (debt.error instanceof ApiError && debt.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Debt not found
             </h1>
             <p className="mt-1 text-ink-muted">Only credit cards, paylater and loans are debts.</p>
@@ -80,7 +80,7 @@ function Detail({ debt }: { debt: DebtDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+            className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
           >
             {debt.name}
             {!owed && <Tag tone="positive">Repaid</Tag>}
@@ -105,14 +105,17 @@ function Detail({ debt }: { debt: DebtDetail }) {
       <section aria-label="What you owe" className="mt-8 max-w-xl">
         <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-3">
           <span className="font-medium text-ink">Owed</span>
-          <span className="text-3xl font-semibold tracking-tight">
+          <span className="display text-[clamp(28px,9vw,40px)] leading-none">
             <MoneyText amount={owed ? debt.outstanding : '0'} {...money} />
           </span>
         </div>
         {debt.progress !== null && t?.originalAmount && debt.repaid && (
           <div className="mt-3">
             <div aria-hidden className="h-2 bg-sunken">
-              <div className="h-full bg-brand" style={{ width: `${debt.progress * 100}%` }} />
+              <div
+                className="mark-grow h-full bg-brand"
+                style={{ width: `${debt.progress * 100}%` }}
+              />
             </div>
             <p className="mt-1.5 text-xs text-ink-muted">
               <MoneyText
@@ -156,7 +159,7 @@ function Detail({ debt }: { debt: DebtDetail }) {
       {owed && <PayoffSection debt={debt} />}
 
       <section aria-labelledby="debt-payments" className="mt-10">
-        <h2 id="debt-payments" className="mb-1 text-base font-semibold text-ink">
+        <h2 id="debt-payments" className="mb-1 display text-[20px] leading-tight text-ink">
           Payments
         </h2>
         <p className="mb-2 text-[13px] text-ink-muted">
@@ -211,7 +214,7 @@ function PayoffSection({ debt }: { debt: DebtDetail }) {
   }
   return (
     <section aria-labelledby="debt-payoff" className="mt-10 max-w-xl">
-      <h2 id="debt-payoff" className="mb-2 text-base font-semibold text-ink">
+      <h2 id="debt-payoff" className="mb-2 display text-[20px] leading-tight text-ink">
         When it’s repaid
       </h2>
       <p className={cn('text-ink', !debt.whatIf && 'text-ink-muted')} aria-live="polite">

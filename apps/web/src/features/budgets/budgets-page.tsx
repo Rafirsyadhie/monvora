@@ -270,10 +270,44 @@ function MonthlySummary({
             className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0 sm:flex-col sm:gap-1 sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0"
           >
             <dt className="text-ink-muted">{item.label}</dt>
-            <dd className="text-base font-semibold tracking-tight sm:text-lg">{item.value}</dd>
+            <dd className="display text-[22px] leading-tight sm:text-2xl">{item.value}</dd>
           </div>
         ))}
       </dl>
+      <MonthlyUse summary={summary} today={fmt.today} />
     </section>
+  );
+}
+
+/**
+ * Share of this month's budgets used, against share of the month gone: the
+ * same pace reading as each budget, for all of them. Display only (the
+ * figures above are exact); floats only position pixels.
+ */
+function MonthlyUse({ summary, today }: { summary: MonthlyBudgetSummary; today: string }) {
+  const limit = Number(summary.limit);
+  if (!(limit > 0)) return null;
+  const used = Math.max(Number(summary.spent), 0) / limit;
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+  const length = day(summary.end) - day(summary.start) + 1;
+  const elapsed = Math.min(Math.max((day(today) - day(summary.start) + 1) / length, 0), 1);
+  const over = used > 1;
+  return (
+    <div className="mt-3">
+      <div aria-hidden className="relative h-2 bg-sunken">
+        <div
+          className={cn('mark-grow h-full', over ? 'bg-negative' : 'bg-brand')}
+          style={{ width: `${Math.min(used, 1) * 100}%` }}
+        />
+        <div
+          className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 bg-ink"
+          style={{ left: `${elapsed * 100}%` }}
+        />
+      </div>
+      <p className="mt-1.5 text-xs text-ink-muted">
+        {Math.round(used * 100)}% of this month’s budgets used, with {Math.round(elapsed * 100)}% of
+        the month gone.
+      </p>
+    </div>
   );
 }

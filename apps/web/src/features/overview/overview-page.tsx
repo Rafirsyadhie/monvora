@@ -25,6 +25,7 @@ import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { PaceChart } from '@/components/charts/pace-chart';
 import { Sparkline } from '@/components/charts/sparkline';
 import { cn } from '@/lib/cn';
+import { chipTone, DateChip } from '@/components/ui/date-chip';
 import { formatDate, formatRange } from '@/lib/dates';
 import { formatMoney, signOf } from '@/lib/money';
 import { categoryNames } from '../budgets/budget-labels';
@@ -339,7 +340,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="display text-[20px] leading-tight text-ink">
         {title}
         {detail && <span className="font-normal text-ink-muted"> · {detail}</span>}
       </h2>
@@ -458,7 +459,7 @@ function Figure({
     <div
       className={cn(
         cardRowClass,
-        'mx-0 flex min-w-0 flex-col gap-1 rounded-none px-3 py-4 sm:px-4',
+        '@container mx-0 flex min-w-0 flex-col gap-1 rounded-none px-3 py-4 sm:px-5 sm:py-5',
         index % 2 === 1 && 'border-l border-line',
         index >= 2 && 'border-t border-line lg:border-t-0',
         index === 2 && 'lg:border-l',
@@ -469,7 +470,8 @@ function Figure({
           {label}
         </CardLink>
       </dt>
-      <dd className="text-xl font-semibold tracking-tight sm:text-2xl">{children}</dd>
+      {/* Sized by the cell, not the screen, so long amounts never clip. */}
+      <dd className="display text-[clamp(16px,10.5cqi,30px)] leading-tight">{children}</dd>
       <dd className="min-h-5 text-xs text-ink-muted">{note}</dd>
     </div>
   );
@@ -493,7 +495,7 @@ function KeyFigures({ data }: { data: OverviewDto }) {
         detail={formatRange(data.from, data.to, fmt.dateLocale)}
         link={{ href: transactionsHref(data), label: 'See transactions' }}
       />
-      <dl className="grid grid-cols-2 border-y border-line-strong lg:grid-cols-4">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-overlay border border-line bg-surface shadow-raised lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
         <Figure
           index={0}
           label={overspent ? 'Overspent' : 'Left over'}
@@ -678,7 +680,7 @@ function SpendingSection({ data }: { data: OverviewDto }) {
                 </span>
                 <span aria-hidden className="col-span-2 h-1 bg-sunken">
                   <span
-                    className="block h-full bg-ink-subtle"
+                    className="mark-grow block h-full bg-chart-expense"
                     style={{ width: `${c.share * 100}%` }}
                   />
                 </span>
@@ -703,7 +705,7 @@ function SpendingSection({ data }: { data: OverviewDto }) {
               </span>
               <span aria-hidden className="col-span-2 h-1 bg-sunken">
                 <span
-                  className="block h-full bg-line-strong"
+                  className="mark-grow block h-full bg-chart-expense/40"
                   style={{ width: `${other.share * 100}%` }}
                 />
               </span>
@@ -771,12 +773,19 @@ function UpcomingSection({ data }: { data: OverviewDto }) {
                 to={item.href}
                 className="-mx-2 flex items-center justify-between gap-4 rounded-control px-2 py-2.5 outline-none transition-colors duration-150 hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
               >
-                <span className="min-w-0">
-                  <span className="block truncate text-ink">{item.label}</span>
-                  <span className="block text-xs text-ink-muted">
-                    {dayLabel(item.date, fmt)}
-                    {item.confirmFirst && ' · confirm first'}
-                    {item.kind === 'debt' && item.amount && ' · minimum'}
+                <span className="flex min-w-0 items-center gap-3">
+                  <DateChip
+                    date={item.date}
+                    locale={fmt.dateLocale}
+                    tone={chipTone(fmt.today, item.date)}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-ink">{item.label}</span>
+                    <span className="block text-xs text-ink-muted">
+                      {dayLabel(item.date, fmt)}
+                      {item.confirmFirst && ' · confirm first'}
+                      {item.kind === 'debt' && item.amount && ' · minimum'}
+                    </span>
                   </span>
                 </span>
                 {item.amount && (
@@ -927,7 +936,7 @@ function AccountsSection({ data }: { data: OverviewDto }) {
               Net worth
             </Link>
           </dt>
-          <dd className="text-xl font-semibold tracking-tight">
+          <dd className="display text-[26px] leading-tight">
             <MoneyText
               amount={worth.net}
               {...money}

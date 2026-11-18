@@ -3,6 +3,7 @@ import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus, RotateCw, Trash2 } fr
 import { useNavigate, useParams } from 'react-router';
 import { ACCOUNT_KIND_LABELS, type AccountDto } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
+import { AccountKindIcon } from '@/components/money/account-kind-icon';
 import { RateNote } from '@/components/money/converted';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, ButtonLink, TextLink } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export function AccountDetailPage() {
   const account = useAccount(id);
   useDocumentTitle(account.data?.name ?? 'Account');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/accounts" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Accounts
@@ -39,7 +40,7 @@ export function AccountDetailPage() {
       {account.isError &&
         (account.error instanceof ApiError && account.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Account not found
             </h1>
             <p className="mt-1 text-ink-muted">It may have been deleted.</p>
@@ -107,28 +108,31 @@ function AccountDetail({ account }: { account: AccountDto }) {
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1
-            tabIndex={-1}
-            className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
-          >
-            {account.name}
-            {archived && <Tag>Archived</Tag>}
-          </h1>
-          <p className="mt-1 text-ink-muted">
-            {ACCOUNT_KIND_LABELS[account.kind]}
-            {account.institution && <> · {account.institution}</>}
-            {account.class === 'liability' && (
-              <>
-                {' '}
-                ·{' '}
-                <TextLink href={`/app/debts/${account.id}`} className="text-[13px]">
-                  Debt details and payments
-                </TextLink>
-              </>
-            )}
-          </p>
+      <div className="mt-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-4">
+          <AccountKindIcon kind={account.kind} size="lg" className="mt-1 max-sm:hidden" />
+          <div className="min-w-0">
+            <h1
+              tabIndex={-1}
+              className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            >
+              {account.name}
+              {archived && <Tag>Archived</Tag>}
+            </h1>
+            <p className="mt-1 text-ink-muted">
+              {ACCOUNT_KIND_LABELS[account.kind]}
+              {account.institution && <> · {account.institution}</>}
+              {account.class === 'liability' && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <TextLink href={`/app/debts/${account.id}`} className="text-[13px]">
+                    Debt details and payments
+                  </TextLink>
+                </>
+              )}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onPress={() => setEditing(true)}>
@@ -163,7 +167,7 @@ function AccountDetail({ account }: { account: AccountDto }) {
       <dl className="mt-8 max-w-md">
         <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-3">
           <dt className="font-medium text-ink">Balance</dt>
-          <dd className="text-2xl font-semibold tracking-tight">
+          <dd className="display text-[clamp(24px,8vw,30px)] leading-tight">
             <AccountBalance
               balance={account.balance}
               accountClass={account.class}
@@ -266,7 +270,7 @@ function AccountTransactions({ account }: { account: AccountDto }) {
   return (
     <section aria-labelledby="account-transactions" className="mt-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="account-transactions" className="text-base font-semibold text-ink">
+        <h2 id="account-transactions" className="display text-[20px] leading-tight text-ink">
           Transactions
         </h2>
         <div className="flex items-center gap-3">

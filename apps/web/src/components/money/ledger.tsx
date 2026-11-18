@@ -1,4 +1,4 @@
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import type { CurrencyCode, TransactionType } from '@monvora/shared';
 import { Tag } from '@/components/ui/feedback';
@@ -51,10 +51,11 @@ export function LedgerDay({
   children: React.ReactNode;
 }) {
   return (
-    <li className="mt-5 first:mt-0">
+    <li className="mt-3 first:mt-0">
+      {/* Sticks while its day scrolls by, so long lists keep their date. */}
       <div
         className={cn(
-          'flex items-baseline justify-between border-b border-line-strong pb-1.5 text-xs text-ink-muted',
+          'sticky top-0 z-10 flex items-baseline justify-between border-b border-line-strong bg-canvas/95 pb-1.5 pt-2 text-xs text-ink-muted backdrop-blur-sm',
           gutter && 'pr-11 pointer-coarse:pr-13',
         )}
       >
@@ -96,6 +97,25 @@ function RowAmount({ item, locale }: { item: LedgerItem; locale?: string }) {
   return <MoneyText amount={item.amount} tone="muted" {...common} />;
 }
 
+const glyphs = {
+  income: { Icon: ArrowDownLeft, tile: 'bg-positive-soft text-positive' },
+  expense: { Icon: ArrowUpRight, tile: 'bg-sunken text-ink-muted' },
+  transfer: { Icon: ArrowLeftRight, tile: 'bg-brand-soft text-brand' },
+} as const;
+
+/** Money in, out or between accounts at a glance (the amount's sign says it in text). */
+function RowGlyph({ type }: { type: TransactionType }) {
+  const { Icon, tile } = glyphs[type];
+  return (
+    <span
+      aria-hidden
+      className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', tile)}
+    >
+      <Icon className="size-4" strokeWidth={2} />
+    </span>
+  );
+}
+
 function RowText({ item }: { item: LedgerItem }) {
   const isTransfer = item.type === 'transfer';
   const title = item.description || (isTransfer ? 'Transfer' : (item.category ?? ''));
@@ -111,7 +131,6 @@ function RowText({ item }: { item: LedgerItem }) {
         )}
         {isTransfer ? (
           <span className="flex min-w-0 items-center gap-1 truncate">
-            <ArrowLeftRight aria-hidden className="size-3 shrink-0" strokeWidth={2} />
             <span className="sr-only">Transfer from</span>
             <span className="truncate">{item.account}</span>
             <span aria-hidden>→</span>
@@ -158,7 +177,10 @@ export function LedgerRow({
 }) {
   const body = (
     <>
-      <RowText item={item} />
+      <span className="flex min-w-0 items-center gap-3">
+        <RowGlyph type={item.type} />
+        <RowText item={item} />
+      </span>
       <span className="flex shrink-0 flex-col items-end">
         <RowAmount item={item} locale={locale} />
         {item.type !== 'transfer' && item.baseCurrency && item.currency !== item.baseCurrency && (

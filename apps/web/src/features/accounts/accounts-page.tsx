@@ -8,6 +8,7 @@ import {
   type AccountsSummary,
 } from '@monvora/shared';
 import { AccountBalance } from '@/components/money/account-balance';
+import { AccountKindIcon } from '@/components/money/account-kind-icon';
 import { ConvertedAmount } from '@/components/money/converted';
 import { formatDate } from '@/lib/dates';
 import { MoneyText } from '@/components/money/money-text';
@@ -112,31 +113,31 @@ export function AccountsPage() {
 function Summary({ summary }: { summary: AccountsSummary }) {
   const fmt = useFormat();
   const netNegative = signOf(summary.net) < 0;
+  const money = { currency: summary.currency, locale: fmt.locale };
   return (
-    <dl className="max-w-md">
-      <div className="flex items-baseline justify-between gap-4 py-1">
-        <dt className="text-ink-muted">Cash & accounts</dt>
-        <dd className="text-base font-medium">
-          <MoneyText amount={summary.assets} currency={summary.currency} locale={fmt.locale} />
-        </dd>
-      </div>
-      <div className="flex items-baseline justify-between gap-4 py-1">
-        <dt className="text-ink-muted">Owed</dt>
-        <dd className="text-base font-medium">
-          <MoneyText amount={summary.liabilities} currency={summary.currency} locale={fmt.locale} />
-        </dd>
-      </div>
-      <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-line-strong pt-2">
-        <dt className={cn('font-medium', netNegative ? 'text-negative' : 'text-ink')}>Net</dt>
-        <dd className="text-2xl font-semibold tracking-tight">
-          <MoneyText
-            amount={summary.net}
-            currency={summary.currency}
-            locale={fmt.locale}
-            tone={netNegative ? 'negative' : 'plain'}
-          />
-        </dd>
-      </div>
+    <div>
+      <dl className="grid border-y border-line-strong sm:grid-cols-[1.5fr_1fr_1fr]">
+        <div className="flex flex-col gap-1 py-4 sm:pr-6">
+          <dt className={cn('text-[13px]', netNegative ? 'text-negative' : 'text-ink-muted')}>
+            Net
+          </dt>
+          <dd className="display text-[clamp(28px,9vw,40px)] leading-tight">
+            <MoneyText amount={summary.net} {...money} tone={netNegative ? 'negative' : 'plain'} />
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1 border-t border-line py-4 sm:border-l sm:border-t-0 sm:px-5">
+          <dt className="text-[13px] text-ink-muted">Cash & accounts</dt>
+          <dd className="display text-[22px] leading-tight sm:mt-auto">
+            <MoneyText amount={summary.assets} {...money} />
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1 border-t border-line py-4 sm:border-l sm:border-t-0 sm:px-5">
+          <dt className="text-[13px] text-ink-muted">Owed</dt>
+          <dd className="display text-[22px] leading-tight sm:mt-auto">
+            <MoneyText amount={summary.liabilities} {...money} />
+          </dd>
+        </div>
+      </dl>
       {(summary.rateDate || summary.unconvertedCount > 0) && (
         <p className="mt-2 text-xs text-ink-muted">
           {summary.rateDate && (
@@ -155,59 +156,92 @@ function Summary({ summary }: { summary: AccountsSummary }) {
           )}
         </p>
       )}
-    </dl>
+    </div>
   );
+}
+
+/** Share of the group's positive, counted balances (display only: floats position pixels). */
+function sharesOf(accounts: AccountDto[]) {
+  const counted = (a: AccountDto) =>
+    a.class === 'asset' && !a.archivedAt && a.includeInNetWorth && a.baseBalance
+      ? Math.max(Number(a.baseBalance), 0)
+      : 0;
+  const total = accounts.reduce((sum, a) => sum + counted(a), 0);
+  return (a: AccountDto) => (total > 0 && counted(a) > 0 ? counted(a) / total : null);
 }
 
 function AccountGroup({ title, accounts }: { title: string; accounts: AccountDto[] }) {
   const fmt = useFormat();
   if (accounts.length === 0) return null;
+  const share = sharesOf(accounts);
   return (
-    <section className="mt-8" aria-label={title}>
-      <h2 className="border-b border-line-strong pb-1.5 text-xs font-medium text-ink">{title}</h2>
+    <section className="mt-10" aria-label={title}>
+      <h2 className="display border-b border-line-strong pb-2 text-[20px] leading-tight text-ink">
+        {title}
+      </h2>
       <ul>
-        {accounts.map((a) => (
-          <li key={a.id}>
-            <Link
-              to={`/app/accounts/${a.id}`}
-              className="group flex items-center justify-between gap-4 border-b border-line py-3 outline-none transition-colors hover:bg-sunken/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-            >
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate font-medium text-ink">
-                  {a.name}
-                  {a.archivedAt && <Tag>Archived</Tag>}
-                  {!a.archivedAt && !a.includeInNetWorth && <Tag>Not in totals</Tag>}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-ink-muted">
-                  {ACCOUNT_KIND_LABELS[a.kind]}
-                  {a.institution && <> · {a.institution}</>}
-                </p>
-              </div>
-              <span className="flex items-center gap-2 font-medium">
-                <span className="flex flex-col items-end">
-                  <AccountBalance
-                    balance={a.balance}
-                    accountClass={a.class}
-                    currency={a.currency}
-                    locale={fmt.locale}
-                  />
-                  {a.currency !== fmt.currency && (
-                    <ConvertedAmount
-                      amount={a.baseBalance && a.baseBalance.replace(/^-/, '')}
-                      currency={fmt.currency}
+        {accounts.map((a) => {
+          const part = share(a);
+          return (
+            <li key={a.id}>
+              <Link
+                to={`/app/accounts/${a.id}`}
+                className="group -mx-2 flex items-center justify-between gap-4 rounded-control border-b border-line px-2 py-3.5 outline-none transition-colors hover:bg-sunken/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <AccountKindIcon kind={a.kind} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 truncate font-medium text-ink">
+                      {a.name}
+                      {a.archivedAt && <Tag>Archived</Tag>}
+                      {!a.archivedAt && !a.includeInNetWorth && <Tag>Not in totals</Tag>}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                      {ACCOUNT_KIND_LABELS[a.kind]}
+                      {a.institution && <> · {a.institution}</>}
+                      {part !== null && (
+                        <>
+                          {' '}
+                          · {part < 0.005 ? 'under 1%' : `${Math.round(part * 100)}%`} of the total
+                        </>
+                      )}
+                    </p>
+                    {part !== null && (
+                      <span aria-hidden className="mt-1.5 block h-1 max-w-48 bg-sunken">
+                        <span
+                          className="mark-grow block h-full bg-brand/70"
+                          style={{ width: `${part * 100}%` }}
+                        />
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="flex items-center gap-2 font-medium">
+                  <span className="flex flex-col items-end">
+                    <AccountBalance
+                      balance={a.balance}
+                      accountClass={a.class}
+                      currency={a.currency}
                       locale={fmt.locale}
-                      className="font-normal"
                     />
-                  )}
+                    {a.currency !== fmt.currency && (
+                      <ConvertedAmount
+                        amount={a.baseBalance && a.baseBalance.replace(/^-/, '')}
+                        currency={fmt.currency}
+                        locale={fmt.locale}
+                        className="font-normal"
+                      />
+                    )}
+                  </span>
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
+                  />
                 </span>
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5"
-                />
-              </span>
-            </Link>
-          </li>
-        ))}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

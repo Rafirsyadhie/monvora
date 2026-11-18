@@ -19,16 +19,36 @@ import { describeInsight } from './describe';
 
 export const TONES: Record<
   InsightTone,
-  { icon: LucideIcon; label: string; tag: 'warning' | 'positive' | 'brand'; color: string }
+  {
+    icon: LucideIcon;
+    label: string;
+    tag: 'warning' | 'positive' | 'brand';
+    color: string;
+    /** The card's edge: the tone at a glance, with the label beside it in words. */
+    rail: string;
+  }
 > = {
   attention: {
     icon: TriangleAlert,
     label: 'Needs attention',
     tag: 'warning',
     color: 'text-warning',
+    rail: 'before:bg-warning-mark',
   },
-  info: { icon: Lightbulb, label: 'Worth knowing', tag: 'brand', color: 'text-brand' },
-  positive: { icon: CircleCheck, label: 'Good news', tag: 'positive', color: 'text-positive' },
+  info: {
+    icon: Lightbulb,
+    label: 'Worth knowing',
+    tag: 'brand',
+    color: 'text-brand',
+    rail: 'before:bg-brand',
+  },
+  positive: {
+    icon: CircleCheck,
+    label: 'Good news',
+    tag: 'positive',
+    color: 'text-positive',
+    rail: 'before:bg-positive',
+  },
 };
 
 export function InsightsPage() {
@@ -82,13 +102,16 @@ function InsightList({ data }: { data: InsightsDto }) {
           </p>
         )
       ) : (
-        <ul className="flex flex-col gap-4" aria-label="Insights">
-          {data.insights.map((i) => (
-            <li key={i.id}>
-              <InsightCard insight={i} data={data} />
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-3">
+          <ToneCounts insights={data.insights} />
+          <ul className="flex flex-col gap-3" aria-label="Insights">
+            {data.insights.map((i) => (
+              <li key={i.id}>
+                <InsightCard insight={i} data={data} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <section
         aria-labelledby="insights-about"
@@ -109,6 +132,32 @@ function InsightList({ data }: { data: InsightsDto }) {
   );
 }
 
+/** "2 need attention · 4 worth knowing": what's on the page before reading it. */
+function ToneCounts({ insights }: { insights: InsightDto[] }) {
+  const order: InsightTone[] = ['attention', 'info', 'positive'];
+  const words: Record<InsightTone, [string, string]> = {
+    attention: ['needs attention', 'need attention'],
+    info: ['worth knowing', 'worth knowing'],
+    positive: ['good news', 'good news'],
+  };
+  const parts = order
+    .map((tone) => [tone, insights.filter((i) => i.tone === tone).length] as const)
+    .filter(([, n]) => n > 0);
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-muted">
+      {parts.map(([tone, n]) => {
+        const Icon = TONES[tone].icon;
+        return (
+          <span key={tone} className="inline-flex items-center gap-1.5">
+            <Icon aria-hidden className={cn('size-3.5', TONES[tone].color)} strokeWidth={2} />
+            <span className="figures font-medium text-ink">{n}</span> {words[tone][n === 1 ? 0 : 1]}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
 export function InsightCard({
   insight,
   data,
@@ -124,28 +173,41 @@ export function InsightCard({
   return (
     <article
       aria-label={text.title}
-      className={cn('rounded-control border border-line bg-surface', compact ? 'p-3' : 'p-4')}
+      className={cn(
+        'relative overflow-hidden rounded-overlay border border-line bg-surface transition-shadow duration-200 hover:shadow-raised',
+        "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-['']",
+        tone.rail,
+        compact ? 'p-3 pl-4' : 'p-4 pl-5 sm:p-5 sm:pl-6',
+      )}
     >
       <div className="flex items-start gap-3">
-        <tone.icon
-          aria-hidden
-          className={cn('mt-0.5 size-4 shrink-0', tone.color)}
-          strokeWidth={2}
-        />
         <div className="min-w-0 flex-1">
           {!compact && (
-            <Tag tone={tone.tag} className="mb-1.5">
-              {tone.label}
-            </Tag>
+            <span className="mb-2 flex items-center gap-2">
+              <tone.icon aria-hidden className={cn('size-4', tone.color)} strokeWidth={2} />
+              <Tag tone={tone.tag}>{tone.label}</Tag>
+            </span>
           )}
-          <h3 className="font-medium text-ink">{text.title}</h3>
-          <p className="mt-0.5 text-[13px] text-ink-muted">{text.detail}</p>
+          <h3
+            className={cn(
+              'text-ink',
+              compact ? 'font-medium' : 'display text-[19px] leading-snug sm:text-[21px]',
+            )}
+          >
+            {text.title}
+          </h3>
+          <p className="mt-1 text-[13px] text-ink-muted">{text.detail}</p>
           {!compact && (
             <details className="group mt-3">
-              <summary className="cursor-pointer text-[13px] font-medium text-brand outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[13px] font-medium text-brand outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  aria-hidden
+                  className="size-3.5 transition-transform duration-200 ease-out-strong group-open:rotate-90"
+                  strokeWidth={2.25}
+                />
                 How this was worked out
               </summary>
-              <dl className="mt-2 border-t border-line text-[13px]">
+              <dl className="mt-2 animate-fade-in border-t border-line text-[13px]">
                 {text.evidence.map((e) => (
                   <div
                     key={e.label}
@@ -160,7 +222,7 @@ export function InsightCard({
               <p className="mt-1 text-xs text-ink-muted">{text.basis}</p>
             </details>
           )}
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
             <TextLink href={insight.href}>
               {insight.rule === 'cash_shortfall' ? 'Open the calendar' : 'See the transactions'}
             </TextLink>
@@ -206,7 +268,7 @@ export function InsightsSummary({ limit = 3 }: { limit?: number }) {
   return (
     <section aria-labelledby="overview-insights">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="overview-insights" className="text-base font-semibold text-ink">
+        <h2 id="overview-insights" className="display text-[20px] leading-tight text-ink">
           Insights
         </h2>
         <Link

@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import type { GoalDetail } from '@monvora/shared';
+import { ProgressRing } from '@/components/charts/progress-ring';
 import { MoneyText } from '@/components/money/money-text';
 import { Button, ButtonLink, TextLink } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { InlineAlert, Skeleton, Tag } from '@/components/ui/feedback';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/dates';
 import { signOf } from '@/lib/money';
 import { useFormat } from '../me/api';
@@ -31,7 +31,7 @@ export function GoalDetailPage() {
   const goal = useGoal(id);
   useDocumentTitle(goal.data?.name ?? 'Goal');
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-8">
+    <main className="mx-auto w-full max-w-4xl animate-page-in px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10">
       <TextLink href="/app/goals" className="inline-flex items-center gap-1.5 text-[13px]">
         <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
         Goals
@@ -45,7 +45,7 @@ export function GoalDetailPage() {
       {goal.isError &&
         (goal.error instanceof ApiError && goal.error.status === 404 ? (
           <div className="mt-6">
-            <h1 tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
+            <h1 tabIndex={-1} className="display text-[28px] leading-[1.15] text-ink outline-none">
               Goal not found
             </h1>
             <ButtonLink href="/app/goals" variant="secondary" className="mt-4">
@@ -100,7 +100,7 @@ function Detail({ goal }: { goal: GoalDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-ink outline-none"
+            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
           >
             {goal.name}
             {goal.status === 'achieved' && <Tag tone="positive">Reached</Tag>}
@@ -155,25 +155,26 @@ function Detail({ goal }: { goal: GoalDetail }) {
       </div>
 
       <section aria-label="Progress" className="mt-8 max-w-xl">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="font-medium text-ink">Set aside</span>
-          <span className="text-3xl font-semibold tracking-tight">
-            <MoneyText amount={goal.allocated} {...money} />
-          </span>
-        </div>
-        <div aria-hidden className="mt-3 h-2 bg-sunken">
-          <div
-            className={cn('h-full', goal.status === 'achieved' ? 'bg-positive' : 'bg-brand')}
-            style={{ width: `${goal.progress * 100}%` }}
+        <div className="flex items-center gap-5 sm:gap-6">
+          <ProgressRing
+            progress={goal.progress}
+            size={104}
+            tone={goal.status === 'achieved' ? 'positive' : goal.overdue ? 'warning' : 'brand'}
           />
+          <div className="min-w-0">
+            <span className="block text-[13px] text-ink-muted">Set aside</span>
+            <span className="display block text-[clamp(24px,7.5vw,40px)] leading-tight">
+              <MoneyText amount={goal.allocated} {...money} />
+            </span>
+            <p className="mt-1 text-xs text-ink-muted">
+              {Math.round(goal.progress * 100)}% of{' '}
+              <MoneyText amount={goal.targetAmount} {...money} tone="muted" />
+              {goal.achievedAt && (
+                <> · reached {formatDate(goal.achievedAt.slice(0, 10), fmt.dateLocale)}</>
+              )}
+            </p>
+          </div>
         </div>
-        <p className="mt-1.5 text-xs text-ink-muted">
-          {Math.round(goal.progress * 100)}% of{' '}
-          <MoneyText amount={goal.targetAmount} {...money} tone="muted" />
-          {goal.achievedAt && (
-            <> · reached {formatDate(goal.achievedAt.slice(0, 10), fmt.dateLocale)}</>
-          )}
-        </p>
         <dl className="mt-6">
           <Row label="Target">
             <MoneyText amount={goal.targetAmount} {...money} />
@@ -202,7 +203,7 @@ function Detail({ goal }: { goal: GoalDetail }) {
       </section>
 
       <section aria-labelledby="goal-history" className="mt-10">
-        <h2 id="goal-history" className="mb-2 text-base font-semibold text-ink">
+        <h2 id="goal-history" className="mb-2 display text-[20px] leading-tight text-ink">
           History
         </h2>
         {goal.contributions.length === 0 ? (

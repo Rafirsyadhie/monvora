@@ -163,7 +163,7 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0 sm:flex-col sm:gap-1 sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="text-base font-semibold tracking-tight sm:text-lg">{children}</dd>
+      <dd className="display text-[22px] leading-tight sm:text-2xl">{children}</dd>
     </div>
   );
 }
