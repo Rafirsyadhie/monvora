@@ -33,7 +33,7 @@ import { CardLink, cardRowClass } from '@/components/ui/card-link';
 import { PaceChart } from '@/components/charts/pace-chart';
 import { cn } from '@/lib/cn';
 import { chipTone, DateChip } from '@/components/ui/date-chip';
-import { formatDate, formatRange } from '@/lib/dates';
+import { formatDate, formatRange, formatShortRange } from '@/lib/dates';
 import { formatMoney, signOf } from '@/lib/money';
 import { categoryNames } from '../budgets/budget-labels';
 import { useFormat, useProfile } from '../me/api';
@@ -578,7 +578,6 @@ function KeyFigures({ data }: { data: OverviewDto }) {
   const tileFigure = 'display mt-1 text-[clamp(18px,10cqi,26px)] leading-tight';
   const worthChange = nw.change ? signOf(nw.change.amount) : 0;
   const comparison = spentComparison(data, compact);
-  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   return (
     <section aria-labelledby="overview-key-figures">
       <PanelHeader
@@ -624,7 +623,14 @@ function KeyFigures({ data }: { data: OverviewDto }) {
               <>
                 {/* The badge is decorative; this says the comparison in words. */}
                 <dd className="sr-only">{comparison}</dd>
-                <TileFoot label={capital(comparedWith(data))}>
+                <TileFoot
+                  label={formatShortRange(
+                    data.previous.from,
+                    data.previous.to,
+                    fmt.dateLocale,
+                    fmt.today,
+                  )}
+                >
                   {compact(data.previous.expenses)}
                 </TileFoot>
               </>

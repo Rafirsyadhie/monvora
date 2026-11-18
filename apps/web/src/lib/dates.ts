@@ -39,6 +39,19 @@ export function formatRange(from: string, to: string, locale: string): string {
   return formatter(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(a, b);
 }
 
+/** A short range, the year only when it isn't this one: "1–18 Oct", "1 Dec 2025 – 3 Jan 2026". */
+export function formatShortRange(from: string, to: string, locale: string, today: string): string {
+  const a = new Date(`${from}T00:00:00Z`);
+  const b = new Date(`${to}T00:00:00Z`);
+  const thisYear = from.slice(0, 4) === today.slice(0, 4) && to.slice(0, 4) === today.slice(0, 4);
+  const options: Intl.DateTimeFormatOptions = thisYear
+    ? { day: 'numeric', month: 'short' }
+    : { day: 'numeric', month: 'short', year: 'numeric' };
+  return from === to
+    ? formatter(locale, options).format(a)
+    : formatter(locale, options).formatRange(a, b);
+}
+
 /** A 'YYYY-MM' month: "Nov", "Nov 2026" or "November 2026". */
 export function formatMonth(
   month: string,
