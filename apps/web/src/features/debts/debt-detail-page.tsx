@@ -80,7 +80,7 @@ function Detail({ debt }: { debt: DebtDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            className="display flex items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
           >
             {debt.name}
             {!owed && <Tag tone="positive">Repaid</Tag>}
@@ -159,7 +159,7 @@ function Detail({ debt }: { debt: DebtDetail }) {
       {owed && <PayoffSection debt={debt} />}
 
       <section aria-labelledby="debt-payments" className="mt-10">
-        <h2 id="debt-payments" className="mb-1 display text-[20px] leading-tight text-ink">
+        <h2 id="debt-payments" className="mb-1 display text-[17px] leading-tight text-ink">
           Payments
         </h2>
         <p className="mb-2 text-[13px] text-ink-muted">
@@ -214,7 +214,7 @@ function PayoffSection({ debt }: { debt: DebtDetail }) {
   }
   return (
     <section aria-labelledby="debt-payoff" className="mt-10 max-w-xl">
-      <h2 id="debt-payoff" className="mb-2 display text-[20px] leading-tight text-ink">
+      <h2 id="debt-payoff" className="mb-2 display text-[17px] leading-tight text-ink">
         When it’s repaid
       </h2>
       <p className={cn('text-ink', !debt.whatIf && 'text-ink-muted')} aria-live="polite">

@@ -136,7 +136,7 @@ function OccurrenceSection({
   const fmt = useFormat();
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="display text-[20px] leading-tight text-ink">
+      <h2 id={id} className="display text-[17px] leading-tight text-ink">
         {title}
       </h2>
       <p className="mb-2 text-[13px] text-ink-muted">{note}</p>

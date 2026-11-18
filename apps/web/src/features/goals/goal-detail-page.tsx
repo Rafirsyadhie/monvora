@@ -100,7 +100,7 @@ function Detail({ goal }: { goal: GoalDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            className="display flex flex-wrap items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
           >
             {goal.name}
             {goal.status === 'achieved' && <Tag tone="positive">Reached</Tag>}
@@ -203,7 +203,7 @@ function Detail({ goal }: { goal: GoalDetail }) {
       </section>
 
       <section aria-labelledby="goal-history" className="mt-10">
-        <h2 id="goal-history" className="mb-2 display text-[20px] leading-tight text-ink">
+        <h2 id="goal-history" className="mb-2 display text-[17px] leading-tight text-ink">
           History
         </h2>
         {goal.contributions.length === 0 ? (

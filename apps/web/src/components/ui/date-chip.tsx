@@ -3,8 +3,7 @@ import { cn } from '@/lib/cn';
 const monthFormat = new Map<string, Intl.DateTimeFormat>();
 
 /**
- * A date as a small calendar leaf: the month above, the day in the display
- * serif. Decorative; the full date is always written in the row as well.
+ * A date as a small calendar leaf: the month above, the day in display figures. Decorative; the full date is always written in the row as well.
  */
 export function DateChip({
   date,

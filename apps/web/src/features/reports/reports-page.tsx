@@ -150,7 +150,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className={cn('mt-10 first:mt-0', keep && 'print-keep')}>
-      <h2 id={id} className="mb-2 display text-[20px] leading-tight text-ink">
+      <h2 id={id} className="mb-2 display text-[17px] leading-tight text-ink">
         {title}
       </h2>
       {children}

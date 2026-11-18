@@ -108,7 +108,7 @@ function AccountBlock({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-rail-raised font-display text-[15px] text-rail-accent"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-rail-raised text-[13px] font-semibold text-rail-accent"
           >
             {name.trim().charAt(0).toUpperCase() || '·'}
           </span>
@@ -352,9 +352,8 @@ export function AppShell() {
 /** The main element's frame, shared with detail pages that draw their own heading. */
 export const pageMainClass = 'mx-auto w-full px-4 pb-28 pt-6 sm:px-6 lg:pb-16 lg:pt-10';
 
-/** A page title in the display serif. */
-export const pageTitleClass =
-  'display text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]';
+/** A page title in the display style. */
+export const pageTitleClass = 'display text-2xl leading-tight text-ink outline-none sm:text-[28px]';
 
 /** Standard page frame: eyebrow, title, description and actions over ledger rules, then content. */
 export function Page({

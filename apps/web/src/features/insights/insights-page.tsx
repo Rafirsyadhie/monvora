@@ -268,7 +268,7 @@ export function InsightsSummary({ limit = 3 }: { limit?: number }) {
   return (
     <section aria-labelledby="overview-insights">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="overview-insights" className="display text-[20px] leading-tight text-ink">
+        <h2 id="overview-insights" className="display text-[17px] leading-tight text-ink">
           Insights
         </h2>
         <Link

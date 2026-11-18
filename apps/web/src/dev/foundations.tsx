@@ -128,14 +128,14 @@ export function ColorTokens() {
 const TYPE_SCALE = [
   {
     name: 'Page title',
-    spec: 'Newsreader 28–34 · 460',
-    className: 'display text-[34px] leading-[1.15]',
+    spec: '24–28 · semibold, tight',
+    className: 'display text-[28px] leading-tight',
     sample: 'Overview',
   },
   {
     name: 'Section',
-    spec: 'Newsreader 20 / 25 · 460',
-    className: 'display text-[20px] leading-tight',
+    spec: '17 / 22 · semibold, tight',
+    className: 'display text-[17px] leading-tight',
     sample: 'Recent activity',
   },
   {
@@ -203,7 +203,7 @@ export function TypeScale() {
           ))}
         </div>
         <div className="mt-4 flex items-baseline justify-between">
-          <span className="text-xs text-ink-muted">Headline figure · Newsreader, tabular</span>
+          <span className="text-xs text-ink-muted">Headline figure · semibold, tabular</span>
           <MoneyText amount="4617500" currency="IDR" className="display text-[32px]" />
         </div>
         <div className="mt-2 flex items-baseline justify-between">

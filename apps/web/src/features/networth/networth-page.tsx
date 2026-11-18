@@ -214,7 +214,7 @@ function History({ data }: { data: NetWorthDto }) {
   return (
     <section aria-labelledby="networth-history">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="networth-history" className="display text-[20px] leading-tight text-ink">
+        <h2 id="networth-history" className="display text-[17px] leading-tight text-ink">
           Over the last year
         </h2>
         {enough && (
@@ -273,7 +273,7 @@ function Breakdown({
   }
   return (
     <section aria-labelledby="networth-breakdown">
-      <h2 id="networth-breakdown" className="mb-3 display text-[20px] leading-tight text-ink">
+      <h2 id="networth-breakdown" className="mb-3 display text-[17px] leading-tight text-ink">
         What it’s made of
       </h2>
       <div className="flex flex-col gap-6">

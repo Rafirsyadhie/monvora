@@ -114,7 +114,7 @@ function AccountDetail({ account }: { account: AccountDto }) {
           <div className="min-w-0">
             <h1
               tabIndex={-1}
-              className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+              className="display flex items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
             >
               {account.name}
               {archived && <Tag>Archived</Tag>}
@@ -270,7 +270,7 @@ function AccountTransactions({ account }: { account: AccountDto }) {
   return (
     <section aria-labelledby="account-transactions" className="mt-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="account-transactions" className="display text-[20px] leading-tight text-ink">
+        <h2 id="account-transactions" className="display text-[17px] leading-tight text-ink">
           Transactions
         </h2>
         <div className="flex items-center gap-3">

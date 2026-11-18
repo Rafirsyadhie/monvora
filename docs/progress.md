@@ -314,12 +314,12 @@ axe-clean pages, honest labels) and was kept. What it lacked: every page had the
 interchangeable; one typeface for everything; no motion besides dialogs; a navigation with no
 identity; and phones reached the menu only from a corner of the top bar.
 
-- **Type.** Newsreader (self-hosted, Latin cut 58 KB, `font-src 'self'` unchanged) for page
-  titles, section headings, dialog titles and headline figures, with lining tabular figures;
-  Hanken Grotesk for everything else. A small uppercase eyebrow names each page's section.
-  Large figures size to their space (container or viewport units) so long amounts never clip.
+- **Type.** Hanken Grotesk only (a serif display face was tried and dropped at the owner's
+  request): titles, section headings and headline figures use a `display` utility (semibold,
+  tight, tabular). A small uppercase eyebrow names each page's section. Large figures size to
+  their space so long amounts never clip.
 - **Navigation.** A deep petrol rail with an accent bar on the active page, the new mark (an M
-  whose right stroke climbs) and the name in the serif; the sign-in side panel uses the same
+  whose right stroke climbs); the sign-in side panel uses the same
   rail. Phones get a bottom bar: Overview, Transactions, a new-transaction button, Budgets and
   Menu (the drawer now slides in). Toasts sit above the bar.
 - **Motion,** only for arrival and data: the page header and body rise in once, budget and
@@ -331,7 +331,7 @@ identity; and phones reached the menu only from a corner of the top bar.
   day headers that stay in view while scrolling. Goals and debts: progress rings, with a hero
   ring on a goal's page. Recurring and Coming up: calendar-leaf dates, tinted when 3 days away
   or fewer. Budgets: a bar for this month's budgets used against the month gone. Insights: a
-  tone rail on each card, counts by tone, serif headlines and an animated disclosure. Import:
+  tone rail on each card, counts by tone and an animated disclosure. Import:
   a drop zone (drag a CSV or choose it) and a connected stepper.
 - **Tests.** Axe checks now run after entrance animations finish (bounded at 2 s); two
   assertions find figures by label instead of position; chart hovers centre the chart first.

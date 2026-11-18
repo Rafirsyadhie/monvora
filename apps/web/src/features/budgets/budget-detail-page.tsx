@@ -126,7 +126,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="display flex items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            className="display flex items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
           >
             {budget.name}
             {archived && <Tag>Archived</Tag>}
@@ -217,7 +217,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
 
       {budget.period !== 'custom' && budget.history.length > 1 && (
         <section aria-labelledby="budget-history" className="mt-10">
-          <h2 id="budget-history" className="mb-2 display text-[20px] leading-tight text-ink">
+          <h2 id="budget-history" className="mb-2 display text-[17px] leading-tight text-ink">
             History
           </h2>
           <ul className="border-t border-line-strong">
@@ -236,7 +236,7 @@ function Detail({ budget }: { budget: BudgetDetail }) {
 
       {budget.limits.length > 1 && (
         <section aria-labelledby="budget-limits" className="mt-10 max-w-md">
-          <h2 id="budget-limits" className="mb-2 display text-[20px] leading-tight text-ink">
+          <h2 id="budget-limits" className="mb-2 display text-[17px] leading-tight text-ink">
             Limit changes
           </h2>
           <dl className="border-t border-line-strong">
@@ -361,7 +361,7 @@ function PeriodTransactions({
   const transactions = query.data?.pages.flatMap((p) => p.transactions) ?? [];
   return (
     <section aria-labelledby="budget-transactions" className="mt-10">
-      <h2 id="budget-transactions" className="mb-3 display text-[20px] leading-tight text-ink">
+      <h2 id="budget-transactions" className="mb-3 display text-[17px] leading-tight text-ink">
         Spending in this period
       </h2>
       {query.isPending && (

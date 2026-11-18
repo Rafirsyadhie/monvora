@@ -443,7 +443,7 @@ function Upcoming({ data }: { data: CalendarDto }) {
   const fmt = useFormat();
   return (
     <section aria-labelledby="calendar-upcoming">
-      <h2 id="calendar-upcoming" className="mb-2 display text-[20px] leading-tight text-ink">
+      <h2 id="calendar-upcoming" className="mb-2 display text-[17px] leading-tight text-ink">
         Coming up
       </h2>
       {data.upcoming.length === 0 ? (

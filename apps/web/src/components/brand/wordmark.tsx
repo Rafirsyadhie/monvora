@@ -32,12 +32,12 @@ export function MonvoraMark({ className, tone = 'ink' }: { className?: string; t
 
 type Tone = 'ink' | 'rail';
 
-/** Monvora wordmark: the mark and the name, set in the display serif. */
+/** Monvora wordmark: the mark and the name. */
 export function Wordmark({ className, tone = 'ink' }: { className?: string; tone?: Tone }) {
   return (
     <span
       className={cn(
-        'flex items-center gap-2.5 font-display text-[19px] font-medium leading-none tracking-[-0.01em]',
+        'flex items-center gap-2.5 text-[17px] font-semibold leading-none tracking-tight',
         tone === 'rail' ? 'text-rail-ink' : 'text-ink',
         className,
       )}

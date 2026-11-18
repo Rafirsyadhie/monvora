@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn';
 
 /**
  * Progress toward a target as a ring that fills clockwise from twelve
- * o'clock, with the percentage set in the display serif at its centre.
+ * o'clock, with the percentage at its centre.
  * Decorative: the caller states the progress in text as well.
  */
 export function ProgressRing({

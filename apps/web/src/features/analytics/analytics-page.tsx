@@ -107,7 +107,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      <h2 id={id} className="display text-[20px] leading-tight text-ink">
+      <h2 id={id} className="display text-[17px] leading-tight text-ink">
         {title}
       </h2>
       {children}

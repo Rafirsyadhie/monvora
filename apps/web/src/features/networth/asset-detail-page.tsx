@@ -98,7 +98,7 @@ function Detail({ asset }: { asset: AssetDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            className="display flex flex-wrap items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
           >
             {asset.name}
             {archived && <Tag>Archived</Tag>}
@@ -167,7 +167,7 @@ function Detail({ asset }: { asset: AssetDetail }) {
       </section>
 
       <section aria-labelledby="asset-history" className="mt-10">
-        <h2 id="asset-history" className="mb-2 display text-[20px] leading-tight text-ink">
+        <h2 id="asset-history" className="mb-2 display text-[17px] leading-tight text-ink">
           Value history
         </h2>
         <ul className="border-t border-line-strong" aria-label="Values">

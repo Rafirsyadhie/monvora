@@ -340,7 +340,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 id={id} className="display text-[20px] leading-tight text-ink">
+      <h2 id={id} className="display text-[17px] leading-tight text-ink">
         {title}
         {detail && <span className="font-normal text-ink-muted"> · {detail}</span>}
       </h2>

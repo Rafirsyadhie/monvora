@@ -92,7 +92,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="display flex flex-wrap items-center gap-3 text-[28px] leading-[1.15] text-ink outline-none sm:text-[34px]"
+            className="display flex flex-wrap items-center gap-3 text-2xl leading-tight text-ink outline-none sm:text-[28px]"
           >
             {label}
             {rule.status !== 'active' && <Tag>{rule.status === 'paused' ? 'Paused' : 'Ended'}</Tag>}
@@ -175,7 +175,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
 
       {rule.upcoming.length > 0 && (
         <section aria-labelledby="recurring-upcoming" className="mt-10 max-w-md">
-          <h2 id="recurring-upcoming" className="mb-2 display text-[20px] leading-tight text-ink">
+          <h2 id="recurring-upcoming" className="mb-2 display text-[17px] leading-tight text-ink">
             Coming up
           </h2>
           <ul className="border-t border-line-strong">
@@ -189,7 +189,7 @@ function Detail({ rule }: { rule: RecurringDetail }) {
       )}
 
       <section aria-labelledby="recurring-history" className="mt-10">
-        <h2 id="recurring-history" className="mb-2 display text-[20px] leading-tight text-ink">
+        <h2 id="recurring-history" className="mb-2 display text-[17px] leading-tight text-ink">
           History
         </h2>
         {rule.occurrences.length === 0 ? (

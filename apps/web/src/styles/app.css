@@ -1,12 +1,11 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
-@import '@fontsource-variable/newsreader/wght.css';
 
 /*
  * Monvora "Ledger Ink" tokens.
  * One warm grey family, one accent (petrol), semantic colors only for meaning.
- * Type: Newsreader (serif) for page titles and headline figures only;
- * Hanken Grotesk for everything else. The navigation rail is deep petrol ink.
+ * Type: Hanken Grotesk only; titles and headline figures use the display
+ * utility (semibold, tightened). The navigation rail is deep petrol ink.
  * Shape rule: controls 6px · overlays 10px · pills only for status tags and
  * switch tracks · data marks (bars, meters, skeletons) are square. Nothing else.
  */
@@ -165,7 +164,6 @@
 @theme inline {
   --font-sans:
     var(--font-family-ui), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: var(--font-family-display), ui-serif, Georgia, 'Times New Roman', serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -280,7 +278,6 @@
 
 :root {
   --font-family-ui: 'Hanken Grotesk Variable';
-  --font-family-display: 'Newsreader Variable';
 }
 
 @layer base {
@@ -334,13 +331,12 @@
 }
 
 /*
- * Display type: page titles and headline figures. Lining tabular figures so
- * amounts in a row line up; slightly tightened, never bold.
+ * Display type: page titles and headline figures, in the same face as the
+ * rest. Lining tabular figures so amounts in a row line up.
  */
 @utility display {
-  font-family: var(--font-display);
-  font-weight: 460;
-  letter-spacing: -0.012em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings:
     'lnum' 1,

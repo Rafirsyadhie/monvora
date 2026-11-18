@@ -77,7 +77,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3">
-      <h2 id={id} className="display text-[20px] leading-tight text-ink">
+      <h2 id={id} className="display text-[17px] leading-tight text-ink">
         {title}
       </h2>
       {children && <p className="mt-0.5 text-ink-muted">{children}</p>}
